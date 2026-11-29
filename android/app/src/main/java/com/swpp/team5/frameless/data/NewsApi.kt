@@ -547,8 +547,20 @@ private fun decodeArticleAnalysis(root: JSONObject) = ApiArticleAnalysis(
     },
     sourceContentHash = root.requireString("source_content_hash"),
     rawJson = root.toString(),
-    economic = root.optJSONObject("economic")?.let(::parseEconomic)
+    economic = root.optJSONObject("economic")?.let(::parseEconomic),
+    viewCard = root.optJSONObject("view_card")?.let(::parseViewCard)
 )
+
+private fun parseViewCard(root: JSONObject): ViewCardUi? {
+    val sentence = root.optString("sentence").trim()
+    if (sentence.isEmpty()) return null
+    val others = root.optJSONArray("others").orEmptyObjects().mapNotNull { group ->
+        val label = group.optString("label").trim()
+        val count = group.optInt("count")
+        if (label.isEmpty() || count <= 0) null else ViewCardGroupUi(label, count)
+    }
+    return ViewCardUi(sentence, others)
+}
 
 private fun parseEconomicView(view: JSONObject): ApiEconomicView {
     val sentence = view.requireObject("sentence")

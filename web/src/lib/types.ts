@@ -164,6 +164,12 @@ export interface FrameLens {
   facts: { label: string; outlets: number; wordings: IssueWording[] }[]
 }
 
+/** What a politics or society article focuses on, and how the other outlets lean (server/view_card.py). */
+export interface ViewCard {
+  sentence: string
+  others: { label: string; count: number }[]
+}
+
 export interface Analysis {
   state: AnalysisState
   version: string
@@ -171,6 +177,7 @@ export interface Analysis {
   findings: Finding[]
   economic?: EconomicLens | null
   frame?: FrameLens | null
+  view_card?: ViewCard | null
 }
 
 export interface ArticlePage {

@@ -6,7 +6,7 @@ import { useAuth } from '../auth/useAuth'
 import { AnalysisBadge } from '../components/AnalysisBadge'
 import { AppShell } from '../components/AppShell'
 import { SaveArticleButton } from '../components/SaveArticleButton'
-import type { EconomicLens, EconomicView, Finding, FrameLens, IssueView, OutletRef } from '../lib/types'
+import type { EconomicLens, EconomicView, Finding, FrameLens, IssueView, OutletRef, ViewCard } from '../lib/types'
 import { api } from '../lib/api'
 import { articleOrigin, comparisonArticleRouteState, comparisonFocus } from '../lib/navigation'
 import { segmentText, sourceRange, type HighlightRange } from '../lib/text'
@@ -126,6 +126,22 @@ function EconomicLensHeader({ lens }: { lens: EconomicLens }) {
             : <span className="text-sm text-zinc-500">No view could be read from this article.</span>}
         </dd>
       </dl>
+    </section>
+  )
+}
+
+/** What this article focuses on about its event and how the other outlets lean, boxed like the economic lens. */
+function ViewCardHeader({ card }: { card: ViewCard }) {
+  return (
+    <section className="mb-7 border border-teal-700/40 bg-teal-50/40 px-4 py-3" aria-label="이 기사의 시각">
+      <p className="text-[11px] font-black tracking-[0.12em] text-teal-900">이 기사의 시각</p>
+      <p className="mt-2 text-sm font-bold leading-6">{card.sentence}</p>
+      {card.others.length > 0 && (
+        <p className="mt-1.5 text-xs leading-5 text-zinc-600">
+          <span className="font-bold">다른 언론사</span>{' '}
+          {card.others.map((group) => `${group.label} ${group.count}`).join(' · ')}
+        </p>
+      )}
     </section>
   )
 }
@@ -366,7 +382,9 @@ export function ArticlePage() {
   // The issue view at the bottom shows for every category; an economy article keeps the economic lens at the top
   // instead of the frame box.
   const frame = analysis?.frame ?? null
-  const frameHeader = economic ? null : frame
+  // A politics or society article with a view card shows it at the top in place of the frame box.
+  const viewCard = economic ? null : analysis?.view_card ?? null
+  const frameHeader = economic || viewCard ? null : frame
   const titleEconomic = useMemo(() => [...economicRanges(economic, 'TITLE'), ...frameRanges(frameHeader, 'TITLE')], [economic, frameHeader])
   const bodyEconomic = useMemo(() => [...economicRanges(economic, 'BODY'), ...frameRanges(frameHeader, 'BODY')], [economic, frameHeader])
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -419,6 +437,7 @@ export function ArticlePage() {
                 </div>
                 {economic && <EconomicLensHeader lens={economic} />}
                 {frameHeader && <FrameLensHeader lens={frameHeader} />}
+                {viewCard && <ViewCardHeader card={viewCard} />}
                 <HighlightedText
                   text={article.title}
                   findings={titleFindings}
