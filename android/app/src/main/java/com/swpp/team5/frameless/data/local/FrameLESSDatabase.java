@@ -15,13 +15,18 @@ import androidx.annotation.NonNull;
                 CachedAnalysisEntity.class,
                 CachedSavedArticleEntity.class
         },
-        version = 2,
+        version = 3,
         exportSchema = true
 )
 public abstract class FrameLESSDatabase extends RoomDatabase {
     public static final Migration MIGRATION_1_2 = new Migration(1, 2) {
         @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
             db.execSQL("ALTER TABLE cached_article ADD COLUMN images_json TEXT");
+        }
+    };
+    public static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE cached_article ADD COLUMN body_formatting_json TEXT");
         }
     };
     public abstract NewsCacheDao newsCacheDao();
@@ -38,7 +43,7 @@ public abstract class FrameLESSDatabase extends RoomDatabase {
                         context.getApplicationContext(),
                         FrameLESSDatabase.class,
                         "frameless_news_cache.db"
-                ).addMigrations(MIGRATION_1_2).build();
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build();
                 instance = current;
             }
             return current;

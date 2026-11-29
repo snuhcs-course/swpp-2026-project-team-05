@@ -121,6 +121,22 @@ describe('ArticlePage analysis rail', () => {
     } satisfies Analysis)
   })
 
+  it('formats confirmed summaries and captions without losing finding actions', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.article).mockResolvedValue({ ...article, body_formatting: [
+      { kind: 'SUMMARY', start: 0, end: 31 },
+      { kind: 'CAPTION', start: 32, end: Array.from(article.body).length },
+    ] })
+    const { container } = renderPage()
+    expect(await screen.findByText('Finding 1 of 2')).toBeInTheDocument()
+    const summary = container.querySelector('button[data-body-kind="SUMMARY"]')!
+    expect(summary).toHaveTextContent('Evaluative wording')
+    expect(container.querySelector('[data-body-kind="CAPTION"]')).toBeInTheDocument()
+    await user.click(summary)
+    expect(screen.getByText('Evaluation or emotion')).toBeInTheDocument()
+    expect(container.querySelector('.article-body')).toHaveTextContent('Another framing')
+  })
+
   it('separates finding navigation from named comparison sources', async () => {
     const user = userEvent.setup()
     renderPage()

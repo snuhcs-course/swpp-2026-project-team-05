@@ -5,7 +5,7 @@
 | Status | Implemented |
 | Owner | Android Reader owner |
 | Clients | Android only |
-| Last reviewed | 2026-11-21 |
+| Last reviewed | 2026-11-30 |
 | Supplements | [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §§5–6 |
 | Test specification | [`../testing/scroll-synced-analysis-peek.spec.md`](../testing/scroll-synced-analysis-peek.spec.md) |
 
@@ -46,16 +46,21 @@ comparison sheet, target-article navigation, or saving behavior.
 
 ## 4. Scroll-synced selection
 
-- The eligible band is 45–65% of the article viewport and its anchor is 55%.
-- Between scroll boundaries, only BODY markers are selected automatically. The eligible marker nearest the
-  anchor wins; reading order breaks an equal-distance tie.
-- During a user scroll, the dock content changes as soon as a different BODY
-  marker becomes the nearest eligible marker. There is no dwell timer because
-  the fixed dock neither moves nor covers the article.
-- Distinct findings rendered on the same visual text line receive small virtual
-  selection slots in reading order, so a continued scroll advances through them
-  one at a time. The slots never add article spacing or alter marker positions;
-  a direct marker tap still selects that exact finding immediately.
+- Every measured TITLE/BODY finding gets an ordered target within the actual
+  scroll range. Its preferred target puts the first marker fragment at the 55%
+  reading anchor. Ordinary separated markers keep that central behavior.
+- Reserve small scroll intervals (target separation up to 20dp) for adjacent or
+  same-line findings. At the top/bottom, redistribute targets inside the range
+  where each marker can actually be visible. Compress spacing if the real scroll
+  range is too short; never add article padding just to create scroll space.
+- Coverage in reading order takes priority over exact central alignment: a slow
+  complete scroll can visit every reachable finding, including clustered edges.
+  Large jumps/flings may skip intermediate findings; do not queue delayed changes.
+- Select the nearest scheduled target within a 10%-viewport scroll window while
+  its physical marker is visible. Reading order breaks equal-distance ties. Long
+  gaps retain the active annotation. No dwell timer or arbitrary cycling exists.
+- Multi-line markers have one stable first-fragment anchor. Selection geometry
+  does not jump between fragments as the user scrolls.
 - A direct finger drag emits one low-intensity system haptic when the active
   finding actually changes. It is throttled to at least 150 ms, respects the
   device haptic setting, and stays silent for fling inertia, initial/restored
@@ -63,7 +68,7 @@ comparison sheet, target-article navigation, or saving behavior.
 - Long gaps retain the last active annotation rather than flashing an empty
   state. Initial layout, restored scroll, coach movement, and comparison-focus
   movement do not change the annotation automatically.
-- At the physical end of the article, the last visible BODY finding wins even
+- At the physical end of the article, the last visible finding wins even
   when it cannot reach the ordinary band. Off-screen findings are never selected
   by this boundary rule, and the Reader does not add artificial trailing space.
 - When the user scrolls back to the physical top, select the first displayable
@@ -78,13 +83,13 @@ comparison sheet, target-article navigation, or saving behavior.
 - Tapping any analyzed title or body expression selects it immediately in the
   dock without moving the article. That manual choice survives recomposition,
   detail open/close, and idle time; the next actual user scroll may replace it
-  when a different BODY marker becomes eligible.
+  when the next actual user scroll reaches another scheduled finding.
 - Tapping a comparison-backed dock opens the existing `FindingDetailSheet` for
   the active finding. Closing the sheet returns to the same Reader and leaves
   the annotation selected.
 - Existing publisher paging, `이 기사 읽기`, original links, comparison Reader
   back-stack, article saving, and the top `비교 포인트` entry are unchanged.
-- The dock label-guide button continues to open the existing A–G explanation.
+- The standalone label-guide question mark is omitted; comparison routing is unchanged.
 - Android Back leaves the Reader when only the persistent dock is visible; the
   dock is not treated as a dismissible modal.
 
@@ -102,7 +107,7 @@ comparison sheet, target-article navigation, or saving behavior.
 
 - An analyzed Reader with findings always has exactly one 118 dp annotation
   dock; scrolling and finding changes do not resize it.
-- The annotation follows eligible BODY markers immediately during a user scroll;
+- The annotation follows scheduled findings immediately during a user scroll;
   direct marker taps also update it immediately.
 - Haptic feedback occurs only on finding transitions during a direct user drag,
   never on every scroll frame or during inertial/programmatic movement.

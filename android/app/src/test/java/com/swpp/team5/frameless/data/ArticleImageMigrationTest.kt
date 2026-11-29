@@ -18,16 +18,20 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class ArticleImageMigrationTest {
     @Test
-    fun versionOneMigratesWithoutChangingAnyExistingColumnOrRelationship() {
+    fun versionOneMigratesWithoutChangingAnyExistingColumnOrRelationship() = verifyUpgrade(1)
+
+    @Test fun formattingUpgradePreservesExistingDetailAndSavedRelations() = verifyUpgrade(2)
+
+    private fun verifyUpgrade(fromVersion: Int) {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val name = "article-image-migration.db"
+        val name = "article-formatting-migration-$fromVersion.db"
         context.deleteDatabase(name)
         val schema = javaClass.classLoader!!.getResourceAsStream(
-            "com.swpp.team5.frameless.data.local.FrameLESSDatabase/1.json"
+            "com.swpp.team5.frameless.data.local.FrameLESSDatabase/$fromVersion.json"
         )!!.bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
         val helper = FrameworkSQLiteOpenHelperFactory().create(
             SupportSQLiteOpenHelper.Configuration.builder(context).name(name)
-                .callback(object : SupportSQLiteOpenHelper.Callback(1) {
+                .callback(object : SupportSQLiteOpenHelper.Callback(fromVersion) {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         val entities = schema.getJSONArray("entities")
                         for (index in 0 until entities.length()) {
@@ -44,10 +48,11 @@ class ArticleImageMigrationTest {
                 }).build()
         )
         val db = helper.writableDatabase
-        db.execSQL("INSERT INTO cached_article VALUES ('a1','yna','연합뉴스',NULL,'POLITICS','원문 제목','2026-11-29','READY','원문 그대로','https://example.com/a','hash',11,22,33)")
+        db.execSQL("INSERT INTO cached_article (article_id,publisher_code,publisher_name,publisher_logo_url,category,title,published_at,analysis_state,body_text,original_url,content_hash,summary_cached_at,detail_cached_at,last_opened_at) VALUES ('a1','yna','연합뉴스',NULL,'POLITICS','원문 제목','2026-11-29','READY','원문 그대로','https://example.com/a','hash',11,22,33)")
         db.execSQL("INSERT INTO cached_analysis VALUES ('a1','{\"preserved\":true}','reviewed','hash',44)")
         db.execSQL("INSERT INTO cached_saved_article VALUES ('user-a','a1','2026-11-29',55)")
         db.execSQL("INSERT INTO cached_saved_article VALUES ('user-b','a1','2026-11-28',66)")
+        if (fromVersion == 2) db.execSQL("UPDATE cached_article SET images_json = '[]'")
         val before = schema.getJSONArray("entities").let { entities ->
             (0 until entities.length()).associate { index ->
                 val table = entities.getJSONObject(index).getString("tableName")
@@ -56,14 +61,16 @@ class ArticleImageMigrationTest {
         }
         helper.close()
         val room = Room.databaseBuilder(context, FrameLESSDatabase::class.java, name)
-            .addMigrations(FrameLESSDatabase.MIGRATION_1_2).allowMainThreadQueries().build()
+            .addMigrations(FrameLESSDatabase.MIGRATION_1_2, FrameLESSDatabase.MIGRATION_2_3).allowMainThreadQueries().build()
         try {
-            val migrated = room.openHelper.writableDatabase // Room validates the complete v2 schema here.
+            val migrated = room.openHelper.writableDatabase // Room validates the complete current schema here.
             for ((table, oldRows) in before) {
                 val newRows = snapshot(migrated, table)
-                assertEquals(oldRows, newRows.map { row -> row.filterKeys { it != "images_json" } })
+                assertEquals(oldRows, newRows.map { row -> row.filterKeys { it != "body_formatting_json" && !(fromVersion == 1 && it == "images_json") } })
             }
-            assertNull(room.newsCacheDao().article("a1").imagesJson)
+            assertNull(room.newsCacheDao().article("a1").bodyFormattingJson)
+            if (fromVersion == 1) assertNull(room.newsCacheDao().article("a1").imagesJson)
+            else assertEquals("[]", room.newsCacheDao().article("a1").imagesJson)
             assertTrue(room.newsCacheDao().isSaved("user-a", "a1"))
             assertTrue(room.newsCacheDao().isSaved("user-b", "a1"))
         } finally {

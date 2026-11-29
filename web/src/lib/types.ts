@@ -35,10 +35,17 @@ export interface ArticleSummary {
   search_excerpt?: string | null
 }
 
+export interface BodyFormattingRange {
+  kind: 'SUMMARY' | 'CAPTION'
+  start: number
+  end: number
+}
+
 export interface ArticleDetail extends ArticleSummary {
   body: string
   original_url: string
   content_hash: string
+  body_formatting?: BodyFormattingRange[]
 }
 
 export interface TextRange {

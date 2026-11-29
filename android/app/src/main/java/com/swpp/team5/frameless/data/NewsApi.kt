@@ -502,7 +502,8 @@ internal class NewsApiClient(baseUrl: String) {
         analysisState = StoredAnalysisState.fromWire(root.requireString("analysis_state")),
         isSaved = root.optBoolean("is_saved", false),
         contentHash = root.requireString("content_hash"),
-        images = decodeArticleImages(root.opt("images"), root.requireString("body"))
+        images = decodeArticleImages(root.opt("images"), root.requireString("body")),
+        bodyFormatting = decodeBodyFormatting(root.opt("body_formatting"), root.requireString("body"))
     )
 
     private fun articleAnalysis(root: JSONObject) = decodeArticleAnalysis(root)
@@ -669,3 +670,24 @@ private fun JSONArray?.orEmptyObjects(): List<JSONObject> = if (this == null) em
     (0 until length()).mapNotNull(::optJSONObject)
 private fun JSONArray?.orEmptyStrings(): List<String> = if (this == null) emptyList() else
     (0 until length()).mapNotNull { optString(it).takeIf(String::isNotBlank) }
+
+internal fun decodeBodyFormatting(value: Any?, body: String): List<ArticleBodyRange> {
+    val array = value as? JSONArray ?: return emptyList()
+    val length = body.codePointCount(0, body.length)
+    var previousEnd = 0
+    return (0 until array.length()).map { index ->
+        val item = array.optJSONObject(index) ?: return emptyList()
+        val kind = runCatching { ArticleBodyKind.valueOf(item.optString("kind")) }.getOrNull() ?: return emptyList()
+        val start = item.opt("start") as? Int ?: return emptyList()
+        val end = item.opt("end") as? Int ?: return emptyList()
+        if (start < previousEnd || start >= end || end > length) return emptyList()
+        previousEnd = end
+        ArticleBodyRange(kind, start, end)
+    }
+}
+
+internal fun encodeBodyFormatting(ranges: List<ArticleBodyRange>): String = JSONArray().apply {
+    ranges.forEach { range -> put(JSONObject().apply {
+        put("kind", range.kind.name); put("start", range.start); put("end", range.end)
+    }) }
+}.toString()

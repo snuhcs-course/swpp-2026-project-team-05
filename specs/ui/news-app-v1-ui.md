@@ -502,11 +502,15 @@ Reader behavior:
 - A marker with multiple categories is one tap target.
 - Overlapping markers render as one target and open one finding.
 - On Android, tapping a marker selects it in the dock in section 6 immediately.
-  During a user scroll, a different BODY marker entering the lower-middle focus
-  zone replaces the dock annotation immediately. Web marker taps select the
+  During a user scroll, a different finding reaching its scheduled scroll position
+  replaces the dock annotation immediately. Web marker taps select the
   same finding in the persistent analysis rail.
 - Updating the dock or opening and closing the comparison sheet preserves source Reader position.
 - `원문 보기` opens the canonical source externally.
+
+Confirmed source summaries and captions use compact secondary typography, with
+source text and analysis markers preserved; see
+[`article-body-formatting`](../features/article-body-formatting.md).
 
 ### 5.3 Reader analysis states
 
@@ -548,8 +552,9 @@ Do not describe the article as neutral.
 - A direct marker tap updates the dock immediately. Automatic selection is
   Android-only and follows the eligibility and user-scroll rules
   in [`../features/scroll-synced-analysis-peek.md`](../features/scroll-synced-analysis-peek.md).
-- During user scrolling, the nearest eligible BODY finding replaces the dock
-  content immediately. Opening/restoring a Reader, coach movement, and comparison
+- During user scrolling, ordered scroll targets keep ordinary findings near the
+  central anchor while redistributing top/bottom and same-line clusters so each
+  reachable finding can be selected. The dock changes immediately. Opening/restoring a Reader, coach movement, and comparison
   focus do not trigger automatic replacement.
 - Scrolling back to the physical top restores the initial first finding (TITLE
   first, otherwise BODY), even outside the ordinary reading band. An idle manual
@@ -862,7 +867,7 @@ NewsFeedViewModel + ArticleReaderViewModel ─> normal product routes
 - At most three publisher pages
 - Same-publisher evidence stays on one page
 - Attribution and publication time appear
-- Manual marker selection and eligible BODY-marker changes update the dock immediately
+- Manual marker selection and scheduled finding changes update the dock immediately
 - Initial/restored/programmatic positions never auto-replace the dock
 - Scroll restart keeps the current dock content without moving the article
 - Detail sheet fits the comparison content without an empty full-article region

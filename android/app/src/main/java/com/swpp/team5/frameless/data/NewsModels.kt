@@ -97,8 +97,13 @@ internal data class ArticleDetail(
     val analysisState: StoredAnalysisState,
     val isSaved: Boolean = false,
     val contentHash: String = "",
-    val images: List<ArticleImage> = emptyList()
+    val images: List<ArticleImage> = emptyList(),
+    val bodyFormatting: List<ArticleBodyRange> = emptyList()
 )
+
+internal enum class ArticleBodyKind { SUMMARY, CAPTION }
+/** Code-point coordinates on the wire and in cache; never offsets into a rewritten body. */
+internal data class ArticleBodyRange(val kind: ArticleBodyKind, val start: Int, val end: Int)
 
 internal data class ArticleImage(
     val url: String, val width: Int, val height: Int,

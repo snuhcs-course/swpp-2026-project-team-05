@@ -255,7 +255,10 @@ global offsets; do not delete characters from reviewed database/fetched text.
 Recognized captions use 13sp sans-serif text, 20sp line height and the muted
 theme color, with 10dp separation before the following body. Normal body text
 retains its 16sp/29sp serif style. Caption geometry still uses the same source
-coordinate mapping as ordinary findings.
+coordinate mapping as ordinary findings. Source-confirmed plain captions and
+leading summaries use the optional ranges in
+[article-body-formatting](article-body-formatting.md); this also preserves body
+coordinates and the existing image order.
 
 Use one shared Reader text-geometry mapping from global text ranges to each
 rendered block's layout and real content coordinates, including scroll-content

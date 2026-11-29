@@ -4,6 +4,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.text.TextLayoutResult
 import com.swpp.team5.frameless.data.ArticleImage
+import com.swpp.team5.frameless.data.ArticleBodyRange
+import com.swpp.team5.frameless.data.ArticleBodyKind
 import com.swpp.team5.frameless.data.TextRange
 import com.swpp.team5.frameless.data.ReaderTextAnchor
 import com.swpp.team5.frameless.data.codePointOffsetToUtf16
@@ -15,7 +17,8 @@ internal sealed interface ReaderBodyBlock {
     data class Text(
         val start: Int, val end: Int,
         val displayStart: Int = start, val displayEnd: Int = end,
-        val isCaption: Boolean = false
+        val isCaption: Boolean = false,
+        val isSummary: Boolean = false
     ) : ReaderBodyBlock {
         val hasVisibleText: Boolean get() = displayStart < displayEnd
     }
@@ -23,7 +26,13 @@ internal sealed interface ReaderBodyBlock {
 }
 
 /** Source coordinates remain global UTF-16 ranges; images never enter the source string. */
-internal fun readerBodyBlocks(body: String, images: List<ArticleImage>): List<ReaderBodyBlock> = buildList {
+internal fun readerBodyBlocks(body: String, images: List<ArticleImage>,
+                              formatting: List<ArticleBodyRange> = emptyList()): List<ReaderBodyBlock> = buildList {
+    val formats = formatting.mapNotNull { range ->
+        val from = codePointOffsetToUtf16(body, range.start) ?: return@mapNotNull null
+        val to = codePointOffsetToUtf16(body, range.end) ?: return@mapNotNull null
+        if (from >= to) null else Triple(from, to, range.kind)
+    }
     val markup = captionTableMarkup(body)
     val hiddenMarkup = markup.hidden
     var start = 0
@@ -35,8 +44,28 @@ internal fun readerBodyBlocks(body: String, images: List<ArticleImage>): List<Re
             var displayEnd = to
             if (trimStart) while (displayStart < displayEnd && body[displayStart].isWhitespace()) displayStart++
             if (trimEnd) while (displayEnd > displayStart && body[displayEnd - 1].isWhitespace()) displayEnd--
-            add(ReaderBodyBlock.Text(from, to, displayStart, displayEnd,
-                isCaption = markup.captions.any { displayStart >= it.start && displayEnd <= it.end }))
+            if (displayStart == displayEnd) {
+                add(ReaderBodyBlock.Text(from, to, displayStart, displayEnd))
+                return
+            }
+            val cuts = (listOf(displayStart, displayEnd) + formats.flatMap { listOf(it.first, it.second) }
+                .filter { it > displayStart && it < displayEnd }).distinct().sorted()
+            for ((partStart, partEnd) in cuts.zipWithNext()) {
+                val kind = formats.firstOrNull { partStart >= it.first && partEnd <= it.second }?.third
+                var visibleStart = partStart
+                var visibleEnd = partEnd
+                if (kind != null || formats.any { it.second == partStart }) {
+                    while (visibleStart < visibleEnd && body[visibleStart].isWhitespace()) visibleStart++
+                }
+                if (kind != null || formats.any { it.first == partEnd }) {
+                    while (visibleEnd > visibleStart && body[visibleEnd - 1].isWhitespace()) visibleEnd--
+                }
+                add(ReaderBodyBlock.Text(if (partStart == displayStart) from else partStart,
+                    if (partEnd == displayEnd) to else partEnd, visibleStart, visibleEnd,
+                    isCaption = kind == ArticleBodyKind.CAPTION || markup.captions.any {
+                        visibleStart >= it.start && visibleEnd <= it.end },
+                    isSummary = kind == ArticleBodyKind.SUMMARY))
+            }
         }
         var cursor = start
         var trimStart = lastOrNull() is ReaderBodyBlock.Photo

@@ -56,6 +56,25 @@ class NewsDatasetImportTests(TestCase):
             }],
         }
 
+    def test_optional_formatting_is_validated_and_preserved_when_omitted(self):
+        from server.news_import import article_content_hash
+        item = self.dataset["clusters"][0]["articles"][0]
+        value = {"content_hash": article_content_hash(item["title"], item["body_text"]),
+                 "ranges": [{"kind": "SUMMARY", "start": 0, "end": 3}]}
+        item["body_formatting"] = value
+        import_dataset(self.dataset, dataset_hash="a" * 64)
+        article = Article.objects.get(canonical_url=item["canonical_url"])
+        self.assertEqual(article.body_formatting, value)
+        del item["body_formatting"]
+        import_dataset(self.dataset, dataset_hash="a" * 64)
+        article.refresh_from_db()
+        self.assertEqual(article.body_formatting, value)
+        item["body_formatting"] = {**value, "ranges": [{"kind": "CAPTION", "start": 3, "end": 999}]}
+        with self.assertRaises(DatasetError):
+            import_dataset(self.dataset, dataset_hash="a" * 64)
+        article.refresh_from_db()
+        self.assertEqual(article.body_formatting, value)
+
     def test_dry_run_rolls_back_and_identical_import_is_idempotent(self):
         counts = import_dataset(self.dataset, dataset_hash="a" * 64, dry_run=True)
         self.assertEqual(counts.articles, 1)

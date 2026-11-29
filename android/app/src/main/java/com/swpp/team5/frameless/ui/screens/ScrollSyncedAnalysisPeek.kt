@@ -4,8 +4,6 @@ import android.view.HapticFeedbackConstants
 import com.swpp.team5.frameless.data.FindingUi
 import kotlin.math.abs
 
-internal const val PeekBandStartFraction = 0.45f
-internal const val PeekBandEndFraction = 0.65f
 internal const val PeekAnchorFraction = 0.55f
 internal const val MaxPeekComparisonPublishers = 2
 internal const val AnnotationHapticMinIntervalMillis = 150L
@@ -17,32 +15,54 @@ internal fun annotationHapticFeedbackConstant(sdkInt: Int): Int? = when {
     else -> null
 }
 
-/** A measured BODY marker in root coordinates, kept independent from Compose state. */
-internal data class PeekMarkerPosition(
-    val findingId: String,
-    val centerY: Float,
-    val readingOrder: Int,
-    val visualLine: Int = readingOrder,
-    val physicalCenterY: Float = centerY
-)
+/** Stable first-fragment centre in unscrolled Reader content coordinates. */
+internal data class PeekMarkerPosition(val findingId: String, val centerY: Float, val readingOrder: Int)
+internal data class PeekScrollTarget(val marker: PeekMarkerPosition, val scrollY: Float)
 
 /**
- * Gives separate findings on one rendered text line small virtual vertical slots.
- * This affects only selection timing; article layout and marker drawing stay unchanged.
+ * Reserve ordered, reachable scroll positions without adding any article space.
+ * Normal positions remain centred; only collisions/edges displace them. A
+ * bounded forward/backward pass packs clusters inside their visibility bounds.
  */
-internal fun spaceSameLinePeekMarkers(
-    markers: List<PeekMarkerPosition>,
-    stepPx: Float
-): List<PeekMarkerPosition> {
-    if (stepPx <= 0f) return markers
-    return markers.groupBy { it.visualLine }.values.flatMap { lineMarkers ->
-        if (lineMarkers.size == 1) return@flatMap lineMarkers
-        val ordered = lineMarkers.sortedBy { it.readingOrder }
-        val lineCenter = ordered.map { it.physicalCenterY }.average().toFloat()
-        val midpoint = (ordered.lastIndex) / 2f
-        ordered.mapIndexed { index, marker ->
-            marker.copy(centerY = lineCenter + (index - midpoint) * stepPx)
+internal fun buildPeekScrollTargets(
+    markers: List<PeekMarkerPosition>, viewportHeight: Float, maxScroll: Float, stepPx: Float
+): List<PeekScrollTarget> {
+    if (!viewportHeight.isFinite() || viewportHeight <= 0f ||
+        !maxScroll.isFinite() || maxScroll <= 0f) return emptyList()
+    val ordered = markers.filter { it.centerY.isFinite() && it.centerY in 0f..(maxScroll + viewportHeight) }
+        .sortedBy { it.readingOrder }.distinctBy { it.findingId }
+    if (ordered.isEmpty()) return emptyList()
+    val low = ordered.map { (it.centerY - viewportHeight).coerceAtLeast(0f) }
+    val high = ordered.map { it.centerY.coerceAtMost(maxScroll) }
+    fun fits(gap: Float): Boolean {
+        var previous = -gap
+        for (i in ordered.indices) {
+            previous = maxOf(low[i], previous + gap)
+            if (previous > high[i]) return false
         }
+        return true
+    }
+    // A transient, incomplete reflow must not manufacture impossible targets.
+    if (!fits(0f)) return emptyList()
+    var gap = stepPx.takeIf { it.isFinite() && it > 0f } ?: 0f
+    if (!fits(gap)) {
+        var start = 0f
+        var end = gap
+        repeat(20) {
+            val middle = (start + end) / 2f
+            if (fits(middle)) start = middle else end = middle
+        }
+        gap = start * 0.9999f // retain room for float rounding at a packed boundary
+    }
+    val latest = high.toMutableList()
+    for (i in ordered.lastIndex - 1 downTo 0) latest[i] = minOf(latest[i], latest[i + 1] - gap)
+    var previous = -gap
+    return ordered.mapIndexed { index, marker ->
+        val earliest = maxOf(low[index], previous + gap)
+        val preferred = marker.centerY - viewportHeight * PeekAnchorFraction
+        val target = preferred.coerceIn(earliest.coerceAtMost(latest[index]), latest[index])
+        previous = target
+        PeekScrollTarget(marker, target)
     }
 }
 
@@ -60,34 +80,18 @@ internal data class AnalysisPeekContent(
     val remainingPublisherCount: Int
 )
 
-/**
- * Chooses the eligible marker nearest the 55% reading anchor.
- * Band boundaries are inclusive and reading order resolves an exact tie.
- */
+/** Gaps retain the current dock; fast jumps never queue stale intermediate findings. */
 internal fun selectScrollSyncedPeekCandidate(
-    markers: List<PeekMarkerPosition>,
-    viewportTop: Float,
-    viewportBottom: Float,
-    atScrollEnd: Boolean = false,
-    atScrollStart: Boolean = false,
+    targets: List<PeekScrollTarget>, scrollY: Float, viewportHeight: Float, maxScroll: Float,
     firstFindingId: String? = null
 ): String? {
-    val height = viewportBottom - viewportTop
-    if (height <= 0f) return null
-    if (atScrollStart) return firstFindingId
-    if (atScrollEnd) {
-        return markers.asSequence()
-            .filter { it.physicalCenterY in viewportTop..viewportBottom }
-            .maxByOrNull { it.readingOrder }
-            ?.findingId
-    }
-    val bandTop = viewportTop + height * PeekBandStartFraction
-    val bandBottom = viewportTop + height * PeekBandEndFraction
-    val anchor = viewportTop + height * PeekAnchorFraction
-    return markers.asSequence()
-        .filter { it.centerY in bandTop..bandBottom }
-        .minWithOrNull(compareBy<PeekMarkerPosition>({ abs(it.centerY - anchor) }, { it.readingOrder }))
-        ?.findingId
+    if (viewportHeight <= 0f || maxScroll <= 0f) return null
+    if (scrollY <= 0f) return firstFindingId ?: targets.firstOrNull()?.marker?.findingId
+    val visible = targets.filter { it.marker.centerY in scrollY..(scrollY + viewportHeight) }
+    if (scrollY >= maxScroll) return visible.maxByOrNull { it.marker.readingOrder }?.marker?.findingId
+    return visible.filter { abs(it.scrollY - scrollY) <= viewportHeight * 0.1f }
+        .minWithOrNull(compareBy<PeekScrollTarget>({ abs(it.scrollY - scrollY) }, { it.marker.readingOrder }))
+        ?.marker?.findingId
 }
 
 internal fun analysisPeekContent(finding: FindingUi): AnalysisPeekContent {

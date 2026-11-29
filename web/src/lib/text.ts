@@ -1,4 +1,4 @@
-import type { Finding } from './types'
+import type { BodyFormattingRange, Finding } from './types'
 
 export interface HighlightRange {
   id: string
@@ -39,4 +39,18 @@ export function segmentText(text: string, ranges: HighlightRange[]): TextSegment
       findingIds: valid.filter((range) => range.start <= start && end <= range.end).map((range) => range.id),
     }]
   })
+}
+
+/** Formatting is optional and never an excuse to drop otherwise readable source text. */
+export function validBodyFormatting(text: string, value: unknown): BodyFormattingRange[] {
+  if (!Array.isArray(value)) return []
+  const length = Array.from(text).length
+  let previousEnd = 0
+  for (const range of value) {
+    if (!range || !['SUMMARY', 'CAPTION'].includes(range.kind) ||
+        !Number.isInteger(range.start) || !Number.isInteger(range.end) ||
+        range.start < previousEnd || range.start >= range.end || range.end > length) return []
+    previousEnd = range.end
+  }
+  return value
 }

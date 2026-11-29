@@ -35,7 +35,7 @@ ratios; caption already present in the body; and delayed success/failure. Includ
 Korean, non-BMP emoji, repeated paragraphs and unchanged newline/whitespace cases.
 Use local fixtures/intercepted image results, not live Storage or model calls.
 Use isolated PostgreSQL for real transaction/locking tests and the exported Room
-v1 schema for migration; keep any requested device evidence separate.
+v1/v2 schemas for preserving upgrades; keep any requested device evidence separate.
 
 ## Postconditions
 
