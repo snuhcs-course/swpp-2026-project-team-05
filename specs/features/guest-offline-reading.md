@@ -21,12 +21,12 @@ retains a bounded read cache for explicitly Saved content.
 The server remains the source of truth. Room is a client read cache, not a
 second news database or a general synchronization engine.
 
-The planned [article images](article-images.md) extension adds ordered image
+The [article images](article-images.md) extension adds ordered image
 metadata to cached detail through one `images_json` column and a preserving Room
 migration. Image files belong to a separate, best-effort image-loader cache;
 their presence must not become a requirement for a complete offline Saved
 article. Existing bodies/analysis, Saved ownership and timestamps must survive.
-This extension's implementation is pending.
+Room version 2 preserves the existing rows through `MIGRATION_1_2`.
 
 [`account-security.md`](account-security.md) Stage 1 protects credential APIs
 without changing optional bearer authentication on public reads. Android excludes
@@ -259,9 +259,9 @@ contains an unconfirmed local save or removal.
 ### 5.4 Room lifecycle
 
 - Main starts at database version 1, with its exported schema retained.
-- The article-images extension plans a preserving version 1 -> 2 migration for
-  ordered `images_json` metadata. Replace only unreleased prototype artifacts;
-  if v2 has been distributed, use a preserving follow-on migration instead.
+- The article-images extension uses a preserving version 1 -> 2 migration for
+  ordered `images_json` metadata. Both exported schemas remain in the repository;
+  distributed versions receive preserving follow-on migrations.
 - Do not use destructive migration fallback in production.
 - Add explicit migrations for later versions.
 - Do not encrypt this database: it stores public news content and opaque account

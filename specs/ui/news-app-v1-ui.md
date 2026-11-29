@@ -57,7 +57,7 @@ Visual rules:
   explicit appearance mode, regardless of the device's current mode.
 - Keep the feed compact enough to scan several headlines without turning articles into oversized cards.
 - Use dividers and typography for grouping; reserve pills for real actions or compact analysis labels.
-- Do not add generic/fabricated thumbnails, generated summaries, bias meters, truth scores, or decorative gradients. The planned [article images](../features/article-images.md) extension permits genuine positioned images within Android Reader, separately from unchanged stored text; its multiple-image implementation is pending. Thumbnail/list photo UI remains deferred.
+- Do not add generic/fabricated thumbnails, generated summaries, bias meters, truth scores, or decorative gradients. The [article images](../features/article-images.md) extension permits genuine positioned images within Android Reader, separately from unchanged stored text. Thumbnail/list photo UI remains deferred.
 - Keep comparison as a contextual layer inside the Reader rather than turning the feed into a cluster dashboard.
 - Default to the device light/dark setting. MY → 화면 설정 also offers explicit
   `기기 설정 사용 | 라이트 모드 | 다크 모드` choices, stored locally and

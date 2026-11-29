@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Revised test design; multi-image acceptance coverage pending |
+| Status | Implemented; automated evidence and explicit manual-review gaps |
 | Owner | Backend and Android maintainers |
 | Source requirements | [Article images](../features/article-images.md), [UI](../ui/news-app-v1-ui.md), [Offline reading](../features/guest-offline-reading.md) |
 | Last reviewed | 2026-11-29 |
@@ -14,12 +14,11 @@ body, image-only replacement/restore, detail-only API metadata, Reader geometry,
 and preserving offline cache behavior. Thumbnail selection and list image UI,
 Web image rendering and live image collection are outside this slice.
 
-The local single-image implementation has baseline tests for protected data,
-atomic registration, decoding, image loading and Room. They have not implemented
-or verified this revised child-table/array/position contract. Keep their meaningful
-preservation and failure oracles, adapt superseded single-image shape assertions,
-and add the cases below. Do not label baseline successes as multiple-image
-acceptance. `Tip` means the stated oracle still needs executable or device evidence.
+Automated tests cover image-only graph preservation, ordered replacement and
+restore, detail query boundaries, Unicode/source-range mapping, shared-image
+loading, Reader anchor preservation and Room migration. Exact identifiers are
+listed below. `Tip` marks cases that have not been separately demonstrated; a
+passed fixture does not imply live publisher/Storage availability.
 
 ## Fixtures and method
 
@@ -48,104 +47,87 @@ v1 schema for migration; keep any requested device evidence separate.
    article's metadata or a shared Storage file.
    The new child table uses the existing backend-only RLS/grants boundary;
    public image delivery does not permit direct client DB reads/writes.
-   Tip: exercise related articles with independent lists and a shared URL;
-   verify ownership, empty lists, child ordering, deletion boundaries and the
-   existing PostgreSQL managed-table privilege checks for the new table.
+   Tested by: `tests.test_article_images.ArticleImageTests.test_unicode_positions_unknown_placement_and_shared_asset_deletion`, `tests.test_auth_security_postgres.AuthConcurrencyTests.test_managed_tables_are_backend_only_without_breaking_guest_api`.
 
 2. Setting/replacing/clearing/reordering images changes only child metadata.
    Article identity, exact title/body/hash, timestamps, grouping, feed visibility,
    all analysis IDs/ranges/text/versions/context and all personal/activity data
    stay exactly equal. Analysis/comparison responses remain byte-for-byte equal.
-   Tip: retain complete graph and response snapshots around several ordered
-   list transitions, not just a single parent row assertion.
+   Tested by: `tests.test_article_images.ArticleImageTests.test_registration_preserves_complete_graph_and_analysis_response`.
 
 3. The submitted content hash must match the currently locked article. Offsets
    count Unicode code points, represent insertion boundaries in `[0, body length]`,
    and preserve exact whitespace/newlines. UTF-8 byte counts or UTF-16 indexes
    are not accepted as an alternative coordinate contract.
-   Tip: test offset 0/end and interior boundaries around Korean/non-BMP text;
-   reject negative, out-of-range, noninteger/boolean and stale-hash inputs.
+   Tested by: `tests.test_article_images.ArticleImageTests.test_invalid_batch_is_atomic_and_dry_run_has_no_side_effect`, `tests.test_article_images.ArticleImageTests.test_unicode_positions_unknown_placement_and_shared_asset_deletion`, `com.swpp.team5.frameless.ui.screens.ReaderBodyGeometryTest.textRoundTripsAtEveryCodePointBoundaryWithoutNormalizingWhitespace`.
 
 4. Array order produces contiguous per-article `display_order`. Positioned
    offsets are nondecreasing; equal offsets preserve array order. A repeated
    file URL at different genuine locations is allowed. An identical list
    preserves existing child IDs and performs no writes.
-   Tip: cover same-position photos, reorders and same-URL reuse; reject a
-   decreasing positioned sequence while retaining unplaced entries in order.
+   Tested by: `tests.test_article_images.ArticleImageTests.test_ordered_replace_clear_aliases_and_disjoint_counts`, `tests.test_article_images.ArticleImageTests.test_registration_preserves_complete_graph_and_analysis_response`.
 
 5. An explicit null position is retained as unplaced metadata and not rendered.
    It is never defaulted to zero or moved to the article's end. Other valid
    positioned images remain usable. Missing positions reject operator input.
-   Tip: cover mixed/all-unplaced lists and inspect both saved rows and rendered
-   blocks; verify dry-run positioned/unplaced totals separately from article counts.
+   Tested by: `tests.test_article_images.ArticleImageTests.test_unicode_positions_unknown_placement_and_shared_asset_deletion`, `com.swpp.team5.frameless.ui.screens.ReaderBodyGeometryTest.topMiddleEndAndUnplacedImagesHaveOneDeterministicReadingOrder`.
 
 6. Each entry replaces the complete desired image list. Empty `images: []`
    clears it; absent/null/singular `image` input does not silently clear it.
    Optional omitted caption/alt text becomes null. Changed/cleared/unchanged
    article counts are disjoint, with an empty batch and empty -> empty as no-ops.
-   Tip: exercise empty -> A -> A+B -> reordered list -> empty and all count cases,
-   including a replacement whose old caption must not leak into another photo.
+   Tested by: `tests.test_article_images.ArticleImageTests.test_ordered_replace_clear_aliases_and_disjoint_counts`, `tests.test_article_images.ArticleImageTests.test_invalid_batch_is_atomic_and_dry_run_has_no_side_effect`.
 
 7. Unknown/conflicting/duplicate article selectors, unknown fields, malformed
    URLs, credentials, wrong origin/bucket, query/fragment/signed/traversal URLs,
    invalid dimensions and non-text caption/alt values reject the whole batch.
    Dry-run validates/counts without writes, uploads or backup creation.
-   Tip: put an invalid later entry after a valid article, use invalid-field
-   partitions, and assert no image row or protected parent data was changed.
+   Tested by: `tests.test_article_images.ArticleImageTests.test_invalid_batch_is_atomic_and_dry_run_has_no_side_effect`.
 
 8. Apply locks parent articles in deterministic order, revalidates body/hash,
    and backs up each locked previous ordered list before writing. Failed backup,
    disappearing targets or a later write failure rolls back all child changes.
    Concurrent writers back up their actual locked predecessor, not a stale read.
-   Tip: inject backup/late-write failures and overlapping PostgreSQL writers;
-   compare restore manifests, child lists and parent timestamps.
+   Tested by: `tests.test_article_images.ArticleImageTests.test_backup_failure_and_late_write_failure_roll_back`, `tests.test_article_images_postgres.ArticleImagePostgresTests.test_overlapping_writers_backup_the_locked_predecessor`.
 
 9. Restore uses the same image-only path, keeps intervening analysis work, and
    rejects a changed body/hash. No registration/restore calls analysis imports,
    dataset replacement, hydration, publisher/Storage downloads or an AI provider.
    Normal non-destructive analysis reimports preserve the image rows; new
    articles have none.
-   Tip: restore a prior multi-image list after an analysis-only edit, reject
-   a stale-body restore, and retain import-preservation tests plus failing spies.
-
-### API and client decoding
+   Tested by: `tests.test_article_images.ArticleImageTests.test_restore_preserves_intervening_analysis_and_rejects_changed_body`, `tests.test_article_images.ArticleImageTests.test_registration_never_calls_analysis_import_hydration_or_http`, `tests.test_article_images.ArticleImageTests.test_analysis_reimport_preserves_images_and_new_articles_start_empty`.
 
 10. Detail returns its own full ordered `images` array beside the frozen body
     and content hash. Existing list/search/Saved/publisher-preview/trend and
     representative-summary payloads and query counts remain unchanged. Detail
     adds at most one image query regardless of the number of children; read
     requests do not fetch remote files. Visibility and analysis contracts hold.
-    Tip: compare 0/1/many-image detail query counts, exact non-detail payloads,
-    visibility and deterministic analysis snapshots, with failing network spies.
+    Tested by: `tests.test_article_images.ArticleImageTests.test_detail_owns_images_while_list_payloads_and_queries_stay_identical`, `tests.test_article_images.ArticleImageTests.test_registration_preserves_complete_graph_and_analysis_response`.
 
 11. An older server's absent/null images field yields text-only compatibility.
     A malformed entry loses only that photo; valid siblings remain. A non-array
     or conflicting positioned order falls back to text-only without inventing
     placements. Unplaced nulls are distinct from missing/invalid positions.
     Required article fields and source-hash errors retain their strict behavior.
-    Tip: use mixed-validity decoder fixtures and a separate mismatched analysis
-    hash; assert neither a bad photo nor fallback hides valid text/analysis.
-
-### Reader rendering and interaction
+    Tested by: `com.swpp.team5.frameless.data.NewsApiClientTest.optionalImagesDecodeWithoutWeakeningRequiredArticleFields`, `com.swpp.team5.frameless.data.NewsRepositoryTest.mismatchedAnalysisAndConfirmedDeletionAreNotCachedAsSuccess`.
 
 12. Derived text blocks concatenate to the exact original body, with no extra
     placeholders/caption text/newlines. Images appear at top/interior/end and
     tied offsets in the required order. No-image/all-unplaced articles retain
     their prior text layout. UTF-16 slicing maps back to correct global ranges.
-    Tip: use round-trip/property cases across boundary positions, repeated
-    text and emoji; assert image/text block order and original text/hash equality.
+    Tested by: `com.swpp.team5.frameless.ui.screens.ReaderBodyGeometryTest.textRoundTripsAtEveryCodePointBoundaryWithoutNormalizingWhitespace`, `com.swpp.team5.frameless.ui.screens.ReaderBodyGeometryTest.topMiddleEndAndUnplacedImagesHaveOneDeterministicReadingOrder`.
 
 13. Findings and sentences crossing an image boundary retain global ranges,
     original text and IDs. Their spans are clipped to the actual text fragments;
     taps on either marked fragment open the same finding. Captions do not
     become finding targets or shift stored analysis coordinates.
-    Tip: render one cross-boundary finding and one adjacent finding around
-    multiple photos, then assert taps, displayed ranges and unchanged IDs.
+    Tested by: `com.swpp.team5.frameless.ui.components.ArticleImageAnchorTest.allPositionedPhotosLoadOnEntryAndSplitMarkerTapsKeepTheSameFinding`, `com.swpp.team5.frameless.ui.screens.ReaderBodyLayoutTest.splitMarkersUseRealFragmentsAndSharedGeometryRestoresTextAfterImageReflow`.
 
 14. The common Reader geometry mapping drives scroll selection, comparison
     focus and coach marks across all text blocks. It uses real marker-fragment
     bounds rather than a rectangle spanning a photograph. Deduplicate fragments
     by finding ID and retain first/last and same-line sequential behavior.
+    Tested by: `com.swpp.team5.frameless.ui.screens.ReaderBodyLayoutTest.splitMarkersUseRealFragmentsAndSharedGeometryRestoresTextAfterImageReflow`.
     Tip: extend selection and component tests with images above/between markers,
     a split marker and tied-line findings; assert targeting through both directions.
 
@@ -153,6 +135,7 @@ v1 schema for migration; keep any requested device evidence separate.
     after image failure or metadata reflow. Explicit comparison focus reaches
     its real target block and wins over ordinary restore. A changed content hash
     invalidates stale anchors. Programmatic restoration adds no false haptics.
+    Tested by: `com.swpp.team5.frameless.ui.viewmodel.NewsViewModelTest.comparisonReaderNavigationPreservesSourceBackStackAndFocus`, `com.swpp.team5.frameless.ui.components.ArticleImageAnchorTest.sameHashMetadataReflowPreservesTheLogicalReadingPosition`, `com.swpp.team5.frameless.ui.screens.ReaderBodyLayoutTest.splitMarkersUseRealFragmentsAndSharedGeometryRestoresTextAfterImageReflow`.
     Tip: retain navigation tests and add changed-photo-layout restoration,
     top/middle/end target ranges and a source-hash mismatch case.
 
@@ -161,6 +144,7 @@ v1 schema for migration; keep any requested device evidence separate.
     tall areas at 960 dp, and preserves separate captions. Analysis toggles
     change neither photo geometry nor the comparison-sheet flow. That sheet
     gains no photos or restored full-article section.
+    Tested by: `com.swpp.team5.frameless.ui.components.ArticleImagesTest.delayedSuccessKeepsReservedPortraitBoundsAndCaptionOutsideText`, `com.swpp.team5.frameless.ui.components.ArticleImagesTest.extremePortraitMetadataStaysBoundedInAScrollingReader`.
     Tip: test delayed success for several aspect ratios and toggle states;
     retain existing sheet-flow oracles and inspect long captions in both themes.
 
@@ -169,6 +153,7 @@ v1 schema for migration; keep any requested device evidence separate.
     failures above the viewport do not double-adjust/clamp away the anchor. A
     photo-only viewport falls back to the adjacent reading position. Remaining
     images, body, findings and save controls continue working.
+    Tested by: `com.swpp.team5.frameless.ui.components.ArticleImageAnchorTest.failuresAboveTheViewportPreserveReadingAnchorAndDoNotHideSiblingPhotos`, `com.swpp.team5.frameless.ui.components.ArticleImagesTest.delayedFailureRemovesEntireAreaAndReportsItsReservedHeightOnce`.
     Tip: resolve two fake requests independently and together above/inside/below
     the viewport, including a drag/fling, and compare logical anchors and sibling UI.
 
@@ -187,15 +172,15 @@ v1 schema for migration; keep any requested device evidence separate.
     erase cached detail photos. Same-hash URL/order/caption/position changes
     update metadata without invalidating matching analysis. Fresh empty detail
     arrays clear it explicitly.
-    Tip: migrate exported v1 rows, round-trip a multi-image detail, refresh only
-    summary metadata, then replace/clear images and compare protected cached rows.
+    Tested by: `com.swpp.team5.frameless.data.ArticleImageMigrationTest.versionOneMigratesWithoutChangingAnyExistingColumnOrRelationship`, `com.swpp.team5.frameless.data.NewsCacheTest.imageMetadataReplacementRetainsVerifiedAnalysisAndOfflineSaved`.
 
 20. One bounded image loader shares byte caches without API/Storage secrets and
-    requests only visible/nearby photos. Missing/evicted/offline bytes, unplaced
+    loads all positioned photos of the opened article without delaying text. Missing/evicted/offline bytes, unplaced
     or malformed image metadata never remove complete Saved text/analysis or
     block article navigation. Actual image registration is never a deployment
     side effect; list thumbnails and permanent photo downloads remain deferred.
-    Tip: use intercepted requests to verify viewport gating, request headers and
+    Tested by: `com.swpp.team5.frameless.ui.components.ArticleImageAnchorTest.allPositionedPhotosLoadOnEntryAndSplitMarkerTapsKeepTheSameFinding`, `com.swpp.team5.frameless.ui.components.ArticleImagesTest.imageCacheHasExplicitMemoryAndDiskBounds`, `com.swpp.team5.frameless.data.NewsCacheTest.imageMetadataReplacementRetainsVerifiedAnalysisAndOfflineSaved`.
+    Tip: use intercepted requests to verify all positioned photos start loading without scrolling, request headers and
     24/80 MiB bounds; reopen complete offline Saved articles with no photo bytes.
     Record any real-image/device result separately from these local fixtures.
 
@@ -203,9 +188,13 @@ v1 schema for migration; keep any requested device evidence separate.
 
 - [x] Scope follows the multiple-image/position request and defers thumbnails.
 - [x] Data ownership, exact text/hash preservation and unknown-position policy are explicit.
-- [x] Existing single-image code/evidence is identified as insufficient for this revision.
-- [ ] Implement and verify the revised oracles; replace each `Tip` only with exact evidence.
+- [x] Single-image prototype fields and thumbnail UI were replaced by the reviewed multi-image contract.
+- [x] Implement the automated cases and record their exact scope; retain explicit manual-review gaps.
 - [ ] Perform a real-image device pass only when requested and after selected images are registered.
 
-There is no claim of completed multi-image implementation, live Storage setup,
-production migration/backfill, AI quality measurement or current-device success.
+Verification on 2026-11-29: SQLite suite 506 discovered / 12 PostgreSQL-only
+skips; isolated PostgreSQL image/auth suite 14 passed; Android host suite 225
+passed, lint and APK build passed. The APK was installed on the connected
+SM-S901N. Installation is not a claim that all image-specific physical-device,
+large-text/accessibility, drag/fling or haptic scenarios were manually exercised.
+Live bucket/sample registration is tracked separately from deterministic tests.

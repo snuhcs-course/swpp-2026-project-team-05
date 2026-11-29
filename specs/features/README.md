@@ -33,8 +33,9 @@ flows.
 `article-images.md` specifies zero or more manually registered body images per
 article, with ordered child metadata, positions tied to unchanged body text,
 Supabase Storage delivery and Android Reader geometry/cache support.
-Implementation is pending. Thumbnail/list photo UI, Web image UI and actual
-collection for selected recent articles are deferred.
+The image-only command, detail API and preserving Room/Reader implementation
+follow that contract. Thumbnail/list photo UI and Web image UI are deferred;
+selected recent-article collection/registration is separate operator work.
 
 `realtime-trends.md` defines Home's recent-read top-five topics: one
 last-read row per viewer/article, a shared rank snapshot, and daily expiry

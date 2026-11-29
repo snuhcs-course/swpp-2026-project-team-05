@@ -893,6 +893,8 @@ class NewsViewModelTest {
 
         viewModel.openArticle("source")
         mainLooper.idle()
+        val anchor = com.swpp.team5.frameless.data.ReaderTextAnchor(viewModel.reader.article!!.contentHash, 8, 24f)
+        viewModel.updateReaderAnchor(anchor)
         viewModel.openComparisonArticle(
             target,
             sourceScrollOffset = 420,
@@ -908,6 +910,7 @@ class NewsViewModelTest {
         assertFalse(viewModel.reader.isArticleLoading)
         assertEquals(NewsRoute.READER, viewModel.route)
         assertEquals("source", viewModel.reader.article?.id)
+        assertEquals(anchor, viewModel.reader.readingAnchor)
         assertEquals(null, viewModel.reader.comparisonFocus)
         assertEquals(420, viewModel.reader.initialScrollOffset)
         assertEquals("source-finding", viewModel.reader.initialSelectedFindingId)

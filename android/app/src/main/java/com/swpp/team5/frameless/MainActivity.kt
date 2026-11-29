@@ -1,5 +1,6 @@
 package com.swpp.team5.frameless
 
+import com.swpp.team5.frameless.ui.components.configureArticleImages
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -50,6 +51,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureArticleImages()
         setContent { FrameLESSApp(newsViewModel, authViewModel, tutorialViewModel, appearanceViewModel) }
     }
 }

@@ -236,6 +236,28 @@ class Article(models.Model):
         ]
 
 
+class ArticleImage(models.Model):
+    """Ordered body-image occurrences, without changing the reviewed article text."""
+
+    id = models.BigAutoField(primary_key=True)
+    article = models.ForeignKey(Article, on_delete=models.CASCADE, related_name="images", db_index=False)
+    display_order = models.PositiveIntegerField()
+    body_offset = models.PositiveIntegerField(null=True, blank=True)
+    url = models.URLField(max_length=2048)
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    caption = models.TextField(null=True, blank=True)
+    alt_text = models.TextField(null=True, blank=True)
+
+    class Meta:
+        db_table = "frameless_article_image"
+        ordering = ["display_order"]
+        constraints = [
+            models.UniqueConstraint(fields=["article", "display_order"], name="frameless_image_order"),
+            models.CheckConstraint(condition=models.Q(width__gt=0, height__gt=0), name="frameless_image_dimensions"),
+        ]
+
+
 class ReactionKind(models.TextChoices):
     RECOMMEND = "RECOMMEND", "추천해요"
     LIKE = "LIKE", "좋아요"

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Revised specification; multiple-image implementation pending |
+| Status | Implemented; selected-article registration is a separate operator step |
 | Date | 2026-11-29 |
 | Owner | Backend and Android maintainers |
 | Scope | Manual body-image registration, additive detail metadata, Android Reader and offline cache |
@@ -15,19 +15,18 @@ in its body. Preserve their reading order and position relative to the stored
 article text. Use the existing Supabase project's Storage for delivery files and
 one small PostgreSQL child table for metadata and placement.
 
-This revision replaces the earlier single representative-image proposal. The
-unmerged local implementation with four `Article.image_*` columns, summary
-thumbnails and a single Reader header photo does not satisfy this specification.
-It has not been applied to production and must be revised before merge. Its
-existing tests remain useful regression material; they are not evidence that
-multiple-image placement works.
+Article images use one `ArticleImage` child table and an ordered detail array.
+They have no duplicate single-image columns on `Article`, no summary image field,
+and no effect on the analysis dataset format or source text.
 
 Current scope is Android Reader body images. Thumbnail creation/selection and
 all article-list photo UI are deferred. Web remains a compatible text client.
 No automatic image discovery, live backfill, upload screen, gallery, zoom viewer,
 image proxy, download queue, new AWS service, or general media/asset system is
-part of this change. Actual image collection and registration will happen later,
-only for the selected recent articles.
+part of the application. Source collection and registration are separate operator
+work; the initial requested sample is the latest 20 visible articles, registering
+only actual body images found in those exact sources. Do not fabricate a photo
+or borrow another article's image to reach a numeric target.
 
 ## 2. Preserve the reviewed article and analysis
 
@@ -289,11 +288,12 @@ not an invented description. Verify both themes and enlarged text.
 
 Use one shared Coil loader, with bounded 24 MiB memory / 80 MiB disk caches and
 display-size decoding. Serve the precompressed file; smaller decoding does not
-reduce downloaded bytes. Request only visible/nearby images, not every image
-because the entire article happens to be composed. Reuse the Reader container
-where practical; lazy networking does not require an unrelated navigation/layout
-rewrite. No whole-corpus prefetch, API bearer headers or Storage/DB credentials
-are attached to image requests.
+reduce downloaded bytes. On entering one article, obtain its entire image list
+in the normal detail response and start loading all positioned photos
+asynchronously. Do not add per-image API requests or scroll-triggered loading
+state. Text remains readable while photos load, and unplaced metadata triggers
+no file request. Reuse loaded bytes through the shared cache. No whole-corpus
+prefetch, API bearer headers or Storage/DB credentials are attached to requests.
 
 For Room, add one nullable `images_json` TEXT column to `cached_article` through
 a preserving version 1 -> 2 migration. It stores only the ordered optional image
@@ -303,10 +303,9 @@ upserts must not erase a previously cached detail image array. Fresh detail
 replaces the complete metadata snapshot, including an empty array.
 
 Keep bodies, Saved ownership, analysis payloads/hashes and existing cache
-timestamps through migration. No destructive fallback. The unreleased local
-single-image Room v2 schema/migration must be replaced consistently before merge;
-if any v2 schema has actually been distributed, add a preserving follow-on
-migration instead of rewriting that device's migration history.
+timestamps through migration. No destructive fallback. Room version 2 uses `MIGRATION_1_2` and an exported schema. Retain the version 1
+schema, and use preserving follow-on migrations for future distributed versions
+rather than rewriting installed migration history.
 
 An image-only URL/caption/order/position update can have the same content hash.
 It must update the detail cache without discarding matching analysis. Use new
@@ -320,18 +319,28 @@ their existing semantics. Permanent offline photo downloads remain deferred.
 
 ## 9. Implementation and rollout
 
-This revision is a specification change, not a claim that the local single-image
-code now supports multiple placements. Update the behavioral tests and replace
-that unmerged implementation before release; do not retain both schema/API paths
-or treat the old single-image tests as acceptance of this revision.
+The implementation uses Django migration `0018_article_images`, the
+`set_article_images` management command, detail-only `images`, a preserving Room
+migration, a shared image loader and the Reader's global text-geometry mapping.
+The linked test specification names exact automated checks and explicit remaining
+manual review gaps. Passing local fixtures do not imply publisher availability
+or permanent offline image downloads.
 
-Implement the child model and atomic registration/API, then cache/decoding and
-the shared Reader geometry/rendering changes. Preserve existing meaningful
-regression tests and add the new oracles in the linked test specification. Keep
-CI offline and report actual automated/device results separately.
+Set `ARTICLE_IMAGE_BASE_URL` to the public bucket root, for example
+`https://<project>.supabase.co/storage/v1/object/public/article-images`. The image
+command needs the existing server DB connection and that public URL; Storage
+management credentials remain outside the application. Keep manifests, original
+pages, files and restore points outside git. For a reviewed manifest:
+
+```sh
+python manage.py set_article_images /absolute/path/images.json --dry-run
+python manage.py set_article_images /absolute/path/images.json --backup /absolute/path/restore-before-images.json
+# A restore uses another new backup filename and rechecks the current text hash.
+python manage.py set_article_images /absolute/path/restore-before-images.json --backup /absolute/path/restore-before-rollback.json
+```
 
 Roll out the additive DB migration before the new backend, then distribute the
 Android build. Apply only reviewed migrations, never image registration as a
-side effect of deployment. Actual selected/recent-article image collection,
-upload and registration remain a separate later task. Web stays text-only, and
+side effect of deployment. Selected/recent-article source collection, upload and registration remain
+separate operator steps with their own backup and protected-data check. Web stays text-only, and
 thumbnail design/selection remains a separate feature decision.

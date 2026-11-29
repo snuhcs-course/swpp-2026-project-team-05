@@ -26,6 +26,8 @@ public final class CachedArticleEntity {
     @Nullable @ColumnInfo(name = "detail_cached_at") public final Long detailCachedAt;
     @Nullable @ColumnInfo(name = "last_opened_at") public final Long lastOpenedAt;
 
+    @Nullable @ColumnInfo(name = "images_json") public final String imagesJson;
+
     public CachedArticleEntity(
             @NonNull String articleId,
             @NonNull String publisherCode,
@@ -40,7 +42,8 @@ public final class CachedArticleEntity {
             @Nullable String contentHash,
             long summaryCachedAt,
             @Nullable Long detailCachedAt,
-            @Nullable Long lastOpenedAt
+            @Nullable Long lastOpenedAt,
+            @Nullable String imagesJson
     ) {
         this.articleId = articleId;
         this.publisherCode = publisherCode;
@@ -56,5 +59,6 @@ public final class CachedArticleEntity {
         this.summaryCachedAt = summaryCachedAt;
         this.detailCachedAt = detailCachedAt;
         this.lastOpenedAt = lastOpenedAt;
+        this.imagesJson = imagesJson;
     }
 }

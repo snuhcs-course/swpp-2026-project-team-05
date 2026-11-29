@@ -61,9 +61,8 @@ keeps search, publisher pages, and Saved article-based.
 
 `article-images.spec.md` defines the revised multi-image placement oracles:
 protected article/analysis data, atomic ordered-list registration, detail-only
-metadata, Reader text geometry and preserving Room cache behavior. Coverage is
-pending; the earlier local single-image tests are baseline material, not proof
-of the revised feature. Thumbnail UI and live image collection are deferred.
+metadata, Reader text geometry and preserving Room cache behavior. The executable backend, decoder, migration and host Compose tests are linked
+there alongside the remaining manual/device review gaps. Thumbnail UI and live image collection are deferred.
 
 `realtime-trends.spec.md` records the readership-window, deduplication,
 sparse-result, tie/movement, concurrency, retention, and Android lifecycle
