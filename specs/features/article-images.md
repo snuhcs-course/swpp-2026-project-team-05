@@ -231,22 +231,31 @@ fields and analysis source-hash checks keep their existing strict behavior.
 Derive ordered render blocks from the unchanged body and positioned images.
 Text blocks retain their original global `[start, end)` ranges. Concatenating
 only text blocks must reproduce the stored body exactly, including whitespace
-and newlines; captions and image placeholders never enter this string. Convert
+and newlines. Never insert image-metadata captions or placeholders into this
+string; existing source caption text remains intact. Convert
 backend code-point offsets to Compose UTF-16 indexes using the existing verified
 conversion before slicing, including non-BMP characters.
 
 At a photo boundary, omit leading/trailing whitespace from the displayed text
 fragment only; retain the complete source block and global offsets. Internal
 paragraph breaks and articles without positioned photos keep their existing
-layout. Use a single 12 dp gap before a photo following visible text, instead of
+layout apart from caption-table formatting below. Use a single 12 dp gap before a photo following visible text, instead of
 rendering source blank lines in addition to image spacing. A leading photo gets
 no extra top gap. Text geometry and annotated spans use the displayed fragment's
 original global range, so compact spacing cannot shift finding targets.
 
-The current single `bodyLayout`/`bodyPositionInContent` assumption cannot locate
-text correctly across multiple image-separated blocks. Introduce one shared
-Reader text-geometry mapping from global text ranges to each rendered block's
-layout and real content coordinates. Marker taps, scroll-synced annotation,
+Some stored sources wrap a photo caption in whole-line, space-padded
+single-cell Markdown-style formatting (`| caption |`), with or without an empty
+`|  |` header. Android Reader omits its structural outer pipes and empty/separator
+rows. Keep the caption/credit itself, ordinary inline pipes, unspaced absolute-value
+expressions such as `|x|` and multi-column tables. This is display segmentation:
+the stored body, content hash, finding/comparison ranges, image positions and
+cached source text remain unchanged. Visible fragments retain their original
+global offsets; do not delete characters from reviewed database/fetched text.
+
+Use one shared Reader text-geometry mapping from global text ranges to each
+rendered block's layout and real content coordinates, including scroll-content
+padding, rather than assuming a single text layout. Marker taps, scroll-synced annotation,
 comparison focus and coach marks must use this same mapping. Avoid independent
 offset adjustments in each interaction handler.
 

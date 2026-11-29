@@ -5,7 +5,7 @@
 | Status | Implemented |
 | Owner | Reader / onboarding feature owner |
 | Related behavior | [`Publisher subscriptions`](news-app-features.md#11-publisher-subscriptions); [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §§4–6 |
-| Last reviewed | 2026-11-25 |
+| Last reviewed | 2026-11-30 |
 
 ## 0. Product decision
 
@@ -57,6 +57,10 @@ start or consume the coach.
 | 3 / 3 | Inline callout at the top of the comparison sheet: compare the two expressions and their context previews; `이 기사 읽기` = read the full article in the app; `원문 보기` = open the publisher site. | `완료` ends the coach. |
 
 - Outside the spotlight, touches are blocked while a coach mark is visible.
+- Spotlight holes follow the actual marked glyph ranges on each rendered line,
+  including wrapped titles and body text split by images. Do not use one bounding
+  rectangle that also exposes unrelated words between wrapped fragments. Body
+  holes are clipped to the reading viewport; all fragments select the same finding.
 - Scroll-synced automatic dock replacement is suppressed while any coach step is active;
   the tutorial continues to demonstrate the explicit marker-tap path.
 - `건너뛰기`, system Back (steps 1–2), or dismissing the sheet (step 3) end the

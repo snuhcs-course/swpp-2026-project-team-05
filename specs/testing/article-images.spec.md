@@ -5,7 +5,7 @@
 | Status | Implemented; automated evidence and explicit manual-review gaps |
 | Owner | Backend and Android maintainers |
 | Source requirements | [Article images](../features/article-images.md), [UI](../ui/news-app-v1-ui.md), [Offline reading](../features/guest-offline-reading.md) |
-| Last reviewed | 2026-11-29 |
+| Last reviewed | 2026-11-30 |
 
 ## Scope and evidence boundary
 
@@ -192,6 +192,17 @@ v1 schema for migration; keep any requested device evidence separate.
     24/80 MiB bounds; reopen complete offline Saved articles with no photo bytes.
     Record any real-image/device result separately from these local fixtures.
 
+21. Whole-line, space-padded single-cell caption rows, including those without
+    an empty header, omit structural delimiters and empty/separator rows only in
+    Android presentation. The caption/credit remains readable, inline pipes,
+    unspaced absolute-value expressions and multi-column tables remain literal,
+    and concatenating source ranges still recovers the exact body. Markers after
+    the caption retain their original tap/coach/scroll offsets.
+    Tested by: `com.swpp.team5.frameless.ui.screens.ReaderBodyGeometryTest.captionTableMarkupIsHiddenWithoutChangingSourceCoordinatesOrLiteralPipes`,
+    `com.swpp.team5.frameless.ui.screens.ReaderBodyGeometryTest.singleRowCaptionsAndCreditsDoNotNeedAnEmptyTableHeader`,
+    `com.swpp.team5.frameless.ui.screens.ReaderBodyGeometryTest.textRoundTripsAtEveryCodePointBoundaryWithoutNormalizingWhitespace`,
+    `com.swpp.team5.frameless.ui.components.ReaderCoachTargetTest.bodyCoachAfterPhotoAndCaptionUsesTheVisibleMarkerCoordinates`.
+
 ## Review and implementation handoff
 
 - [x] Scope follows the multiple-image/position request and the later discovery-preview extension.
@@ -212,3 +223,11 @@ The later discovery/Saved preview change (PR #125, tested `c4453a5`, merged
 received physical-phone layout spot checks; these do not complete the remaining
 Reader/device matrix. Dated evidence is recorded in
 [`docs/testing-documentation.md`](../../docs/testing-documentation.md).
+
+On 2026-11-30 a read-only scan of all 1,277 stored articles found 176 caption-table
+rows in 83 articles covered by the shared presentation rule, including single-row
+captions without empty headers. The remaining pipe-bearing article contained
+an ordinary publisher/reporter byline, which stays literal. No caption HTML or
+Markdown image tags were found, and the 16 registered images had no metadata
+caption duplicated in their stored bodies. This source-format audit is separate
+from physical-device execution and does not claim all article screens were visited.

@@ -2,7 +2,9 @@
 
 Status: Android portal shell and Reader baseline implemented
 
-The current Home weather and market cards use fixed demo data. Their vector
+The current Home weather and market cards use fixed demo data. The planned
+[external-data extension](../features/home-briefing-data.md) accepts delayed market
+quotes but has not been implemented. Their vector
 artwork and market-direction styling are implemented; external data providers
 are not connected in this slice.
 
