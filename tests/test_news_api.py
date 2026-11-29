@@ -1107,6 +1107,7 @@ class NewsApiTests(TestCase):
             "findings": [],
             "economic": None,
             "frame": None,
+            "view_card": None,
         })
 
 

@@ -16,6 +16,7 @@ from .article_search import apply_article_search, search_excerpt
 from .article_images import article_images_payload, safe_image_url, thumbnail_url_expression
 from .economic_lens import economic_payload
 from .event_issues import frame_payload
+from .view_card import view_card_payload
 from .models import (
     AnalysisStatus,
     Article,
@@ -640,6 +641,7 @@ def article_analysis_payload(article: Article) -> dict:
             "findings": [],
             "economic": None,
             "frame": None,
+            "view_card": view_card_payload(article),
         }
 
     comparison_queryset = (FindingComparison.objects
@@ -687,4 +689,5 @@ def article_analysis_payload(article: Article) -> dict:
         "findings": findings,
         "economic": economic_payload(article, publisher_payload),
         "frame": frame_payload(article, publisher_payload),
+        "view_card": view_card_payload(article),
     }

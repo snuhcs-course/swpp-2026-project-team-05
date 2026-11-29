@@ -189,7 +189,8 @@ def frame_payload(article: Article, publisher_payload) -> dict | None:
     ones it reports only as fact, then the ones it does not cover; contested before one-sided before common facts."""
     cluster = article.story_cluster
     context = article.frame_context
-    if cluster is None or not context or not cluster.issue_table:
+    # frame_context may hold only a view card (server/view_card.py), which is not a frame
+    if cluster is None or not context or "frame" not in context or not cluster.issue_table:
         return None
     sentence = context.get("sentence")
     if sentence and not _sentence_matches(article, sentence):
@@ -237,7 +238,7 @@ def frame_payload(article: Article, publisher_payload) -> dict | None:
     others = []
     for other in siblings:
         frame = other.frame_context
-        if other.id == article.id or not frame:
+        if other.id == article.id or not frame or "frame" not in frame:
             continue
         aid = str(other.id)
         other_sentence = frame.get("sentence")

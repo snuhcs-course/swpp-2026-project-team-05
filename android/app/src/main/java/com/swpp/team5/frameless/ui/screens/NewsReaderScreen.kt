@@ -107,6 +107,7 @@ import com.swpp.team5.frameless.data.ArticleDetail
 import com.swpp.team5.frameless.data.ReaderTextAnchor
 import com.swpp.team5.frameless.data.ComparisonArticleUi
 import com.swpp.team5.frameless.data.EconomicLensUi
+import com.swpp.team5.frameless.data.ViewCardUi
 import com.swpp.team5.frameless.data.EconomicPositionUi
 import com.swpp.team5.frameless.data.EconomicViewUi
 import com.swpp.team5.frameless.data.FindingUi
@@ -228,6 +229,7 @@ private fun NewsReaderContent(
     val titleFocus = comparisonFocus?.takeIf { it.scope == "TITLE" }
     val bodyFocus = comparisonFocus?.takeIf { it.scope == "BODY" }
     val economic = analysis?.economic
+    val viewCard = if (economic == null) analysis?.viewCard else null
     val economicViews = if (analysisEnabled) economic?.views.orEmpty() else emptyList()
     var selected by remember(article.id, initialSelectedFindingId) { mutableStateOf<FindingUi?>(null) }
     var initialSelectionApplied by remember(article.id, initialSelectedFindingId) {
@@ -597,6 +599,10 @@ private fun NewsReaderContent(
                 economic?.let {
                     Spacer(Modifier.height(12.dp))
                     EconomicLensCard(it)
+                }
+                viewCard?.let {
+                    Spacer(Modifier.height(12.dp))
+                    ViewCard(it)
                 }
                 Spacer(Modifier.height(12.dp))
                 HorizontalDivider(color = Fl.Line)
@@ -1334,6 +1340,28 @@ private fun EconomicViewRow(view: EconomicViewUi) {
                 .border(1.dp, EconomicInk.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
                 .padding(horizontal = 6.dp, vertical = 1.dp)
         )
+    }
+}
+
+/** What a politics or society article focuses on and how the other outlets lean (server/view_card.py), boxed like the
+ *  economic lens. */
+@Composable
+private fun ViewCard(card: ViewCardUi) {
+    Column(
+        Modifier.fillMaxWidth().background(EconomicTint, RoundedCornerShape(8.dp))
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) {}
+    ) {
+        Text("이 기사의 시각", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EconomicInk)
+        Spacer(Modifier.height(6.dp))
+        Text(card.sentence, fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink)
+        if (card.others.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "다른 언론사  " + card.others.joinToString(" · ") { "${it.label} ${it.count}" },
+                fontSize = 12.sp, lineHeight = 18.sp, color = Fl.Muted
+            )
+        }
     }
 }
 

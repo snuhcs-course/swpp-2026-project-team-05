@@ -77,7 +77,7 @@ internal fun ApiArticleAnalysis.toUi(article: ArticleDetail): ArticleAnalysisUi 
             comparisons = comparisons
         )
     }
-    return ArticleAnalysisUi(state, version, mappedFindings, discarded, economic?.toUi(article))
+    return ArticleAnalysisUi(state, version, mappedFindings, discarded, economic?.toUi(article), viewCard)
 }
 
 private fun ApiEconomicView.toUi(article: ArticleDetail?): EconomicViewUi {

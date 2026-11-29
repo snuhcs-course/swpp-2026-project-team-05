@@ -196,13 +196,17 @@ internal data class ApiEconomicLens(
     val others: List<ApiEconomicOutlet>,
     val position: EconomicPositionUi? = null
 )
+/** View card (server/view_card.py): what a politics or society article focuses on, and how the other outlets lean. */
+internal data class ViewCardGroupUi(val label: String, val count: Int)
+internal data class ViewCardUi(val sentence: String, val others: List<ViewCardGroupUi>)
 internal data class ApiArticleAnalysis(
     val state: StoredAnalysisState,
     val version: String,
     val findings: List<ApiFinding>,
     val sourceContentHash: String = "",
     val rawJson: String = "",
-    val economic: ApiEconomicLens? = null
+    val economic: ApiEconomicLens? = null,
+    val viewCard: ViewCardUi? = null
 )
 
 internal data class TextRange(val start: Int, val end: Int) {
@@ -272,7 +276,8 @@ internal data class ArticleAnalysisUi(
     val version: String,
     val findings: List<FindingUi>,
     val discardedMarkerCount: Int = 0,
-    val economic: EconomicLensUi? = null
+    val economic: EconomicLensUi? = null,
+    val viewCard: ViewCardUi? = null
 )
 
 internal class NewsApiException(
