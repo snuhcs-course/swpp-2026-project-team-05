@@ -124,6 +124,10 @@ three-hour ranking.
     Component failure/unknown counts and nullable Home rows are covered by
     `com.swpp.team5.frameless.ui.screens.ArticleReactionsInstrumentedTest.unknownCountsAreNotZeroAndFailuresHaveAnIndependentRetry`
     and `com.swpp.team5.frameless.ui.screens.PortalNavigationInstrumentedTest.homeHighlightsUseOnlyServerCandidatesAndKeepExactReaderTargets`.
+    No candidates leave no group or vertical slot; one candidate occupies only
+    one compact row (at most 44dp at the default font scale), and adding/removing
+    the second row changes only its actual height. Tested by:
+    `HomeHighlightsLayoutTest.absentHighlightsLeaveNoRowAndOneCandidateUsesOnlyOneCompactRow`.
     Tip: add a full Reader test with a failed reaction request while article
     text and analysis succeed independently.
 17. Home entry/resume/pull-to-refresh obey local freshness and no-polling rules.

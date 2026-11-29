@@ -14,7 +14,8 @@ import kotlin.math.min
 internal sealed interface ReaderBodyBlock {
     data class Text(
         val start: Int, val end: Int,
-        val displayStart: Int = start, val displayEnd: Int = end
+        val displayStart: Int = start, val displayEnd: Int = end,
+        val isCaption: Boolean = false
     ) : ReaderBodyBlock {
         val hasVisibleText: Boolean get() = displayStart < displayEnd
     }
@@ -23,7 +24,8 @@ internal sealed interface ReaderBodyBlock {
 
 /** Source coordinates remain global UTF-16 ranges; images never enter the source string. */
 internal fun readerBodyBlocks(body: String, images: List<ArticleImage>): List<ReaderBodyBlock> = buildList {
-    val hiddenMarkup = captionTableMarkup(body)
+    val markup = captionTableMarkup(body)
+    val hiddenMarkup = markup.hidden
     var start = 0
     fun addText(end: Int, beforePhoto: Boolean) {
         if (start == end) return
@@ -33,7 +35,8 @@ internal fun readerBodyBlocks(body: String, images: List<ArticleImage>): List<Re
             var displayEnd = to
             if (trimStart) while (displayStart < displayEnd && body[displayStart].isWhitespace()) displayStart++
             if (trimEnd) while (displayEnd > displayStart && body[displayEnd - 1].isWhitespace()) displayEnd--
-            add(ReaderBodyBlock.Text(from, to, displayStart, displayEnd))
+            add(ReaderBodyBlock.Text(from, to, displayStart, displayEnd,
+                isCaption = markup.captions.any { displayStart >= it.start && displayEnd <= it.end }))
         }
         var cursor = start
         var trimStart = lastOrNull() is ReaderBodyBlock.Photo
@@ -59,7 +62,11 @@ internal fun readerBodyBlocks(body: String, images: List<ArticleImage>): List<Re
 }
 
 /** Imported captions use whole-line, space-padded single-cell table syntax. */
-private fun captionTableMarkup(body: String): List<TextRange> = buildList {
+private data class CaptionMarkup(val hidden: List<TextRange>, val captions: List<TextRange>)
+
+private fun captionTableMarkup(body: String): CaptionMarkup {
+    val hidden = mutableListOf<TextRange>()
+    val captions = mutableListOf<TextRange>()
     val rows = Regex("(?m)^[ \\t]*\\|([^|\\r\\n]*)\\|[ \\t]*\\r?$").findAll(body).toList()
     for (row in rows) {
         val cell = row.groups[1]!!
@@ -68,14 +75,16 @@ private fun captionTableMarkup(body: String): List<TextRange> = buildList {
         // Preserve unspaced absolute-value expressions and literal pipe text.
         if (!structural && !(cell.value.first().isWhitespace() && cell.value.last().isWhitespace())) continue
         val after = (row.range.last + 1).let { if (body.getOrNull(it) == '\n') it + 1 else it }
-        if (structural) add(TextRange(row.range.first, after))
+        if (structural) hidden.add(TextRange(row.range.first, after))
         else {
             val from = cell.range.first + cell.value.indexOfFirst { !it.isWhitespace() }
             val to = cell.range.first + cell.value.indexOfLast { !it.isWhitespace() } + 1
-            add(TextRange(row.range.first, from))
-            add(TextRange(to, after))
+            hidden.add(TextRange(row.range.first, from))
+            hidden.add(TextRange(to, after))
+            captions.add(TextRange(from, to))
         }
     }
+    return CaptionMarkup(hidden, captions)
 }
 
 internal data class ReaderTextGeometry(

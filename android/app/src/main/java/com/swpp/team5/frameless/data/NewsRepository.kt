@@ -6,6 +6,8 @@ import android.net.NetworkCapabilities
 import kotlinx.coroutines.CancellationException
 
 internal interface NewsDataSource {
+    suspend fun markets(): List<MarketQuote> = throw NewsApiException("UNSUPPORTED", "시세를 불러오지 못했어요.")
+    suspend fun weather(): WeatherSnapshot = throw NewsApiException("UNSUPPORTED", "날씨를 불러오지 못했어요.")
     fun clearReadCache() = Unit
     suspend fun reactions(articleId: String): ArticleReactions = throw NewsApiException("UNSUPPORTED", "반응을 불러오지 못했어요.")
     suspend fun setReaction(articleId: String, kind: ReactionKind?): ArticleReactions = throw NewsApiException("UNSUPPORTED", "반응을 저장하지 못했어요.")
@@ -103,6 +105,9 @@ internal class NewsRepository(
         ?: throw NewsApiException("AUTH_REQUIRED", "로그인이 필요합니다.")
 
     private fun optionalToken(): String? = auth.currentSession()?.token
+
+    override suspend fun weather() = service.weather()
+    override suspend fun markets() = service.markets()
 
     override suspend fun reactions(articleId: String) = service.reactions(optionalToken(), articleId)
     override suspend fun setReaction(articleId: String, kind: ReactionKind?) = service.setReaction(token(), articleId, kind)

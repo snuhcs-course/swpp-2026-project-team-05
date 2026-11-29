@@ -335,6 +335,8 @@ internal fun FrameLESSApp(
                                 isSignedIn = session != null,
                                 trends = news.trends.state,
                                 highlights = news.headlines.state,
+                                weather = news.weather.state,
+                                markets = news.markets.state,
                                 onRetryTrends = { news.trends.load(force = true) },
                                 isRefreshing = news.discovery.isHomeRefreshing ||
                                     (news.trends.state.loading && news.trends.state.page != null)

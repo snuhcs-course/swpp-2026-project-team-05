@@ -46,6 +46,8 @@ private fun ArticlePage.asSingletonStories(): StoryPage = StoryPage(
 )
 
 internal interface NewsService {
+    suspend fun markets(): List<MarketQuote> = throw NewsApiException("UNSUPPORTED", "시세를 불러오지 못했어요.")
+    suspend fun weather(): WeatherSnapshot = throw NewsApiException("UNSUPPORTED", "날씨를 불러오지 못했어요.")
     suspend fun reactions(token: String?, articleId: String): ArticleReactions = throw NewsApiException("UNSUPPORTED", "반응을 불러오지 못했어요.")
     suspend fun setReaction(token: String, articleId: String, kind: ReactionKind?): ArticleReactions = throw NewsApiException("UNSUPPORTED", "반응을 저장하지 못했어요.")
     suspend fun homeHighlights(token: String?): HomeHighlights = throw NewsApiException("UNSUPPORTED", "홈 소식을 불러오지 못했어요.")
@@ -84,6 +86,8 @@ internal interface NewsService {
 
 internal object NewsApi : NewsService {
     private val client by lazy { NewsApiClient(BuildConfig.BACKEND_BASE_URL) }
+    override suspend fun weather() = client.weather()
+    override suspend fun markets() = client.markets()
     override suspend fun reactions(token: String?, articleId: String) = client.reactions(token, articleId)
     override suspend fun setReaction(token: String, articleId: String, kind: ReactionKind?) = client.setReaction(token, articleId, kind)
     override suspend fun homeHighlights(token: String?) = client.homeHighlights(token)
@@ -127,6 +131,47 @@ internal object NewsApi : NewsService {
 internal class NewsApiClient(baseUrl: String) {
     private val baseUrl = baseUrl.trimEnd('/')
     @Volatile private var groupedStoryRouteAvailable: Boolean? = null
+
+    suspend fun markets(): List<MarketQuote> {
+        val root = request("GET", "/api/v1/markets", connectTimeoutMs = 5_000, readTimeoutMs = 8_000)
+        val array = root.optJSONArray("items") ?: throw NewsApiException("INVALID_RESPONSE", "시세를 읽지 못했어요.")
+        if (array.length() !in 1..4) throw NewsApiException("INVALID_RESPONSE", "시세를 읽지 못했어요.")
+        val rows = List(array.length()) { index ->
+            val row = array.optJSONObject(index) ?: throw NewsApiException("INVALID_RESPONSE", "시세를 읽지 못했어요.")
+            val id = row.requireString("id")
+            val value = (row.opt("value") as? Number)?.toDouble()
+            val percent = (row.opt("change_percent") as? Number)?.toDouble()
+            val timestamp = row.requireString("observed_at")
+            if (id !in setOf("KOSPI", "USD_KRW", "NASDAQ", "SP500") ||
+                value == null || !value.isFinite() || value <= 0 || percent == null || !percent.isFinite() ||
+                row.opt("is_closed") !is Boolean ||
+                runCatching { java.time.OffsetDateTime.parse(timestamp) }.isFailure) {
+                throw NewsApiException("INVALID_RESPONSE", "시세를 읽지 못했어요.")
+            }
+            MarketQuote(id, value, percent, timestamp, row.getBoolean("is_closed"))
+        }
+        if (rows.isEmpty() || rows.map { it.id }.distinct().size != rows.size)
+            throw NewsApiException("INVALID_RESPONSE", "시세를 읽지 못했어요.")
+        return rows
+    }
+
+    suspend fun weather(): WeatherSnapshot {
+        val root = request("GET", "/api/v1/weather", connectTimeoutMs = 5_000, readTimeoutMs = 8_000)
+        fun number(key: String): Double {
+            val raw = root.opt(key)
+            return (raw as? Number)?.toDouble()?.takeIf { it.isFinite() }
+                ?: throw NewsApiException("INVALID_RESPONSE", "날씨를 읽지 못했어요.")
+        }
+        val condition = root.requireString("condition")
+        val timestamp = root.requireString("observed_at")
+        val minimum = number("minimum")
+        val maximum = number("maximum")
+        if (condition !in setOf("CLEAR", "CLOUDY", "RAIN", "SNOW") || minimum > maximum ||
+            runCatching { java.time.OffsetDateTime.parse(timestamp) }.isFailure) {
+            throw NewsApiException("INVALID_RESPONSE", "날씨를 읽지 못했어요.")
+        }
+        return WeatherSnapshot(root.requireString("city"), number("temperature"), minimum, maximum, condition, timestamp)
+    }
 
     suspend fun reactions(token: String?, articleId: String): ArticleReactions =
         reactionPayload(request("GET", "/api/v1/articles/${encode(articleId)}/reactions", token = token), articleId)

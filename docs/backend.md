@@ -49,6 +49,7 @@ set -a; source .env; set +a
 - `POST /api/v1/articles/{id}/view`, `GET /api/v1/trends`
 - `GET|PUT|DELETE /api/v1/articles/{id}/reactions`
 - `GET /api/v1/home-highlights`
+- `GET /api/v1/weather`, `GET /api/v1/markets`
 
 공개 피드·검색·언론사·기사·분석·트렌드·반응 조회에는 로그인이 필요하지
 않습니다. `FOLLOWING` 조회, 구독 변경, Saved 조회·변경, 반응 변경과 `auth/me`는
@@ -59,8 +60,14 @@ set -a; source .env; set +a
 
 최근 조회는 별도 게스트 계정 없이 로컬 익명 식별자 또는 로그인 계정으로
 집계합니다. 일일 만료 데이터 정리 경로 `/api/internal/trends/cleanup`은
-`CRON_SECRET`을 사용하는 운영 전용 경로입니다. 홈 날씨·시장 카드는 아직 고정
-데모 값이며 이 뉴스 API에 실시간 제공자가 연결된 것은 아닙니다.
+`CRON_SECRET`을 사용하는 운영 전용 경로입니다.
+
+홈 날씨·시장 정보는 계정과 무관한 공개 GET입니다. 날씨는 Open-Meteo의 서울
+자료, 시세는 네이버 공개 조회의 KOSPI·원/달러 고시환율·Nasdaq Composite·S&P 500을
+사용합니다. 별도 키나 DB 테이블 없이 CDN에서 각각 15분/5분 공유 캐시하며,
+일부 시세 실패는 해당 종목만 생략하고 전체 실패는 `503`으로 응답합니다.
+자세한 제공자 특성과 실패 처리는 [홈 정보 스펙](../specs/features/home-briefing-data.md)을
+따릅니다. 네이버 경로는 계약형 개발자 API가 아니므로 변경 대응이 필요합니다.
 
 ## Authentication and database access
 

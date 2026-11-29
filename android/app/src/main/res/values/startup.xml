@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="startup_background">#FFFFFF</color>
+    <color name="startup_mark_neutral">#293449</color>
+    <color name="startup_mark_same">#4F8F8A</color>
+    <color name="startup_mark_different">#9170BB</color>
+    <bool name="startup_light_system_bars">true</bool>
+    <style name="Theme.FrameLESS.Starting" parent="Theme.FrameLESS.Starting.Base" />
+    <style name="Theme.FrameLESS.Starting.Base" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/startup_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>
+        <item name="postSplashScreenTheme">@style/Theme.FrameLESS</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@color/startup_background</item>
+        <item name="android:navigationBarColor">@color/startup_background</item>
+    </style>
+</resources>

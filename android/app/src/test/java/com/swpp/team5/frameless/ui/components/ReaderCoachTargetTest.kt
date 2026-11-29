@@ -99,6 +99,10 @@ class ReaderCoachTargetTest {
             }
             compose.onNodeWithText("보라색 표현을 눌러보세요").assertExists()
             compose.onNodeWithText("실제 사진 설명.").assertExists()
+            val captionLayouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText("실제 사진 설명.").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(captionLayouts) }
+            assertEquals(13f, captionLayouts.single().layoutInput.style.fontSize.value, 0f)
+            assertEquals(20f, captionLayouts.single().layoutInput.style.lineHeight.value, 0f)
             val node = compose.onNodeWithText(paragraph)
             val layouts = mutableListOf<TextLayoutResult>()
             node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }

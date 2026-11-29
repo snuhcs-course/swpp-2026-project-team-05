@@ -30,6 +30,8 @@ from .authentication import (
     login_credentials,
 )
 from .auth_throttle import auth_errors, complete_login, reserve_ip
+from .weather import WeatherUnavailable, weather_snapshot
+from .markets import MarketsUnavailable, market_snapshot
 from .analysis.staged import llm as staged_llm
 from .analysis.staged.link import LinkAnalysisError, analyze_link
 from .analysis.v2.article_fetch import validate_article_url
@@ -405,6 +407,41 @@ def article_reactions(request, article_id):
     response = JsonResponse(payload, json_dumps_params={"ensure_ascii": False})
     response["Cache-Control"] = "private, no-store"
     return _credential_varying(response)
+
+
+@require_GET
+def markets(request):
+    if request.GET:
+        response = _error("VALIDATION_ERROR", "시세는 별도 필터 없이 조회합니다.", 400)
+    else:
+        try:
+            response = JsonResponse(market_snapshot())
+        except MarketsUnavailable:
+            response = _error("MARKETS_UNAVAILABLE", "시세를 불러오지 못했어요.", 503)
+            response["Retry-After"] = "60"
+        else:
+            response["Cache-Control"] = "public, max-age=60, s-maxage=300, stale-while-revalidate=300"
+            return response
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@require_GET
+def weather(request):
+    # Entirely public: never inspect or forward an account/session credential.
+    if request.GET:
+        response = _error("VALIDATION_ERROR", "날씨는 별도 필터 없이 조회합니다.", 400)
+    else:
+        try:
+            response = JsonResponse(weather_snapshot(), json_dumps_params={"ensure_ascii": False})
+        except WeatherUnavailable:
+            response = _error("WEATHER_UNAVAILABLE", "날씨를 불러오지 못했어요.", 503)
+            response["Retry-After"] = "60"
+        else:
+            response["Cache-Control"] = "public, max-age=60, s-maxage=900, stale-while-revalidate=900"
+            return response
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @require_GET

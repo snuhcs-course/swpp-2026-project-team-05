@@ -311,6 +311,9 @@ shared HTTP caching.
   Breaking expiry always wins. Otherwise omit the optional highlights and keep
   ordinary news/trends usable. Retry through normal Home refresh; do not add a
   full-screen error or a permanent empty placeholder for these two rows.
+- Render only present rows in one compact group. One candidate must not reserve
+  space for a missing companion; neither candidate means no group or spacer.
+  Keep the two-row gap small and preserve the exact article tap target.
 - No migration of article bodies, analysis offsets, Room schema, or trends
   retention job is required. Reaction rows persist as current choices until
   cancellation or cascading account/article deletion.

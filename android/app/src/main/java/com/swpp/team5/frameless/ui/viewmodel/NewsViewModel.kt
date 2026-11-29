@@ -230,6 +230,8 @@ internal class NewsViewModel(
 
     val trends = RecentTrends(repository, viewModelScope)
     val headlines = HomeHeadlines(repository, viewModelScope, onAuthFailure = { authExpired = true })
+    val weather = HomeUtility(repository::weather, viewModelScope, freshForMillis = 900_000)
+    val markets = HomeUtility(repository::markets, viewModelScope, freshForMillis = 300_000)
     val reactions = ReaderReactions(repository, viewModelScope,
         onChanged = headlines::invalidate, onAuthFailure = { authExpired = true })
     val reading = QualifiedReadTracker(viewModelScope, repository::recordView)
@@ -556,6 +558,8 @@ internal class NewsViewModel(
     }
 
     fun ensureHomeLoaded() {
+        weather.load()
+        markets.load()
         headlines.load()
         trends.load()
         homeRequested = true
@@ -563,6 +567,8 @@ internal class NewsViewModel(
     }
 
     fun refreshHome() {
+        weather.load(force = true)
+        markets.load(force = true)
         headlines.load(force = true)
         trends.load(force = true)
         loadHome(force = true, refreshing = true)
