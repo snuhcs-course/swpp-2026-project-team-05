@@ -181,16 +181,31 @@ class ArticleImageTests(TestCase):
              patch("httpx.Client.request", side_effect=AssertionError("HTTP")):
             self.assertEqual(self.apply(self.manifest()).changed, 1)
 
-    def test_detail_owns_images_while_list_payloads_and_queries_stay_identical(self):
+    def test_detail_images_and_summary_thumbnails_preserve_text_and_query_bounds(self):
         paths = ["/api/v1/articles", "/api/v1/articles?q=정책", "/api/v1/stories", "/api/v1/publishers"]
-        before = [self.client.get(path).content for path in paths]
+        def without_thumbnails(value):
+            if isinstance(value, list):
+                return [without_thumbnails(item) for item in value]
+            if isinstance(value, dict):
+                return {key: without_thumbnails(item) for key, item in value.items() if key != "thumbnail_url"}
+            return value
+        before = [without_thumbnails(self.client.get(path).json()) for path in paths]
         for images in ([], [IMAGE], [IMAGE, {**IMAGE, "body_offset": 7}, {**IMAGE, "body_offset": None}]):
             self.apply(self.manifest(images))
             with CaptureQueriesContext(connection) as queries, patch("socket.create_connection", side_effect=AssertionError("network")):
                 detail = self.client.get(f"/api/v1/articles/{self.source.id}").json()
             self.assertLessEqual(len(queries), 2)
             self.assertEqual(detail["images"], images)
-            self.assertEqual([self.client.get(path).content for path in paths], before)
+            expected = images[0]["url"] if images else None
+            self.assertEqual(detail["thumbnail_url"], expected)
+            summaries = self.client.get("/api/v1/articles").json()["items"]
+            source = next(row for row in summaries if row["id"] == str(self.source.id))
+            self.assertEqual(source["thumbnail_url"], expected)
+            self.assertNotIn("images", source)
+            self.assertEqual([without_thumbnails(self.client.get(path).json()) for path in paths], before)
+        replacement = {**IMAGE, "url": BASE + "/first.webp", "body_offset": None}
+        self.apply(self.manifest([replacement, IMAGE]))
+        self.assertEqual(self.client.get(f"/api/v1/articles/{self.source.id}").json()["thumbnail_url"], replacement["url"])
         self.apply(self.manifest([{**IMAGE, "url": BASE + "/other.webp"}], article=self.target))
         self.apply(self.manifest([]))
         self.assertEqual(self.client.get(f"/api/v1/articles/{self.source.id}").json()["images"], [])
@@ -200,7 +215,30 @@ class ArticleImageTests(TestCase):
         with CaptureQueriesContext(connection) as queries:
             self.client.get("/api/v1/articles")
         self.assertEqual(len(queries), 1)
-        self.assertTrue(all('"body_text"' not in q["sql"] and "frameless_article_image" not in q["sql"] for q in queries))
+        self.assertTrue(all('"body_text"' not in q["sql"] for q in queries))
+
+    def test_thumbnail_projection_is_bounded_and_publisher_previews_are_capped(self):
+        from datetime import timedelta
+        candidates = []
+        for index in range(8):
+            article = self._article(publisher=self.yna, title=f"최근 기사 {index}", body="원문 그대로",
+                published_at=timezone.now() + timedelta(minutes=index), url=f"https://news.example/new-{index}")
+            ArticleImage.objects.create(article=article, display_order=0, **{**IMAGE, "body_offset": None})
+            candidates.append(article)
+        with CaptureQueriesContext(connection) as queries, patch("socket.create_connection", side_effect=AssertionError("network")):
+            result = self.client.get("/api/v1/publishers").json()
+        self.assertEqual(len(queries), 2)
+        self.assertTrue(all('"body_text"' not in q["sql"] for q in queries))
+        previews = next(row["recent_articles"] for row in result["items"] if row["code"] == self.yna.code)
+        self.assertEqual([row["id"] for row in previews], [str(row.id) for row in reversed(candidates[-5:])])
+        self.assertTrue(all(row["thumbnail_url"] == IMAGE["url"] and "images" not in row for row in previews))
+        SavedArticle.objects.create(user=self.user, article=candidates[-1])
+        with self.assertNumQueries(2):
+            saved = self.client.get("/api/v1/saved-articles", **self.auth).json()["items"]
+        self.assertEqual(saved[0]["thumbnail_url"], IMAGE["url"])
+        ArticleImage.objects.filter(article=candidates[-1]).update(url="http://invalid.example/photo")
+        items = self.client.get("/api/v1/articles").json()["items"]
+        self.assertIsNone(next(row for row in items if row["id"] == str(candidates[-1].id))["thumbnail_url"])
 
     def test_analysis_reimport_preserves_images_and_new_articles_start_empty(self):
         import_fixtures.NewsDatasetImportTests.setUp(self)

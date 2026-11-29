@@ -72,6 +72,7 @@ class NewsCacheTest {
         assertEquals(analysisBefore.cachedAt, database.newsCacheDao().analysis(detail.id).cachedAt)
         assertTrue(cache.analysis(detail) != null)
         assertTrue(cache.offlineSavedArticles("user-a")!!.items.isNotEmpty())
+        assertEquals(updated.first().url, cache.offlineSavedArticles("user-a")!!.items.single().thumbnailUrl)
         cache.storeArticle(detail.copy(images = emptyList()))
         assertTrue(cache.article(detail.id)!!.images.isEmpty())
         assertTrue(cache.offlineSavedArticles("user-a")!!.items.isNotEmpty())

@@ -55,6 +55,9 @@ import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.ui.components.PublisherLogo
 import com.swpp.team5.frameless.data.AppSession
 import com.swpp.team5.frameless.data.ArticleSummary
+import com.swpp.team5.frameless.ui.components.ArticleRowContent
+import com.swpp.team5.frameless.ui.components.PublisherArticleGroup
+import com.swpp.team5.frameless.ui.components.teaser
 import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.data.StorySummary
 import com.swpp.team5.frameless.ui.theme.Fl
@@ -284,6 +287,7 @@ private fun StoryRow(story: StorySummary, onClick: () -> Unit) {
         Modifier.fillMaxWidth().background(Fl.Card).clickable(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 15.dp)
     ) {
+        ArticleRowContent(article.thumbnailUrl) {
         Text(
             article.title,
             fontSize = 16.sp,
@@ -294,7 +298,8 @@ private fun StoryRow(story: StorySummary, onClick: () -> Unit) {
             overflow = TextOverflow.Ellipsis
         )
         Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(article.publisher.name, fontSize = 10.5.sp, color = Fl.Muted)
+            Text(article.publisher.name, fontSize = 10.5.sp, color = Fl.Muted,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (story.publisherCount > 1) {
                 Spacer(Modifier.width(7.dp))
                 Text(
@@ -306,6 +311,7 @@ private fun StoryRow(story: StorySummary, onClick: () -> Unit) {
                         .padding(horizontal = 7.dp, vertical = 3.dp)
                 )
             }
+        }
         }
     }
     HorizontalDivider(color = Fl.Line, modifier = Modifier.padding(horizontal = 18.dp))
@@ -394,7 +400,7 @@ private fun PublisherBlock(
                 modifier = Modifier.padding(top = 8.dp).testTag("subscription-error-${publisher.code}"))
         }
         Spacer(Modifier.height(14.dp))
-        val previews = publisher.recentArticles.take(3)
+        val previews = publisher.recentArticles.take(5)
         if (previews.isEmpty()) {
             Text(
                 "최근 기사를 준비하고 있어요",
@@ -403,19 +409,7 @@ private fun PublisherBlock(
                 modifier = Modifier.padding(top = 5.dp, bottom = 5.dp)
             )
         } else {
-            previews.forEachIndexed { index, article ->
-                Text(
-                    article.title,
-                    fontSize = 15.5.sp,
-                    lineHeight = 23.sp,
-                    color = Fl.Ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().clickable { onArticle(article.id) }
-                        .padding(vertical = 12.dp)
-                )
-                if (index < previews.lastIndex) HorizontalDivider(color = Fl.Line.copy(alpha = 0.65f))
-            }
+            PublisherArticleGroup(previews.map { it.teaser() }, onArticle)
         }
     }
     Spacer(Modifier.fillMaxWidth().height(10.dp).background(Fl.Inset))
@@ -497,13 +491,16 @@ private fun PublisherPage(
                         Modifier.fillMaxWidth().background(Fl.Card).clickable { onArticle(article.id) }
                             .padding(horizontal = 18.dp, vertical = 15.dp)
                     ) {
-                        Text(article.title, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink)
+                        ArticleRowContent(article.thumbnailUrl) {
+                        Text(article.title, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold,
+                            color = Fl.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(
                             article.category.label,
                             fontSize = 10.5.sp,
                             color = Fl.Muted,
                             modifier = Modifier.padding(top = 6.dp)
                         )
+                        }
                     }
                     HorizontalDivider(color = Fl.Line, modifier = Modifier.padding(horizontal = 18.dp))
                 }

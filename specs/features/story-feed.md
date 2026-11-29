@@ -188,7 +188,9 @@ selection. Removing the selected subscription selects the first remaining one.
 Viewer changes cancel personalized requests and clear selection and cache.
 
 The publisher directory is publisher-first. Each block shows publisher identity,
-one `구독`/`구독 중` action, and at most three recent article headlines.
+one `구독`/`구독 중` action, and the shared text-plus-photo preview layout in
+[Article images §10](article-images.md#10-discovery-thumbnails-and-publisher-previews),
+using at most five recent articles with no repeated destinations.
 Selecting the identity or `더보기` opens the ordinary publisher article list;
 it never filters only the articles already loaded on the device. The directory
 supports loading, failure, empty, subscription-save, and subscription-save-error

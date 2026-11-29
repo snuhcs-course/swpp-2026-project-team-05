@@ -10,8 +10,8 @@
 ## Scope and evidence boundary
 
 Verify zero/one/multiple manually registered images, positions in an unchanged
-body, image-only replacement/restore, detail-only API metadata, Reader geometry,
-and preserving offline cache behavior. Thumbnail selection and list image UI,
+body, image-only replacement/restore, ordered detail metadata, Reader geometry,
+and preserving offline cache behavior. Discovery image previews are covered separately in [article-list-images.spec.md](article-list-images.spec.md);
 Web image rendering and live image collection are outside this slice.
 
 Automated tests cover image-only graph preservation, ordered replacement and
@@ -98,11 +98,12 @@ v1 schema for migration; keep any requested device evidence separate.
    Tested by: `tests.test_article_images.ArticleImageTests.test_restore_preserves_intervening_analysis_and_rejects_changed_body`, `tests.test_article_images.ArticleImageTests.test_registration_never_calls_analysis_import_hydration_or_http`, `tests.test_article_images.ArticleImageTests.test_analysis_reimport_preserves_images_and_new_articles_start_empty`.
 
 10. Detail returns its own full ordered `images` array beside the frozen body
-    and content hash. Existing list/search/Saved/publisher-preview/trend and
-    representative-summary payloads and query counts remain unchanged. Detail
+    and content hash. List/search/Saved/publisher-preview/trend and representative summaries gain only
+    the derived thumbnail URL described in the discovery image specification.
+    Their other fields, ordering and bounded query counts remain unchanged. Detail
     adds at most one image query regardless of the number of children; read
     requests do not fetch remote files. Visibility and analysis contracts hold.
-    Tested by: `tests.test_article_images.ArticleImageTests.test_detail_owns_images_while_list_payloads_and_queries_stay_identical`, `tests.test_article_images.ArticleImageTests.test_registration_preserves_complete_graph_and_analysis_response`.
+    Tested by: `tests.test_article_images.ArticleImageTests.test_detail_images_and_summary_thumbnails_preserve_text_and_query_bounds`, `tests.test_article_images.ArticleImageTests.test_registration_preserves_complete_graph_and_analysis_response`.
 
 11. An older server's absent/null images field yields text-only compatibility.
     A malformed entry loses only that photo; valid siblings remain. A non-array
@@ -185,7 +186,7 @@ v1 schema for migration; keep any requested device evidence separate.
     loads all positioned photos of the opened article without delaying text. Missing/evicted/offline bytes, unplaced
     or malformed image metadata never remove complete Saved text/analysis or
     block article navigation. Actual image registration is never a deployment
-    side effect; list thumbnails and permanent photo downloads remain deferred.
+    side effect; discovery thumbnails reuse the same cache; permanent photo downloads remain deferred.
     Tested by: `com.swpp.team5.frameless.ui.components.ArticleImageAnchorTest.allPositionedPhotosLoadOnEntryAndSplitMarkerTapsKeepTheSameFinding`, `com.swpp.team5.frameless.ui.components.ArticleImagesTest.imageCacheHasExplicitMemoryAndDiskBounds`, `com.swpp.team5.frameless.data.NewsCacheTest.imageMetadataReplacementRetainsVerifiedAnalysisAndOfflineSaved`.
     Tip: use intercepted requests to verify all positioned photos start loading without scrolling, request headers and
     24/80 MiB bounds; reopen complete offline Saved articles with no photo bytes.
@@ -193,7 +194,7 @@ v1 schema for migration; keep any requested device evidence separate.
 
 ## Review and implementation handoff
 
-- [x] Scope follows the multiple-image/position request and defers thumbnails.
+- [x] Scope follows the multiple-image/position request and the later discovery-preview extension.
 - [x] Data ownership, exact text/hash preservation and unknown-position policy are explicit.
 - [x] Single-image prototype fields and thumbnail UI were replaced by the reviewed multi-image contract.
 - [x] Implement the automated cases and record their exact scope; retain explicit manual-review gaps.

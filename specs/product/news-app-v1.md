@@ -141,7 +141,8 @@ positions refer to Unicode code-point boundaries in that article's frozen body;
 unknown positions remain explicitly unplaced. Registration must not change
 article/analysis identity, offsets, or the existing analysis import format.
 Android Reader interleaves positioned images using a shared text-coordinate
-mapping. Thumbnail/list photo UI is deferred; Web remains a text client.
+mapping. Android discovery lists derive thumbnails from the first registered photo,
+with publisher text/photo previews defined in the image extension; Web remains a text client.
 
 The analysis offsets are valid only for the stored title/body pair. `content_hash` is SHA-256 over the UTF-8 bytes of `title + "\0" + body_text`. Importing the same canonical URL and identical content is idempotent. A different title or body for an existing canonical URL is rejected as a content conflict in v1; silently overwriting text would invalidate existing offsets.
 

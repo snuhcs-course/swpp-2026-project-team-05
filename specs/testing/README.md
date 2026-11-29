@@ -60,9 +60,11 @@ Use current feature oracles when preparing the next reviewed acceptance revision
 keeps search, publisher pages, and Saved article-based.
 
 `article-images.spec.md` defines the revised multi-image placement oracles:
-protected article/analysis data, atomic ordered-list registration, detail-only
+protected article/analysis data, atomic ordered-list registration, ordered detail
 metadata, Reader text geometry and preserving Room cache behavior. The executable backend, decoder, migration and host Compose tests are linked
-there alongside the remaining manual/device review gaps. Thumbnail UI and live image collection are deferred.
+there alongside the remaining manual/device review gaps. `article-list-images.spec.md`
+covers derived summary thumbnails and the shared publisher text/photo previews.
+Live image collection remains a separate operator step.
 
 `realtime-trends.spec.md` records the readership-window, deduplication,
 sparse-result, tie/movement, concurrency, retention, and Android lifecycle
