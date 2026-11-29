@@ -5,6 +5,7 @@
     <style name="Theme.FrameLESS.Starting.Base" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/startup_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>
+        <item name="windowSplashScreenAnimationDuration">180</item>
         <item name="postSplashScreenTheme">@style/Theme.FrameLESS</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">@color/startup_background</item>

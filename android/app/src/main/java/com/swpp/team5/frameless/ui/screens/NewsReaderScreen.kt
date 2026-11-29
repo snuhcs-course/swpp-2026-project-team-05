@@ -94,6 +94,9 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -288,7 +291,6 @@ private fun NewsReaderContent(
     var userScrollArmed by remember(article.id) { mutableStateOf(false) }
     var directUserDragActive by remember(article.id) { mutableStateOf(false) }
     var lastAnnotationHapticAt by remember(article.id) { mutableStateOf(0L) }
-    var guideCodes by remember(article.id) { mutableStateOf<Set<String>?>(null) }
     val coachFinding = titleFindings.firstOrNull() ?: bodyFindings.firstOrNull()
     val openFinding: (FindingUi) -> Unit = { finding ->
         selected = finding
@@ -394,7 +396,7 @@ private fun NewsReaderContent(
         geometrySnapshot,
     ) {
         if (geometryRestoring || restoreAnchor != null || !userScrollArmed || !analysisEnabled ||
-            detailOpen || guideCodes != null || coach.step != null) return@LaunchedEffect
+            detailOpen || coach.step != null) return@LaunchedEffect
         val viewport = readerViewportBounds ?: return@LaunchedEffect
         val translation = Offset(viewport.left, viewport.top - scroll.value)
         val contentAnchorY = scroll.value + viewport.height * PeekAnchorFraction
@@ -660,7 +662,6 @@ private fun NewsReaderContent(
                             detailOpen = true
                         }
                     },
-                    onShowLabelGuide = { guideCodes = finding.categories.toSet() },
                     modifier = Modifier.onGloballyPositioned { annotationDockBounds = it.boundsInRoot() }
                 )
             }
@@ -669,7 +670,7 @@ private fun NewsReaderContent(
         val focusViewport = readerViewportBounds
         AnimatedVisibility(
             visible = analysisEnabled && bodyFindings.isNotEmpty() && userScrollArmed &&
-                scroll.isScrollInProgress && !detailOpen && guideCodes == null &&
+                scroll.isScrollInProgress && !detailOpen &&
                 coach.step == null && focusViewport != null,
             enter = fadeIn(),
             exit = fadeOut(),
@@ -726,8 +727,7 @@ private fun NewsReaderContent(
                         spotlightsInRoot = listOfNotNull(annotationDockBounds),
                         stepLabel = if (hasComparisons) "2 / 3" else "2 / 2",
                         title = "어떤 차이인지 확인해요",
-                        body = "보라색 라벨은 어떤 종류의 표현 차이인지 알려줘요. " +
-                            "라벨 옆의 ? 를 누르면 라벨 기준을 볼 수 있어요.",
+                        body = "라벨은 어떤 종류의 표현 차이인지 알려줘요.",
                         primaryLabel = if (hasComparisons) "다음" else "완료",
                         onPrimary = {
                             if (hasComparisons) detailOpen = true
@@ -742,9 +742,6 @@ private fun NewsReaderContent(
         }
     }
 
-    guideCodes?.let { codes ->
-        ExpressionLabelGuideDialog(highlightCodes = codes, onDismiss = { guideCodes = null })
-    }
 
     selected?.takeIf { detailOpen }?.let { finding ->
         FindingDetailSheet(
@@ -822,6 +819,8 @@ private fun FindingText(
         lineHeight = lineHeight.sp,
         fontWeight = fontWeight,
         color = textColor,
+        textAlign = TextAlign.Start,
+        style = TextStyle(lineBreak = LineBreak.Simple),
         onTextLayout = { layout = it; onTextLayout(it) }
     )
 }
@@ -900,8 +899,7 @@ private fun List<FindingUi>.nonOverlappingByScope(): List<FindingUi> =
 internal fun AnalysisAnnotationDock(
     finding: FindingUi,
     onOpenDetail: (FindingUi) -> Unit,
-    modifier: Modifier = Modifier,
-    onShowLabelGuide: (() -> Unit)? = null
+    modifier: Modifier = Modifier
 ) {
     val content = remember(finding) { analysisPeekContent(finding) }
     val comparisonCount = content.comparisons.size + content.remainingPublisherCount
@@ -923,7 +921,7 @@ internal fun AnalysisAnnotationDock(
                         )
                     } else Modifier
                 )
-                .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -972,7 +970,6 @@ internal fun AnalysisAnnotationDock(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (onShowLabelGuide != null) LabelGuideButton(onShowLabelGuide)
         }
     }
 }

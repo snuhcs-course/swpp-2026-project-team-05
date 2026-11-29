@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_splash_logo">
+    <target android:name="brand_background" android:animation="@animator/startup_logo_in" />
+    <target android:name="brand_letter" android:animation="@animator/startup_logo_in" />
+</animated-vector>

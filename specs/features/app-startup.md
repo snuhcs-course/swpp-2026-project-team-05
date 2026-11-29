@@ -6,7 +6,10 @@ centered FrameLESS mark, following the supplied reference's restrained layout.
 
 - Use AndroidX's native SplashScreen API, not a separate activity or a timed
   navigation route. Reuse the gradient F badge next to the Home wordmark through
-  one shared `ic_brand_mark` vector, sized to 48dp in the system launch window.
+  one shared `ic_brand_mark` vector, targeting a compact 48dp visible badge on the
+  reference phone. Use relative inset padding inside the icon drawable because
+  the system rescales its outer bounds; fixed child dimensions alone do not
+  control the visible launch size.
   Do not use the older three-line launcher artwork. Keep the badge centered.
 - Light uses white; dark uses the existing charcoal. Choose suitable mark colors
   for both. The saved app Light/Dark/System preference applies to startup too,
@@ -18,6 +21,9 @@ centered FrameLESS mark, following the supplied reference's restrained layout.
   do not wait for news, weather or image downloads. Add no minimum display delay,
   extra spinner, slogan or second splash. Exit with a short fade and retain the
   existing onboarding/authentication return flow.
+- On Android 12+, the mark gently fades in over 180ms through a native animated
+  vector and exits with the existing 140ms native splash fade. Older versions
+  keep the static mark and exit fade. No animation adds a minimum loading time.
 - No account, news API or database contract changes belong to startup branding.
 
 Platform basis: [Android splash screens](https://developer.android.com/develop/ui/views/launch/splash-screen),

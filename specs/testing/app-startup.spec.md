@@ -15,3 +15,8 @@ Source: [Branded startup](../features/app-startup.md).
    second splash route. News and weather do not gate startup.
    Tip: verify cold launches in Light/Dark/System on the connected phone; avoid
    claiming pixel placement from build success alone.
+3. Painting the actual launch drawable into the system's 288dp icon bounds keeps
+   its visible badge centered and compact (32–56dp rather than filling the outer
+   icon area). Native drawing, not its nominal intrinsic width, determines this
+   check. Tested by:
+   `StartupAppearanceTest.splashArtworkStaysCompactAndCenteredInsideSystemIconBounds`.
