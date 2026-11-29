@@ -63,7 +63,9 @@ keeps search, publisher pages, and Saved article-based.
 protected article/analysis data, atomic ordered-list registration, ordered detail
 metadata, Reader text geometry and preserving Room cache behavior. The executable backend, decoder, migration and host Compose tests are linked
 there alongside the remaining manual/device review gaps. `article-list-images.spec.md`
-covers derived summary thumbnails and the shared publisher text/photo previews.
+covers derived summary thumbnails, complete photo pairs followed by text
+headlines, stable page boundaries, shared publisher previews and Saved's
+optional right-hand thumbnails in saved order.
 Live image collection remains a separate operator step.
 
 `realtime-trends.spec.md` records the readership-window, deduplication,

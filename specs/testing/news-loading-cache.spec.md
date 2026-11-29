@@ -29,7 +29,10 @@ transport failures. Never contact production or a publisher from CI.
    Tested by: `NewsViewModelTest.portalHomeDoesNotWaitForOrRestartAfterPublisherDirectory`.
 4. Section round trips preserve loaded pages; refresh discards the old cursor
    chain, and returning to an unchanged fresh page does not duplicate rows.
-   Tested by: `NewsViewModelTest.newsSectionRoundTripKeepsPagesUntilExplicitRefresh`.
+   Page boundaries survive section round trips and append, preserving earlier
+   photo/text blocks and keys; explicit refresh replaces the boundaries.
+   Tested by: `NewsViewModelTest.newsSectionRoundTripKeepsPagesUntilExplicitRefresh`,
+   `DiscoveryFeedTest.appendedPagesKeepExistingBlockKeysAndOrder`.
 5. Home and category News network failures show only complete local Saved copies
    with no cursor; empty or failed local reads give an explicit offline-empty
    state, never the old online-only rows.

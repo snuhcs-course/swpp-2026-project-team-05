@@ -26,10 +26,14 @@ settings screen instead of sending readers to the publisher article directory.
 1. The News section row contains `전체 뉴스`, `언론사`, `정치`, `사회`, and
    `경제`, with a programmatically selected tab. Root navigation still says
    `뉴스`. Tested by: `PortalNavigationInstrumentedTest.newsTabsNameTheirScopeAndExposeSelection`.
-2. Publisher blocks show a real logo where available, identity, up to three unnumbered headlines,
-   and a separate subscription action. Identity and headline taps preserve
-   their distinct destinations. Tested by:
-   `PortalNavigationInstrumentedTest.publisherIdentityAndHeadlinesKeepTheirDestinations`.
+2. Publisher blocks show a real logo where available, identity, a separate
+   subscription action and previews from at most five recent articles. Up to
+   three unnumbered headlines accompany a complete two-photo row; a lone photo
+   candidate stays as an additional headline. Preview destinations never repeat,
+   and identity and article taps retain distinct destinations. Tested by:
+   `PortalNavigationInstrumentedTest.publisherIdentityAndHeadlinesKeepTheirDestinations`,
+   `ArticlePreviewsTest.publisherSelectionIsStableAndNeverRepeatsAnArticle`,
+   `ArticlePreviewsTest.publisherCardsOpenTheirOwnArticlesAndKeepTitlesAfterImageFailure`.
 3. MY → `구독한 언론사 관리` opens a dedicated `구독 관리` screen for guests
    and authenticated readers. It never selects the News/publisher directory.
    Back returns to MY and nested settings hide the root bar.
@@ -77,13 +81,16 @@ settings screen instead of sending readers to the publisher article directory.
     `NewsViewModelTest.homePublisherSelectionUsesExactQueriesAndRevalidatesCachedPages`,
     `NewsViewModelTest.lateHomePublisherResponseCannotReplaceTheSelectedOutlet`,
     `PortalNavigationInstrumentedTest.homePublisherLogosChangeTheArticlesBelow`.
+    Tip: review the selected tile's thin accent outline and semibold accent name
+    in both themes; selection/action tests alone do not establish visual contrast.
 
 ## Edge cases and undefined behavior
 
 - No recent articles: show a calm empty-articles line and do not invent a time.
 - Null logo and unknown code: use a neutral vector identity placeholder.
 - Directory subscriptions and MY management share confirmed account state.
-- The screenshots' unrelated categories, story photography, and overflow-menu
-  behavior are not added without a corresponding product/data requirement.
+- Registered article photos follow `article-list-images.spec.md`. Unrelated
+  screenshot categories, live-video and overflow-menu behavior remain outside
+  this refinement.
 - Live logo requests are excluded from deterministic tests; bundled fixtures
   and offline fallbacks provide repeatable rendering.

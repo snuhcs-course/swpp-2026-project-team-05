@@ -336,6 +336,8 @@ Do not show:
 │  최신 기사 제목 1                     │
 │  최신 기사 제목 2                     │
 │  최신 기사 제목 3                     │
+│  [기사 사진 4]     [기사 사진 5]       │
+│  기사 제목 4       기사 제목 5         │
 └──────────────────────────────────────┘
 ```
 
@@ -345,9 +347,9 @@ Do not show:
   publisher block shows an actual publisher logo, name,
   one subscription action, and the shared unnumbered text/photo previews from
   up to five recent articles, with no repeated destinations. Keep plain
-  recent article headlines separated by quiet dividers. A stored logo URL
-  takes precedence; bundled genuine publisher assets and a neutral identity
-  placeholder cover unavailable images. No article image is fabricated.
+  recent article headlines separated by quiet dividers. Bundled genuine publisher
+  assets take precedence; a stored logo URL is the fallback for an unbundled
+  outlet, followed by a neutral identity placeholder. No article image is fabricated.
   Selecting its identity opens the
   publisher's ordinary article page.
 - MY → `구독한 언론사 관리` is a separate `구독 관리` settings screen, never

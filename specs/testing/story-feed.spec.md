@@ -48,8 +48,12 @@ predictably.
     (a lone photo candidate remains as an additional text headline);
     selecting a publisher opens its exact
     article-level list.  
-    Tip: add repository/ViewModel and Compose tests with publishers that have
-    zero, one, three, and more than three eligible articles.
+    Tested by: `ArticlePreviewsTest.publisherSelectionIsStableAndNeverRepeatsAnArticle`,
+    `ArticlePreviewsTest.publisherCardsOpenTheirOwnArticlesAndKeepTitlesAfterImageFailure`,
+    `tests.test_article_images.ArticleImageTests.test_thumbnail_projection_is_bounded_and_publisher_previews_are_capped`,
+    `PortalNavigationInstrumentedTest.publisherIdentityAndHeadlinesKeepTheirDestinations`.
+    Tip: cover the complete directory-to-publisher-page route in an app-shell
+    test; component fixtures alone do not establish installed navigation.
 12. A guest subscription action issues no mutation and opens the contextual
     authentication sheet above the publisher directory. Dismissal preserves the
     directory and subscription state.  
