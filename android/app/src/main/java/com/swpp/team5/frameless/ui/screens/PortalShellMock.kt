@@ -476,6 +476,7 @@ private fun LatestNewsRow(article: ArticleSummary, publisherCount: Int, onClick:
             lineHeight = 20.sp,
             fontWeight = FontWeight.Medium,
             color = Fl.Ink,
+            minLines = 2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )

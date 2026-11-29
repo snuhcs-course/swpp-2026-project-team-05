@@ -67,14 +67,21 @@ class ArticlePreviewsTest {
             compose.onNodeWithTag("article-thumbnail", useUnmergedTree = true).assertDoesNotExist()
             val full = compose.onNodeWithTag("headline", useUnmergedTree = true).getUnclippedBoundsInRoot()
             val fullWidth = full.right - full.left
+            val rowBefore = compose.onNodeWithTag("row").getUnclippedBoundsInRoot()
+            assertEquals(60f, (rowBefore.bottom - rowBefore.top).value, 0.5f)
             compose.runOnIdle { url.value = "https://fixture.example/portrait.webp" }
             val photo = compose.onNodeWithTag("article-thumbnail", useUnmergedTree = true).getUnclippedBoundsInRoot()
             assertEquals(80f, (photo.right - photo.left).value, 0.5f)
             assertEquals(60f, (photo.bottom - photo.top).value, 0.5f)
+            val loadingTitle = compose.onNodeWithTag("headline", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertEquals(full.top, loadingTitle.top)
+            assertEquals(rowBefore, compose.onNodeWithTag("row").getUnclippedBoundsInRoot())
             compose.runOnIdle { response.complete(Unit) }
             compose.waitUntil { compose.onAllNodesWithTag("article-thumbnail", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
             val restored = compose.onNodeWithTag("headline", useUnmergedTree = true).getUnclippedBoundsInRoot()
             assertEquals(fullWidth, restored.right - restored.left)
+            assertEquals(full.top, restored.top)
+            assertEquals(rowBefore, compose.onNodeWithTag("row").getUnclippedBoundsInRoot())
             compose.onNodeWithTag("row").performClick()
             assertEquals(1, opened)
         } finally { SingletonImageLoader.reset(); loader.shutdown() }

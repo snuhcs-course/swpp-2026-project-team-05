@@ -294,6 +294,7 @@ private fun StoryRow(story: StorySummary, onClick: () -> Unit) {
             lineHeight = 22.sp,
             fontWeight = FontWeight.SemiBold,
             color = Fl.Ink,
+            minLines = 2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -493,7 +494,7 @@ private fun PublisherPage(
                     ) {
                         ArticleRowContent(article.thumbnailUrl) {
                         Text(article.title, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold,
-                            color = Fl.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            color = Fl.Ink, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(
                             article.category.label,
                             fontSize = 10.5.sp,

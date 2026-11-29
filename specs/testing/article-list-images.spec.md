@@ -19,7 +19,13 @@ Source: [Article images §10](../features/article-images.md#10-discovery-thumbna
    Tested by: `com.swpp.team5.frameless.data.NewsApiClientTest.summaryThumbnailsAreOptionalAndValidated`, `com.swpp.team5.frameless.data.NewsCacheTest.imageMetadataReplacementRetainsVerifiedAnalysisAndOfflineSaved`.
 4. A row thumbnail is 80×60 dp regardless of source ratio. Missing and failed
    photos allocate no slot or gap; text and the row's Reader action remain.
+   The shared row retains a 60 dp minimum height and a common top alignment
+   through absent/loading/failed states. Discovery titles reserve two lines,
+   keeping source metadata below the same title area with or without a photo.
    Tested by: `com.swpp.team5.frameless.ui.components.ArticlePreviewsTest.rowPhotosKeepUniformBoundsAndFailureReclaimsTheSlot`.
+   Tip: the shared-component test covers row bounds and top alignment. Check
+   one/two-line headlines and source baselines in the actual Home/News rows,
+   including enlarged text, during physical-device review.
 5. Publisher layouts reserve up to two photo articles and up to three different
    text headlines in stable input order, with no duplicate destinations. Zero,
    one and two photo cases allocate no invented second card. The shared layout

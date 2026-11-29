@@ -36,7 +36,7 @@ internal fun publisherPreviewLayout(articles: List<ArticleTeaser>): PublisherPre
 
 @Composable
 internal fun ArticleRowContent(thumbnailUrl: String?, content: @Composable ColumnScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f), content = content)
         ArticleThumbnail(thumbnailUrl)
     }

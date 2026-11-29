@@ -372,6 +372,11 @@ articles per publisher through the existing bounded window query.
 Android Home `주요 뉴스`, News `전체 뉴스`/`정치`/`사회`/`경제`, and an opened
 publisher's article list show an 80×60 dp right-hand thumbnail with 4:3 cropping,
 6 dp corners and a 12 dp text gap. Keep the existing headline/metadata hierarchy.
+Mixed photo/text-only rows share a 60 dp minimum content height, with thumbnails
+aligned to the top. Headlines reserve two lines in either case; publisher/category
+metadata follows that reserved title area. Missing photos reclaim the horizontal
+slot without compressing the row's reading rhythm. These are minimum dimensions,
+so enlarged text may increase row height without clipping.
 No image, invalid URL or load failure leaves a text-only row using the full
 width, without an icon, label, empty tile or independent image action. Reader
 continues fitting whole images at their original ratio.
