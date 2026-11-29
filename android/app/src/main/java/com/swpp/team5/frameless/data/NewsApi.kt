@@ -454,7 +454,8 @@ internal class NewsApiClient(baseUrl: String) {
         originalUrl = root.requireString("original_url"),
         analysisState = StoredAnalysisState.fromWire(root.requireString("analysis_state")),
         isSaved = root.optBoolean("is_saved", false),
-        contentHash = root.requireString("content_hash")
+        contentHash = root.requireString("content_hash"),
+        images = decodeArticleImages(root.opt("images"), root.requireString("body"))
     )
 
     private fun articleAnalysis(root: JSONObject) = decodeArticleAnalysis(root)
@@ -473,6 +474,36 @@ internal class NewsApiClient(baseUrl: String) {
 
 internal fun decodeArticleAnalysis(rawJson: String): ApiArticleAnalysis =
     decodeArticleAnalysis(JSONObject(rawJson))
+
+internal fun decodeArticleImages(value: Any?, body: String): List<ArticleImage> {
+    val array = value as? JSONArray ?: return emptyList()
+    val bodyLength = body.codePointCount(0, body.length)
+    val images = (0 until array.length()).mapNotNull { index ->
+        val image = array.optJSONObject(index) ?: return@mapNotNull null
+        val width = image.opt("width")
+        val height = image.opt("height")
+        val offset = image.opt("body_offset")
+        val caption = image.opt("caption")
+        val alt = image.opt("alt_text")
+        if (!image.has("body_offset") || width !is Int || height !is Int ||
+            (offset != JSONObject.NULL && offset !is Int) ||
+            (caption != null && caption != JSONObject.NULL && caption !is String) ||
+            (alt != null && alt != JSONObject.NULL && alt !is String)) return@mapNotNull null
+        articleImageOrNull(image.opt("url") as? String, width, height, offset as? Int,
+            bodyLength, caption as? String, alt as? String)
+    }
+    val positioned = images.mapNotNull { it.bodyOffset }
+    return images.takeIf { positioned == positioned.sorted() } ?: emptyList()
+}
+
+internal fun encodeArticleImages(images: List<ArticleImage>): String = JSONArray().apply {
+    images.forEach { image -> put(JSONObject().apply {
+        put("url", image.url); put("width", image.width); put("height", image.height)
+        put("body_offset", image.bodyOffset ?: JSONObject.NULL)
+        put("caption", image.caption ?: JSONObject.NULL); put("alt_text", image.altText ?: JSONObject.NULL)
+    }) }
+}.toString()
+
 
 private fun decodeArticleAnalysis(root: JSONObject) = ApiArticleAnalysis(
     state = StoredAnalysisState.fromWire(root.requireString("state")),

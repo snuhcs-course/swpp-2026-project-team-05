@@ -77,7 +77,7 @@ internal class NewsCache(
                 article.body,
                 article.originalUrl,
                 article.contentHash,
-                now
+                now, encodeArticleImages(article.images)
             )
             trim()
         }
@@ -206,6 +206,7 @@ internal class NewsCache(
         null,
         now,
         null,
+        null,
         null
     )
 
@@ -223,7 +224,8 @@ internal class NewsCache(
         contentHash,
         now,
         now,
-        now
+        now,
+        encodeArticleImages(images)
     )
 
     private fun CachedArticleEntity.toSummary(
@@ -253,7 +255,8 @@ internal class NewsCache(
             publishedAt = publishedAt,
             originalUrl = original,
             analysisState = StoredAnalysisState.fromWire(analysisState),
-            contentHash = hash
+            contentHash = hash,
+            images = runCatching { decodeArticleImages(org.json.JSONArray(imagesJson ?: "[]"), body) }.getOrDefault(emptyList())
         )
     }
 

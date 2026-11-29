@@ -55,6 +55,30 @@ class NewsCacheTest {
     fun tearDown() = database.close()
 
     @Test
+    fun imageMetadataReplacementRetainsVerifiedAnalysisAndOfflineSaved() = runBlocking {
+        val photos = listOf(ArticleImage("https://example.supabase.co/photo-v1.webp", 1280, 853, 0, "사진"),
+            ArticleImage("https://example.supabase.co/photo-two.webp", 800, 1000, 5),
+            ArticleImage("https://example.supabase.co/unplaced.webp", 800, 600, null))
+        cache.storeArticle(detail.copy(images = photos))
+        cache.storeAnalysis(detail, validAnalysis(detail))
+        cache.setSaved("user-a", detail.id, true)
+        val analysisBefore = database.newsCacheDao().analysis(detail.id)
+        cache.storeSavedPage("user-a", ArticlePage(listOf(summary), null), replace = false)
+        assertEquals(photos, cache.article(detail.id)!!.images) // summaries never erase detail images
+        val updated = photos.map { it.copy(url = it.url.replace("v1", "v2"), caption = null) }
+        cache.storeArticle(detail.copy(images = updated))
+        assertEquals(updated, cache.article(detail.id)!!.images)
+        assertEquals(analysisBefore.payloadJson, database.newsCacheDao().analysis(detail.id).payloadJson)
+        assertEquals(analysisBefore.cachedAt, database.newsCacheDao().analysis(detail.id).cachedAt)
+        assertTrue(cache.analysis(detail) != null)
+        assertTrue(cache.offlineSavedArticles("user-a")!!.items.isNotEmpty())
+        cache.storeArticle(detail.copy(images = emptyList()))
+        assertTrue(cache.article(detail.id)!!.images.isEmpty())
+        assertTrue(cache.offlineSavedArticles("user-a")!!.items.isNotEmpty())
+        assertTrue(cache.analysis(detail) != null)
+    }
+
+    @Test
     fun confirmedDeletionRemovesDetailAnalysisAndTheActiveSavedRelation() = runBlocking {
         cache.storeArticle(detail)
         cache.storeAnalysis(detail, validAnalysis(detail))

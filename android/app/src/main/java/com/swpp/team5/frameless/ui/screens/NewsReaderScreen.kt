@@ -1,5 +1,8 @@
 package com.swpp.team5.frameless.ui.screens
 
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateMapOf
+import com.swpp.team5.frameless.ui.components.ReaderArticleImage
 import android.os.Build
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
@@ -96,6 +99,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swpp.team5.frameless.data.ArticleAnalysisUi
 import com.swpp.team5.frameless.data.ArticleDetail
+import com.swpp.team5.frameless.data.ReaderTextAnchor
 import com.swpp.team5.frameless.data.ComparisonArticleUi
 import com.swpp.team5.frameless.data.EconomicLensUi
 import com.swpp.team5.frameless.data.EconomicPositionUi
@@ -163,7 +167,8 @@ internal fun NewsReaderScreen(
     onReaction: (com.swpp.team5.frameless.data.ReactionKind) -> Unit = {},
     onReactionRetry: () -> Unit = {},
     onComparisonShown: (Int) -> Unit = {},
-    onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> }
+    onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> },
+    onReadingAnchor: (ReaderTextAnchor?) -> Unit = {}
 ) {
     when {
         state.isArticleLoading -> {
@@ -178,7 +183,7 @@ internal fun NewsReaderScreen(
             state.isAnalysisLoading, state.analysisError, state.isOffline, onBack, onAnalysisEnabled,
             onToggleSaved, savedPending, saveError, state.comparisonFocus,
             state.initialScrollOffset, state.initialSelectedFindingId,
-            onOpenComparisonArticle, onOpenRelatedArticle, coach, reactionState, onReaction, onReactionRetry, onComparisonShown, onReaderEvent)
+            onOpenComparisonArticle, onOpenRelatedArticle, coach, reactionState, onReaction, onReactionRetry, onComparisonShown, onReaderEvent, state.readingAnchor, onReadingAnchor)
     }
 }
 
@@ -205,7 +210,9 @@ private fun NewsReaderContent(
     onReaction: (com.swpp.team5.frameless.data.ReactionKind) -> Unit,
     onReactionRetry: () -> Unit,
     onComparisonShown: (Int) -> Unit,
-    onReaderEvent: (String, Map<String, Any>) -> Unit
+    onReaderEvent: (String, Map<String, Any>) -> Unit,
+    initialReadingAnchor: ReaderTextAnchor?,
+    onReadingAnchor: (ReaderTextAnchor?) -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
     val visibleFindings = remember(analysis, analysisEnabled) {
@@ -250,10 +257,26 @@ private fun NewsReaderContent(
     }
     val density = LocalDensity.current
     val readerView = LocalView.current
-    val scroll = remember(article.id) { ScrollState(initialScrollOffset) }
-    var bodyLayout by remember(article.id) { mutableStateOf<TextLayoutResult?>(null) }
-    var bodyPositionInContent by remember(article.id) { mutableStateOf(Offset.Zero) }
-    var comparisonFocusApplied by remember(article.id, comparisonFocus) { mutableStateOf(false) }
+    val scroll = remember(article.id, article.contentHash) { ScrollState(initialScrollOffset) }
+    val bodyBlocks = remember(article.body, article.images) { readerBodyBlocks(article.body, article.images) }
+    val blockGeometry = remember(article.id, article.contentHash) { mutableStateMapOf<Int, ReaderTextGeometry>() }
+    val bodyGeometry = ReaderBodyGeometry(blockGeometry.values.toList())
+    val geometrySnapshot = blockGeometry.toMap()
+    val markerFragments = remember(geometrySnapshot, bodyFindings) {
+        bodyFindings.map { finding -> finding to bodyGeometry.fragments(finding.markerRange) }
+    }
+    val initialAnchor = remember(article.id, article.contentHash) { initialReadingAnchor?.takeIf { it.contentHash == article.contentHash } }
+    var restoreAnchor by remember(article.id, article.contentHash) { mutableStateOf(initialAnchor) }
+    var geometryRestoring by remember(article.id, article.contentHash) { mutableStateOf(false) }
+    var previousImages by remember(article.id, article.contentHash) { mutableStateOf(article.images) }
+    if (previousImages != article.images) {
+        if (restoreAnchor == null) restoreAnchor = bodyGeometry.capture(article.contentHash, scroll.value)
+        geometryRestoring = restoreAnchor != null
+        previousImages = article.images
+        blockGeometry.clear()
+    }
+    val anchorCallback by rememberUpdatedState(onReadingAnchor)
+    var comparisonFocusApplied by remember(article.id, comparisonFocus) { mutableStateOf(initialAnchor != null) }
     var titleLayout by remember(article.id) { mutableStateOf<TextLayoutResult?>(null) }
     var titleRootOffset by remember(article.id) { mutableStateOf(Offset.Zero) }
     var annotationDockBounds by remember(article.id) { mutableStateOf<Rect?>(null) }
@@ -323,29 +346,36 @@ private fun NewsReaderContent(
     LaunchedEffect(coach.step, coachFinding?.id) {
         if (coach.step == ReaderCoachStep.TAP_FINDING && coachFinding == null) coach.onFinish()
     }
-    LaunchedEffect(coach.step, coachFinding?.id, bodyLayout, bodyPositionInContent, scroll.maxValue) {
+    LaunchedEffect(geometrySnapshot, restoreAnchor) {
+        val anchor = restoreAnchor ?: return@LaunchedEffect
+        val expected = bodyBlocks.count { it is ReaderBodyBlock.Text }
+        if (blockGeometry.size < expected) return@LaunchedEffect
+        awaitFrame()
+        val target = ReaderBodyGeometry(blockGeometry.values.toList()).restore(anchor, article.contentHash)
+        if (target != null) {
+            geometryRestoring = true
+            scroll.dispatchRawDelta(target.coerceIn(0f, scroll.maxValue.toFloat()) - scroll.value)
+            awaitFrame()
+        }
+        restoreAnchor = null
+        geometryRestoring = false
+    }
+    LaunchedEffect(scroll.value, geometrySnapshot, restoreAnchor) {
+        if (restoreAnchor == null && !geometryRestoring) anchorCallback(bodyGeometry.capture(article.contentHash, scroll.value))
+    }
+    LaunchedEffect(coach.step, coachFinding?.id, geometrySnapshot, scroll.maxValue) {
         val finding = coachFinding
         if (coach.step != ReaderCoachStep.TAP_FINDING || finding == null || finding.scope != "BODY" ||
             scroll.maxValue == Int.MAX_VALUE) return@LaunchedEffect
-        val layout = bodyLayout ?: return@LaunchedEffect
-        if (finding.markerRange.start !in article.body.indices) return@LaunchedEffect
-        awaitFrame()
-        val markerTop = layout.getBoundingBox(finding.markerRange.start).top
-        val target = (bodyPositionInContent.y + markerTop - with(density) { 160.dp.toPx() })
-            .roundToInt().coerceIn(0, scroll.maxValue)
-        scroll.animateScrollTo(target)
+        val markerTop = bodyGeometry.yForOffset(finding.markerRange.start) ?: return@LaunchedEffect
+        scroll.animateScrollTo((markerTop - with(density) { 160.dp.toPx() }).roundToInt().coerceIn(0, scroll.maxValue))
     }
-
-    LaunchedEffect(bodyFocus, bodyLayout, bodyPositionInContent, scroll.maxValue) {
+    LaunchedEffect(bodyFocus, geometrySnapshot, scroll.maxValue) {
         if (comparisonFocusApplied || bodyFocus == null ||
-            !bodyFocus.markerRange.isWithin(article.body) ||
-            scroll.maxValue == Int.MAX_VALUE) return@LaunchedEffect
-        val layout = bodyLayout ?: return@LaunchedEffect
+            !bodyFocus.markerRange.isWithin(article.body) || scroll.maxValue == Int.MAX_VALUE) return@LaunchedEffect
+        val markerTop = bodyGeometry.yForOffset(bodyFocus.markerRange.start) ?: return@LaunchedEffect
         awaitFrame()
-        val markerTop = layout.getBoundingBox(bodyFocus.markerRange.start).top
-        val target = (bodyPositionInContent.y + markerTop - with(density) { 96.dp.toPx() })
-            .roundToInt().coerceIn(0, scroll.maxValue)
-        scroll.scrollTo(target)
+        scroll.scrollTo((markerTop - with(density) { 96.dp.toPx() }).roundToInt().coerceIn(0, scroll.maxValue))
         comparisonFocusApplied = true
     }
 
@@ -354,24 +384,17 @@ private fun NewsReaderContent(
         userScrollArmed,
         analysisEnabled,
         scroll.value,
+        geometrySnapshot,
     ) {
-        if (!userScrollArmed || !analysisEnabled ||
+        if (geometryRestoring || restoreAnchor != null || !userScrollArmed || !analysisEnabled ||
             detailOpen || guideCodes != null || coach.step != null) return@LaunchedEffect
         val viewport = readerViewportBounds ?: return@LaunchedEffect
-        val measured = bodyFindings.mapIndexedNotNull { index, finding ->
-            markerBoundsInScrolledBody(
-                bodyLayout, finding, bodyPositionInContent, viewport, scroll.value
-            )?.let { bounds ->
-                Triple(
-                    finding,
-                    bounds,
-                    PeekMarkerPosition(
-                        findingId = finding.id,
-                        centerY = bounds.center.y,
-                        readingOrder = index,
-                        visualLine = bodyLayout?.getLineForOffset(finding.markerRange.start) ?: index
-                    )
-                )
+        val translation = Offset(viewport.left, viewport.top - scroll.value)
+        val contentAnchorY = scroll.value + viewport.height * PeekAnchorFraction
+        val measured = markerFragments.mapIndexedNotNull { index, (finding, fragments) ->
+            fragments.minByOrNull { kotlin.math.abs(it.bounds.center.y - contentAnchorY) }?.let { fragment ->
+                val bounds = fragment.bounds.translate(translation)
+                Triple(finding, bounds, PeekMarkerPosition(finding.id, bounds.center.y, index, fragment.lineKey))
             }
         }
         val selectionMarkers = spaceSameLinePeekMarkers(
@@ -568,19 +591,36 @@ private fun NewsReaderContent(
                 Spacer(Modifier.height(12.dp))
                 HorizontalDivider(color = Fl.Line)
                 Spacer(Modifier.height(20.dp))
-                FindingText(
-                    text = bodyText,
-                    findings = bodyFindings,
-                    fontSize = 16,
-                    lineHeight = 29,
-                    fontWeight = FontWeight.Normal,
-                    onFinding = openFinding,
-                    onPlainTextTap = {},
-                    modifier = Modifier.onGloballyPositioned {
-                        bodyPositionInContent = it.positionInParent()
-                    },
-                    onTextLayout = { bodyLayout = it }
-                )
+                bodyBlocks.forEach { block ->
+                    when (block) {
+                        is ReaderBodyBlock.Text -> key("text", block.start, block.end) {
+                            var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+                            var origin by remember { mutableStateOf(Offset.Zero) }
+                            FindingText(
+                                text = bodyText.subSequence(block.start, block.end), findings = bodyFindings,
+                                fontSize = 16, lineHeight = 29, fontWeight = FontWeight.Normal,
+                                onFinding = openFinding,
+                                modifier = Modifier.onGloballyPositioned {
+                                    origin = it.positionInParent()
+                                    layout?.let { result -> blockGeometry[block.start] = ReaderTextGeometry(block.start, block.end, result, origin) }
+                                },
+                                onTextLayout = { result ->
+                                    layout = result
+                                    blockGeometry[block.start] = ReaderTextGeometry(block.start, block.end, result, origin)
+                                }
+                            )
+                        }
+                        is ReaderBodyBlock.Photo -> key("photo", block.index, block.image) {
+                            ReaderArticleImage(
+                                image = block.image,
+                                onRemoved = {
+                                    if (restoreAnchor == null) restoreAnchor = bodyGeometry.capture(article.contentHash, scroll.value)
+                                    geometryRestoring = restoreAnchor != null
+                                }
+                            )
+                        }
+                    }
+                }
                 if (!isOffline && reactionState != null) {
                     ArticleReactionSection(reactionState, onReaction, onReactionRetry,
                         modifier = Modifier.padding(top = 28.dp))
@@ -635,11 +675,11 @@ private fun NewsReaderContent(
                 val finding = coachFinding
                 val spotlight = finding?.let {
                     if (it.scope == "TITLE") markerBoundsInRoot(titleLayout, it, titleRootOffset)
-                    else markerBoundsInScrolledBody(
-                        bodyLayout, it, bodyPositionInContent,
-                        readerViewportBounds ?: return@let null,
-                        scroll.value
-                    )
+                    else {
+                        val viewport = readerViewportBounds ?: return@let null
+                        bodyGeometry.nearestFragment(it.markerRange, scroll.value + viewport.height * PeekAnchorFraction)
+                            ?.bounds?.translate(Offset(viewport.left, viewport.top - scroll.value))
+                    }
                 }
                 if (finding != null && spotlight != null) {
                     CoachMarkOverlay(
@@ -1214,22 +1254,6 @@ private fun markerBoundsInRoot(layout: TextLayoutResult?, finding: FindingUi, or
         range.end > textLayout.layoutInput.text.length) return null
     return textLayout.getPathForRange(range.start, range.end).getBounds().translate(origin)
 }
-
-/** 스크롤 콘텐츠 안의 표현 좌표를 현재 Reader 화면 좌표로 변환한다. */
-private fun markerBoundsInScrolledBody(
-    layout: TextLayoutResult?,
-    finding: FindingUi,
-    bodyPositionInContent: Offset,
-    viewport: Rect,
-    scrollValue: Int
-): Rect? = markerBoundsInRoot(
-    layout,
-    finding,
-    Offset(
-        x = viewport.left + bodyPositionInContent.x,
-        y = viewport.top + bodyPositionInContent.y - scrollValue
-    )
-)
 
 @Composable
 private fun CoachTermRow(term: String, meaning: String) {

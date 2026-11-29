@@ -13,6 +13,7 @@ from django.db.models.functions import RowNumber
 from django.utils.dateparse import parse_datetime
 
 from .article_search import apply_article_search, search_excerpt
+from .article_images import article_images_payload
 from .economic_lens import economic_payload
 from .event_issues import frame_payload
 from .models import (
@@ -543,6 +544,7 @@ def article_detail_payload(article: Article) -> dict:
         "body": article.body_text,
         "original_url": article.canonical_url,
         "content_hash": article.content_hash,
+        "images": article_images_payload(article),
     })
     return payload
 

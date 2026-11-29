@@ -11,7 +11,7 @@ import java.util.List;
 @Dao
 public interface NewsCacheDao {
     @Query("UPDATE cached_article SET body_text = NULL, original_url = NULL, content_hash = NULL, " +
-            "detail_cached_at = NULL, last_opened_at = NULL WHERE article_id = :articleId")
+            "detail_cached_at = NULL, last_opened_at = NULL, images_json = NULL WHERE article_id = :articleId")
     void clearDetail(String articleId);
 
     @Query("DELETE FROM cached_analysis WHERE article_id = :articleId")
@@ -41,7 +41,7 @@ public interface NewsCacheDao {
             "publisher_logo_url = :logoUrl, category = :category, title = :title, " +
             "published_at = :publishedAt, analysis_state = :analysisState, body_text = :bodyText, " +
             "original_url = :originalUrl, content_hash = :contentHash, summary_cached_at = :cachedAt, " +
-            "detail_cached_at = :cachedAt, last_opened_at = :cachedAt WHERE article_id = :articleId")
+            "images_json = :imagesJson, detail_cached_at = :cachedAt, last_opened_at = :cachedAt WHERE article_id = :articleId")
     void updateDetail(
             String articleId,
             String publisherCode,
@@ -54,7 +54,7 @@ public interface NewsCacheDao {
             String bodyText,
             String originalUrl,
             String contentHash,
-            long cachedAt
+            long cachedAt, String imagesJson
     );
 
     @Query("SELECT * FROM cached_article WHERE article_id = :articleId LIMIT 1")
@@ -113,7 +113,7 @@ public interface NewsCacheDao {
     void removeUnusedSummaries();
 
     @Query("UPDATE cached_article SET body_text = NULL, original_url = NULL, content_hash = NULL, " +
-            "detail_cached_at = NULL, last_opened_at = NULL WHERE detail_cached_at IS NOT NULL " +
+            "detail_cached_at = NULL, last_opened_at = NULL, images_json = NULL WHERE detail_cached_at IS NOT NULL " +
             "AND article_id NOT IN (SELECT article_id FROM cached_article WHERE detail_cached_at IS NOT NULL " +
             "ORDER BY COALESCE(last_opened_at, detail_cached_at) DESC LIMIT :keep)")
     void trimDetails(int keep);

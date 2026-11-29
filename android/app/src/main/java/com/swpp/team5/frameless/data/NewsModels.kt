@@ -94,8 +94,31 @@ internal data class ArticleDetail(
     val originalUrl: String,
     val analysisState: StoredAnalysisState,
     val isSaved: Boolean = false,
-    val contentHash: String = ""
+    val contentHash: String = "",
+    val images: List<ArticleImage> = emptyList()
 )
+
+internal data class ArticleImage(
+    val url: String, val width: Int, val height: Int,
+    val bodyOffset: Int?, val caption: String? = null, val altText: String? = null
+) {
+    val aspectRatio: Float get() = width.toFloat() / height
+}
+
+/** Logical Reader position in verified source UTF-16 coordinates, independent of image pixels. */
+internal data class ReaderTextAnchor(val contentHash: String, val offset: Int, val viewportY: Float)
+
+/** Optional metadata may never hide valid text or bypass analysis validation. */
+internal fun articleImageOrNull(url: String?, width: Int?, height: Int?, bodyOffset: Int?,
+                                bodyLength: Int, caption: String?, altText: String?): ArticleImage? {
+    if (url.isNullOrBlank() || url.length > 2048 || width == null || height == null || width <= 0 || height <= 0 ||
+        (bodyOffset != null && bodyOffset !in 0..bodyLength)) return null
+    val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return null
+    if (uri.scheme != "https" || uri.host.isNullOrBlank() || uri.userInfo != null ||
+        uri.rawQuery != null || uri.rawFragment != null || uri.port !in listOf(-1, 443) ||
+        listOf(caption, altText).any { it?.contains('\u0000') == true }) return null
+    return ArticleImage(url, width, height, bodyOffset, caption, altText)
+}
 
 internal data class TrendItem(
     val kind: String,

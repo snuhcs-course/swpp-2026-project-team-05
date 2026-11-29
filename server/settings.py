@@ -28,6 +28,8 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+# Public bucket URL only; no Storage credential is needed by registration or reads.
+ARTICLE_IMAGE_BASE_URL = os.getenv("ARTICLE_IMAGE_BASE_URL", "").strip()
 if DATABASE_URL:
     parsed_database = urlsplit(DATABASE_URL)
     if parsed_database.scheme not in {"postgres", "postgresql"} or not parsed_database.hostname:

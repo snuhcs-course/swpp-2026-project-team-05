@@ -74,6 +74,19 @@ finding, topic, cursor and authenticated mutation contracts.
 
 ## Server and memory scope
 
+The [article-image extension](article-images.md) adds an ordered image
+array only to article detail, with at most one extra child query independent of
+image count. Lists/summaries gain no photo metadata or image queries in this
+slice. Room stores the detail snapshot in `images_json`; summary updates must
+not erase it. Photo bytes use one shared 24 MiB memory / 80 MiB disk cache, with
+full-article image loading on Reader entry, without delaying text. Image changes
+do not alter article `content_hash`,
+invalidate matching analysis or expand offline discovery. Keep existing read
+freshness intervals and use a new URL for changed file bytes. Image files remain
+optional for complete offline Saved content. Reader entry starts all of that
+article's positioned photo requests asynchronously; it does not add a scroll
+observer, per-image API calls or an eager whole-corpus download.
+
 - Select only summary columns for ordinary article lists and publisher previews.
   Search may load body text to build its existing excerpt. Keep topic grouping in
   SQL before cursor pagination and avoid deferred-field N+1 queries.

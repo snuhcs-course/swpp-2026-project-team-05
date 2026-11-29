@@ -327,6 +327,37 @@ class NewsApiClientTest {
         """{"user":${userJson(developer = developer)},"token":"secret-token",
           "expires_at":"2026-11-30T00:00:00+09:00"}"""
 
+    @Test
+    fun optionalImagesDecodeWithoutWeakeningRequiredArticleFields(): Unit = runBlocking {
+        val valid = """{"url":"https://example.supabase.co/storage/v1/object/public/article-images/a.webp","width":1280,"height":853,"body_offset":0,"caption":"사진 제공"}"""
+        val bad = listOf("null", "false", "{}", valid.replace("1280", "true"),
+            valid.replace("1280", "0"), valid.replace("1280", "1.5"),
+            valid.replace("853", "-1"), valid.replace("\"사진 제공\"", "7"),
+            valid.replace("https://", "http://"), valid.replace("a.webp", "a.webp?token=secret"),
+            valid.replace("\"body_offset\":0", "\"body_offset\":100"),
+            valid.replace("\"body_offset\":0,", ""))
+        for (image in bad + valid) {
+            val raw = articleJson().dropLast(1) + ",\"images\":[$image]}"
+            responses += Response(200, raw)
+            val detail = client.article(null, "a1")
+            assertEquals("정책 본문", detail.body)
+            assertEquals("article-hash", detail.contentHash)
+            assertEquals(if (image == valid) 1 else 0, detail.images.size)
+        }
+        for (payload in listOf("null", "false", "{}", "[${valid.replace("\"body_offset\":0", "\"body_offset\":2")},$valid]")) {
+            responses += Response(200, articleJson().dropLast(1) + ",\"images\":$payload}")
+            assertTrue(client.article(null, "a1").images.isEmpty())
+        }
+        responses += Response(200, articleJson().dropLast(1) + ",\"images\":[{},$valid,${valid.replace("\"body_offset\":0", "\"body_offset\":null")}]}")
+        val mixed = client.article(null, "a1").images
+        assertEquals(2, mixed.size)
+        assertNull(mixed.last().bodyOffset)
+        responses += Response(200, articleJson())
+        assertTrue(client.article(null, "a1").images.isEmpty())
+        responses += Response(200, articleJson().replace("\"content_hash\":\"article-hash\"", "\"content_hash\":null"))
+        assertThrows(NewsApiException::class.java) { runBlocking { client.article(null, "a1") } }
+    }
+
     private fun articleJson() = """{
       "id":"a1","publisher":{"code":"yna","name":"연합뉴스","logo_url":null},
       "title":"정책 추진","body":"정책 본문","category":"POLITICS",

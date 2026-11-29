@@ -57,7 +57,7 @@ Visual rules:
   explicit appearance mode, regardless of the device's current mode.
 - Keep the feed compact enough to scan several headlines without turning articles into oversized cards.
 - Use dividers and typography for grouping; reserve pills for real actions or compact analysis labels.
-- Do not add generic thumbnails, generated summaries, bias meters, truth scores, or decorative gradients.
+- Do not add generic/fabricated thumbnails, generated summaries, bias meters, truth scores, or decorative gradients. The [article images](../features/article-images.md) extension permits genuine positioned images within Android Reader, separately from unchanged stored text. Thumbnail/list photo UI remains deferred.
 - Keep comparison as a contextual layer inside the Reader rather than turning the feed into a cluster dashboard.
 - Default to the device light/dark setting. MY → 화면 설정 also offers explicit
   `기기 설정 사용 | 라이트 모드 | 다크 모드` choices, stored locally and
@@ -312,7 +312,7 @@ discovery does not expose `READY`, `PARTIAL`, processing, or failure badges.
 
 Do not show:
 
-- thumbnails or generated summaries;
+- unregistered/decorative thumbnails or generated summaries;
 - raw A-G categories;
 - finding or comparison counts;
 - internal cluster identifiers;
@@ -420,7 +420,10 @@ are restored when search closes.
   or URL field dismisses the keyboard without consuming the tapped control's
   action.
 - The existing compact article row and optional plain-text excerpt are reused.
-  Do not add result cards, relevance scores, analysis badges, or thumbnails.
+  Do not add result cards, relevance scores, analysis badges, or unregistered
+  thumbnails. The article-image extension concerns positioned Reader images;
+  list thumbnails are deferred. Search scope, counts, filters and destinations
+  remain unchanged.
 - A new normalized query resets the active filter to `All`. Search never rewrites the Web URL
   and never applies a subscription filter.
 

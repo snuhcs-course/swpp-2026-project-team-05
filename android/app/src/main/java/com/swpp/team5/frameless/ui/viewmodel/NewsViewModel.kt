@@ -1,5 +1,6 @@
 package com.swpp.team5.frameless.ui.viewmodel
 
+import com.swpp.team5.frameless.data.ReaderTextAnchor
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -119,7 +120,8 @@ internal data class ArticleReaderState(
     val analysisError: String? = null,
     val comparisonFocus: ReaderFocus? = null,
     val initialScrollOffset: Int = 0,
-    val initialSelectedFindingId: String? = null
+    val initialSelectedFindingId: String? = null,
+    val readingAnchor: ReaderTextAnchor? = null
 )
 
 internal data class ReaderFocus(
@@ -1404,6 +1406,13 @@ internal class NewsViewModel(
 
     fun recordComparisonShown(pages: Int) = record(TelemetryEvent.COMPARISON_OPEN, "pages" to pages)
 
+    // Transient scroll bookkeeping does not need to recompose the app on every pixel.
+    private var currentReaderAnchor: ReaderTextAnchor? = null
+
+    fun updateReaderAnchor(anchor: ReaderTextAnchor?) {
+        if (reader.article?.contentHash == anchor?.contentHash) currentReaderAnchor = anchor
+    }
+
     fun openComparisonArticle(
         article: ComparisonArticleUi,
         sourceScrollOffset: Int,
@@ -1450,7 +1459,8 @@ internal class NewsViewModel(
             articleError = null,
             analysisError = null,
             initialScrollOffset = scrollOffset,
-            initialSelectedFindingId = selectedFindingId
+            initialSelectedFindingId = selectedFindingId,
+            readingAnchor = currentReaderAnchor?.takeIf { it.contentHash == reader.article?.contentHash }
         )
     )
 
@@ -1484,6 +1494,7 @@ internal class NewsViewModel(
         refresh: Boolean = false
     ) {
         if (isNewVisit) reading.newVisit()
+        currentReaderAnchor = snapshot?.readingAnchor
         readerJob?.cancel()
         // A restored snapshot already shows its analysis; only a fresh load is timed.
         if (snapshot == null) startAnalysisTrace() else analysisTrace = null
