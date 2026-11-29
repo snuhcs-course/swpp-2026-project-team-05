@@ -5,7 +5,7 @@
 | Status | Implemented with documented gaps |
 | Owner | Android Reader owner |
 | Source requirements | [`../features/scroll-synced-analysis-peek.md`](../features/scroll-synced-analysis-peek.md) |
-| Last reviewed | 2026-11-21 |
+| Last reviewed | 2026-11-30 |
 
 ## Scope
 
@@ -21,28 +21,25 @@ selection, and routing into the existing Android comparison flow.
 
 ### Candidate policy
 
-- [Unit] Between scroll boundaries, only BODY marker centres inside the inclusive 45–65% band are automatic
-  candidates. The marker nearest 55% wins and reading order breaks ties.\
-  Tested by: `com.swpp.team5.frameless.ui.screens.ScrollSyncedAnalysisPeekTest.selectsNearestEligibleBodyFindingIncludingBandBoundaries`,
-  `com.swpp.team5.frameless.ui.screens.ScrollSyncedAnalysisPeekTest.readingOrderBreaksAnEqualDistanceTie`
-- [Unit] Initial/restored layout and programmatic movement do not arm automatic
-  selection; a real user drag does.\
-  Tip: add a pure Reader-state test if scroll arming moves out of Compose.
-- [Unit] At the physical scroll end, the last visible BODY finding is selected
-  even below the ordinary band; a later off-screen finding is ignored.\
-  Tested by: `com.swpp.team5.frameless.ui.screens.ScrollSyncedAnalysisPeekTest.scrollEndSelectsTheLastVisibleFindingOutsideTheOrdinaryBand`
-- [Regression] Returning to the physical top during user scrolling restores the
-  first displayable finding (TITLE first, otherwise BODY), even outside the
-  ordinary band. Initial/restored state and idle manual choices are unchanged.\
-  Tested by: `com.swpp.team5.frameless.ui.screens.ScrollSyncedAnalysisPeekTest.scrollStartRestoresTheFirstFindingIncludingTitleWithoutChangingOrdinarySelection`,
-  `com.swpp.team5.frameless.ui.screens.NewsScreensInstrumentedTest.readerKeepsFixedAnnotationDockAndUpdatesItDuringUserScroll`
-- [Timing] An eligible candidate replaces the dock finding in the same Compose
-  update; no dwell timer or delayed replacement remains.\
-  Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerKeepsFixedAnnotationDockAndUpdatesItDuringUserScroll`
-- [Unit] Findings on one rendered line receive ordered virtual selection slots,
-  allowing continued vertical scrolling to select each without changing the
-  article layout.\
-  Tested by: `com.swpp.team5.frameless.ui.screens.ScrollSyncedAnalysisPeekTest.sameLineFindingsReceiveSequentialVirtualSelectionSlots`
+- [Unit] Ordinary separated findings select nearest the 55% anchor, with
+  reading-order ties and inclusive 10%-viewport eligibility. Long gaps retain
+  the current selection. Invalid/unmeasured geometry produces no candidate.\
+  Tested by: `ScrollSyncedAnalysisPeekTest.ordinaryTargetsKeepCentralSelectionAndGapRetention`.
+- [Property] Top/bottom clusters, identical-line centres, and mixed TITLE/BODY
+  findings have ordered targets inside the real scroll/visibility range. At each
+  representable target the corresponding finding wins; reversing traversal
+  reverses the sequence. No artificial text space is added.\
+  Tested by: `ScrollSyncedAnalysisPeekTest.clusteredFindingsReceiveReachableOrderedTargets`,
+  `ScrollSyncedAnalysisPeekTest.targetsScaleWithDensityAndStayInsideVisibilityBounds`.
+- [Boundary] Very short ranges compress target spacing. Zero-scroll articles do
+  not invent a scroll path; direct taps remain available. At the actual top the
+  first finding wins, and at the end the last visible finding wins.\
+  Tested by: `ScrollSyncedAnalysisPeekTest.shortAndNonScrollableArticlesHaveExplicitBoundaryBehavior`.
+- [Regression] Manual selection survives idle layout and is replaced only after
+  another real user scroll; initial/restored/programmatic movements do not arm
+  selection. The fixed dock stays the same height and returns to the first
+  finding on a complete upward scroll.\
+  Tested by: `NewsScreensInstrumentedTest.readerKeepsFixedAnnotationDockAndUpdatesItDuringUserScroll`.
 - [Unit] Haptics select the gentle segmented tick on API 34+, the text-handle
   tick on API 27–33, and stay silent on API 26.\
   Tested by: `com.swpp.team5.frameless.ui.screens.ScrollSyncedAnalysisPeekTest.annotationHapticUsesOnlyGentleSupportedConstants`
@@ -54,7 +51,7 @@ selection, and routing into the existing Android comparison flow.
 ### Fixed presentation
 
 - [Component] An analyzed article starts with one populated dock, keeps its
-  height after deliberate scrolling, and eventually changes to the new nearest
+  height after deliberate scrolling, and eventually changes to the new scheduled
   finding without creating a second dock.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerKeepsFixedAnnotationDockAndUpdatesItDuringUserScroll`
 - [Unit] Comparison count is publisher-diverse; source-only data produces no
@@ -73,10 +70,10 @@ selection, and routing into the existing Android comparison flow.
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
 - [Regression] Direct marker taps and the article-level `비교 포인트` route to
   the same finding/detail state. A manual marker remains selected until a later
-  user scroll makes another BODY marker eligible.\
+  user scroll makes another scheduled marker eligible.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`,
   `com.swpp.team5.frameless.ui.screens.ReaderComparisonSummaryTest.tappingAPointOpensTheSameDetailStateAsTheDockAction`
-- [Accessibility] The dock comparison action, label guide, active marker, and
+- [Accessibility] The dock comparison action, active marker, and
   fixed-height behavior remain usable with system font scaling.\
   Tip: add large-font and merged-semantics device assertions.
 
@@ -84,7 +81,7 @@ selection, and routing into the existing Android comparison flow.
 
 | Risk | Representative cases | Oracle |
 | --- | --- | --- |
-| Eligibility | inside/outside/boundary band; tie | feature §4 |
+| Eligibility | centre window; edge/same-line clusters; tie | feature §4 |
 | Stability | immediate change during scroll; long gap; haptic throttle | feature §4 |
 | Data shape | source-only; one/two/three publishers | feature §3 |
 | Layout | initial/updated dock has identical height | feature §3 |

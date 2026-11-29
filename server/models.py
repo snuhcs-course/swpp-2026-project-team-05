@@ -207,6 +207,8 @@ class Article(models.Model):
     title = models.CharField(max_length=512)
     body_text = models.TextField()
     content_hash = models.CharField(max_length=64)
+    # Source-bound subtitle/caption ranges; body and analysis offsets remain immutable.
+    body_formatting = models.JSONField(null=True, blank=True)
     category = models.CharField(max_length=16, choices=NewsCategory.choices)
     published_at = models.DateTimeField()
     visibility = models.CharField(

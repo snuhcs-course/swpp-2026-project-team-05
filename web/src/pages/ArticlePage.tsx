@@ -9,7 +9,7 @@ import { SaveArticleButton } from '../components/SaveArticleButton'
 import type { EconomicLens, EconomicView, Finding, FrameLens, IssueView, OutletRef, ViewCard } from '../lib/types'
 import { api } from '../lib/api'
 import { articleOrigin, comparisonArticleRouteState, comparisonFocus } from '../lib/navigation'
-import { segmentText, sourceRange, type HighlightRange } from '../lib/text'
+import { segmentText, sourceRange, validBodyFormatting, type HighlightRange } from '../lib/text'
 import {
   categoryLabel,
   cn,
@@ -40,22 +40,26 @@ function frameRanges(lens: FrameLens | null, scope: 'TITLE' | 'BODY'): Highlight
   return [{ id: `${VIEW_SENTENCE}frame`, start: lens.sentence.start, end: lens.sentence.end }]
 }
 
-function HighlightedText({ text, findings, selectedId, onSelect, focus = null, economic = [], className }: {
+function HighlightedText({ text, findings, selectedId, onSelect, focus = null, economic = [], formatting, className }: {
   text: string
   findings: Finding[]
   selectedId: string | null
   onSelect: (id: string) => void
   focus?: { start: number; end: number } | null
   economic?: HighlightRange[]
+  formatting?: unknown
   className?: string
 }) {
+  const formats = useMemo(() => validBodyFormatting(text, formatting), [text, formatting])
+  const formatPrefix = '__body_format:'
   const focusId = '__comparison_context__'
   const focusRef = useRef<HTMLElement | null>(null)
   const segments = useMemo(() => segmentText(text, [
     ...findings.map(sourceRange),
     ...economic,
+    ...formats.map((range) => ({ ...range, id: `${formatPrefix}${range.kind}` })),
     ...(focus ? [{ id: focusId, start: focus.start, end: focus.end }] : []),
-  ]), [text, findings, economic, focus])
+  ]), [text, findings, economic, focus, formats])
 
   useEffect(() => {
     focusRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
@@ -64,7 +68,10 @@ function HighlightedText({ text, findings, selectedId, onSelect, focus = null, e
   return (
     <div className={cn('whitespace-pre-wrap', className)}>
       {segments.map((segment, index) => {
-        const findingId = segment.findingIds.find((id) => id !== focusId && !id.startsWith('economic-'))
+        const findingId = segment.findingIds.find((id) => id !== focusId && !id.startsWith('economic-') && !id.startsWith(formatPrefix))
+        const bodyKind = segment.findingIds.find((id) => id.startsWith(formatPrefix))?.slice(formatPrefix.length)
+        const bodyClass = bodyKind === 'SUMMARY' ? 'font-sans text-[15px] leading-7 font-semibold text-zinc-600'
+          : bodyKind === 'CAPTION' ? 'font-sans text-xs leading-5 text-zinc-500' : undefined
         const inViewSentence = segment.findingIds.some((id) => id.startsWith(VIEW_SENTENCE))
         const inViewPhrase = segment.findingIds.some((id) => id.startsWith(VIEW_PHRASE))
         const economicClass = cn(
@@ -75,20 +82,22 @@ function HighlightedText({ text, findings, selectedId, onSelect, focus = null, e
         if (!findingId) return (
           <span
             key={index}
+            data-body-kind={bodyKind}
             data-economic-view={inViewSentence ? (inViewPhrase ? 'phrase' : 'sentence') : undefined}
             ref={isComparisonContext ? (node) => { focusRef.current = node } : undefined}
-            className={cn(economicClass, isComparisonContext && 'rounded-[2px] bg-violet-100 px-0.5 font-semibold ring-1 ring-violet-300')}
+            className={cn(bodyClass, economicClass, isComparisonContext && 'rounded-[2px] bg-violet-100 px-0.5 font-semibold ring-1 ring-violet-300')}
           >{segment.text}</span>
         )
         return (
           <button
             key={index}
+            data-body-kind={bodyKind}
             ref={isComparisonContext ? (node) => { focusRef.current = node } : undefined}
             className={cn(
               'relative rounded-[2px] bg-amber-200/75 px-0.5 text-left text-inherit decoration-2 underline-offset-4 hover:bg-amber-300 focus:outline-none focus:ring-2 focus:ring-black',
               selectedId === findingId && 'bg-amber-300 underline',
               isComparisonContext && 'ring-2 ring-violet-400',
-              economicClass,
+              bodyClass, economicClass,
             )}
             onClick={() => onSelect(findingId)}
           >
@@ -454,6 +463,7 @@ export function ArticlePage() {
               </header>
               <HighlightedText
                 text={article.body}
+                formatting={article.body_formatting}
                 findings={bodyFindings}
                 selectedId={selectedFinding?.id ?? null}
                 onSelect={setSelectedId}

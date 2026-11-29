@@ -16,6 +16,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from .economic_lens import EconomicLensError, validate_context
+from .article_body_formatting import validate_body_formatting
 from .event_issues import IssueTableError, validate_frame_context, validate_issue_table
 from .models import (
     AnalysisStatus,
@@ -231,9 +232,17 @@ def import_dataset(
                 )
             except IssueTableError as exc:
                 raise DatasetError(str(exc)) from exc
+            formatting_defaults = {}
+            if "body_formatting" in article_item:
+                try:
+                    formatting_defaults["body_formatting"] = validate_body_formatting(
+                        article_item["body_formatting"], title=title, body=body, content_hash=content_hash)
+                except ValueError as exc:
+                    raise DatasetError(f"{article_context}: {exc}") from exc
             article, _ = Article.objects.update_or_create(
                 canonical_url=canonical_url,
                 defaults={
+                    **formatting_defaults,
                     "publisher": publisher,
                     "story_cluster": cluster,
                     "source_article_id": article_item.get("source_article_id", ""),

@@ -199,3 +199,18 @@ npx vercel deploy --prod
 배포 후 `/api/health`, 인증, feed, article detail, stored analysis를 차례로
 확인합니다. GitHub의 `main` 커밋과 실제 Vercel deployment가 같은 리비전인지
 별도로 확인하며, 연결 상태를 확인하지 않고 자동 배포되었다고 가정하지 않습니다.
+
+### Article body presentation ranges
+
+`0019_article_body_formatting` adds one nullable Article JSON field. Detail's
+optional `body_formatting` list contains validated SUMMARY/CAPTION code-point
+ranges bound to the exact stored content hash. It never rewrites source text or
+analysis. Missing/stale/invalid metadata returns an empty list. Regular imports
+preserve the value when omitted for unchanged text.
+
+`python manage.py apply_article_body_formatting /private/manifest.json` validates
+without writing. Add `--apply --backup /private/new-backup.json` to apply all rows
+atomically. The exclusive mode-0600 backup has the same manifest shape and can be
+reapplied for rollback. Only `body_formatting` changes. Source quotes, bodies and
+credentials do not belong in public manifests. See the
+[formatting specification](../specs/features/article-body-formatting.md).

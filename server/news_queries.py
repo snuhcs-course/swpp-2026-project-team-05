@@ -13,6 +13,7 @@ from django.db.models.functions import RowNumber
 from django.utils.dateparse import parse_datetime
 
 from .article_search import apply_article_search, search_excerpt
+from .article_body_formatting import body_formatting_payload
 from .article_images import article_images_payload, safe_image_url, thumbnail_url_expression
 from .economic_lens import economic_payload
 from .event_issues import frame_payload
@@ -211,9 +212,9 @@ def list_articles(*, user: UserAccount | None, category: str | None,
                 )
                 .annotate(is_saved=is_saved, thumbnail_url=thumbnail_url_expression())
                 .select_related("publisher", "story_cluster")
-                .defer("economic_context", "frame_context", "story_cluster__issue_table"))
+                .defer("body_formatting", "economic_context", "frame_context", "story_cluster__issue_table"))
     if not query:
-        queryset = queryset.defer("body_text")
+        queryset = queryset.defer("body_text", "body_formatting")
     if category:
         queryset = queryset.filter(category=category)
     if publisher_codes:
@@ -461,7 +462,7 @@ def _hydrate_story_positions(visible_positions: list[dict], *, user: UserAccount
         coverage = coverage.filter(category=category)
     coverage_rows = list(coverage.annotate(thumbnail_url=thumbnail_url_expression())
                         .select_related("publisher", "story_cluster").defer(
-        "body_text", "economic_context", "frame_context", "story_cluster__issue_table",
+        "body_text", "body_formatting", "economic_context", "frame_context", "story_cluster__issue_table",
     ))
     articles_by_story: dict[str, list[Article]] = {}
     for article in coverage_rows:
@@ -551,6 +552,7 @@ def article_detail_payload(article: Article) -> dict:
         "original_url": article.canonical_url,
         "content_hash": article.content_hash,
         "images": article_images_payload(article),
+        "body_formatting": body_formatting_payload(article),
     })
     return payload
 

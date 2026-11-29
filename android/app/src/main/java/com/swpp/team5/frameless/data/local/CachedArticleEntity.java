@@ -28,6 +28,8 @@ public final class CachedArticleEntity {
 
     @Nullable @ColumnInfo(name = "images_json") public final String imagesJson;
 
+    @Nullable @ColumnInfo(name = "body_formatting_json") public final String bodyFormattingJson;
+
     public CachedArticleEntity(
             @NonNull String articleId,
             @NonNull String publisherCode,
@@ -43,7 +45,8 @@ public final class CachedArticleEntity {
             long summaryCachedAt,
             @Nullable Long detailCachedAt,
             @Nullable Long lastOpenedAt,
-            @Nullable String imagesJson
+            @Nullable String imagesJson,
+            @Nullable String bodyFormattingJson
     ) {
         this.articleId = articleId;
         this.publisherCode = publisherCode;
@@ -60,5 +63,6 @@ public final class CachedArticleEntity {
         this.detailCachedAt = detailCachedAt;
         this.lastOpenedAt = lastOpenedAt;
         this.imagesJson = imagesJson;
+        this.bodyFormattingJson = bodyFormattingJson;
     }
 }

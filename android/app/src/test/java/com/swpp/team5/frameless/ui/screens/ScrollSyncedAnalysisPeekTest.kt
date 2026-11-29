@@ -7,6 +7,7 @@ import com.swpp.team5.frameless.data.FindingUi
 import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.data.TextRange
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -25,95 +26,66 @@ class ScrollSyncedAnalysisPeekTest {
             annotationHapticFeedbackConstant(34)
         )
     }
-    @Test
-    fun selectsNearestEligibleBodyFindingIncludingBandBoundaries() {
-        val markers = listOf(
-            PeekMarkerPosition("outside-before", 44.9f, 0),
-            PeekMarkerPosition("band-start", 45f, 1),
-            PeekMarkerPosition("nearest", 54f, 2),
-            PeekMarkerPosition("band-end", 65f, 3),
-            PeekMarkerPosition("outside-after", 65.1f, 4)
-        )
-
-        assertEquals("nearest", selectScrollSyncedPeekCandidate(markers, 0f, 100f))
-        assertEquals("band-start", selectScrollSyncedPeekCandidate(
-            listOf(markers[0], markers[1]), 0f, 100f
-        ))
-        assertEquals("band-end", selectScrollSyncedPeekCandidate(
-            listOf(markers[3], markers[4]), 0f, 100f
-        ))
-        assertNull(selectScrollSyncedPeekCandidate(
-            listOf(markers[0], markers[4]), 0f, 100f
-        ))
-        assertNull(selectScrollSyncedPeekCandidate(markers, 10f, 10f))
+    @Test fun ordinaryTargetsKeepCentralSelectionAndGapRetention() {
+        val markers = listOf(PeekMarkerPosition("first", 700f, 0), PeekMarkerPosition("last", 1900f, 1))
+        val targets = buildPeekScrollTargets(markers, 1000f, 2000f, 20f)
+        assertEquals(listOf(150f, 1350f), targets.map { it.scrollY })
+        fun pick(y: Float) = selectScrollSyncedPeekCandidate(targets, y, 1000f, 2000f)
+        assertEquals("first", pick(50f)) // inclusive window boundary
+        assertEquals("first", pick(250f))
+        assertNull(pick(250.1f))
+        assertNull(pick(800f)) // no arbitrary change in a long unannotated gap
+        val tie = buildPeekScrollTargets(listOf(PeekMarkerPosition("later", 800f, 1),
+            PeekMarkerPosition("earlier", 700f, 0)), 1000f, 2000f, 20f)
+        assertEquals("earlier", selectScrollSyncedPeekCandidate(tie, 200f, 1000f, 2000f))
+        assertTrue(buildPeekScrollTargets(markers, 0f, 100f, 20f).isEmpty())
+        assertTrue(buildPeekScrollTargets(listOf(PeekMarkerPosition("bad", Float.NaN, 0)), 100f, 100f, 20f).isEmpty())
+        assertTrue(buildPeekScrollTargets(listOf(PeekMarkerPosition("reflowing-first", 1900f, 0),
+            PeekMarkerPosition("reflowing-next", 40f, 1)), 1000f, 1000f, 20f).isEmpty())
     }
 
-    @Test
-    fun readingOrderBreaksAnEqualDistanceTie() {
-        val markers = listOf(
-            PeekMarkerPosition("later", 60f, 4),
-            PeekMarkerPosition("earlier", 50f, 1)
-        )
-
-        assertEquals("earlier", selectScrollSyncedPeekCandidate(markers, 0f, 100f))
-    }
-
-    @Test
-    fun scrollEndSelectsTheLastVisibleFindingOutsideTheOrdinaryBand() {
-        val markers = listOf(
-            PeekMarkerPosition("first", 55f, 0),
-            PeekMarkerPosition("last-visible", 88f, 1),
-            PeekMarkerPosition("offscreen", 108f, 2)
-        )
-
-        assertEquals("first", selectScrollSyncedPeekCandidate(markers, 0f, 100f))
-        assertEquals(
-            "last-visible",
-            selectScrollSyncedPeekCandidate(markers, 0f, 100f, atScrollEnd = true)
-        )
-    }
-
-    @Test
-    fun scrollStartRestoresTheFirstFindingIncludingTitleWithoutChangingOrdinarySelection() {
-        val markers = listOf(
-            PeekMarkerPosition("first-body", 12f, 0),
-            PeekMarkerPosition("later-body", 55f, 1)
-        )
-        assertEquals("later-body", selectScrollSyncedPeekCandidate(
-            markers, 0f, 100f, firstFindingId = "title"
-        ))
-        for (first in listOf("title", "first-body")) {
-            assertEquals(first, selectScrollSyncedPeekCandidate(
-                markers, 0f, 100f, atScrollStart = true, firstFindingId = first
-            ))
+    @Test fun clusteredFindingsReceiveReachableOrderedTargets() {
+        val cases = listOf(listOf(40f, 40f, 40f, 45f), listOf(1920f, 1950f, 1980f, 1980f),
+            listOf(40f, 40f, 700f, 705f, 1980f, 1980f))
+        for (centres in cases) {
+            val markers = centres.mapIndexed { i, y -> PeekMarkerPosition("finding-$i", y, i) }
+            val targets = buildPeekScrollTargets(markers.reversed(), 1000f, 1000f, 60f)
+            assertEquals(markers.map { it.findingId }, targets.map { it.marker.findingId })
+            assertTrue(targets.zipWithNext().all { (a, b) -> b.scrollY > a.scrollY })
+            val visited = targets.map { target ->
+                selectScrollSyncedPeekCandidate(targets, target.scrollY, 1000f, 1000f)
+            }
+            assertEquals(markers.map { it.findingId }, visited)
+            assertEquals(visited.reversed(), targets.reversed().map {
+                selectScrollSyncedPeekCandidate(targets, it.scrollY, 1000f, 1000f)
+            })
         }
-        assertEquals("title", selectScrollSyncedPeekCandidate(
-            emptyList(), 0f, 100f, atScrollStart = true, firstFindingId = "title"
-        ))
     }
 
-    @Test
-    fun sameLineFindingsReceiveSequentialVirtualSelectionSlots() {
-        fun positionedAt(centerY: Float) = spaceSameLinePeekMarkers(
-            listOf(
-                PeekMarkerPosition("first", centerY, 0, visualLine = 7),
-                PeekMarkerPosition("second", centerY, 1, visualLine = 7)
-            ),
-            stepPx = 20f
-        )
+    @Test fun targetsScaleWithDensityAndStayInsideVisibilityBounds() {
+        val centres = listOf(35f, 35f, 35f, 70f, 300f, 1800f, 1980f, 1980f)
+        val original = buildPeekScrollTargets(centres.mapIndexed { i, y -> PeekMarkerPosition("$i", y, i) },
+            1000f, 1000f, 60f)
+        for (scale in listOf(0.75f, 1f, 3f)) {
+            val targets = buildPeekScrollTargets(centres.mapIndexed { i, y -> PeekMarkerPosition("$i", y * scale, i) },
+                1000f * scale, 1000f * scale, 60f * scale)
+            targets.zip(original).forEach { (target, base) ->
+                assertEquals(base.scrollY * scale, target.scrollY, 0.02f)
+                assertTrue(target.scrollY in 0f..(1000f * scale))
+                assertTrue(target.marker.centerY in target.scrollY..(target.scrollY + 1000f * scale))
+            }
+        }
+    }
 
-        assertEquals(
-            "first",
-            selectScrollSyncedPeekCandidate(positionedAt(55f), 0f, 100f)
-        )
-        assertEquals(
-            "second",
-            selectScrollSyncedPeekCandidate(positionedAt(40f), 0f, 100f)
-        )
-        assertEquals(
-            listOf(45f, 65f),
-            positionedAt(55f).sortedBy { it.readingOrder }.map { it.centerY }
-        )
+    @Test fun shortAndNonScrollableArticlesHaveExplicitBoundaryBehavior() {
+        val markers = (0..5).map { PeekMarkerPosition("$it", 50f, it) }
+        val targets = buildPeekScrollTargets(markers, 100f, 10f, 20f)
+        assertEquals(6, targets.size)
+        assertTrue(targets.zipWithNext().all { (a, b) -> b.scrollY > a.scrollY })
+        assertEquals("title", selectScrollSyncedPeekCandidate(targets, 0f, 100f, 10f, firstFindingId = "title"))
+        assertEquals("5", selectScrollSyncedPeekCandidate(targets, 10f, 100f, 10f))
+        assertTrue(buildPeekScrollTargets(markers, 100f, 0f, 20f).isEmpty())
+        assertNull(selectScrollSyncedPeekCandidate(emptyList(), 0f, 100f, 0f))
     }
 
     @Test
