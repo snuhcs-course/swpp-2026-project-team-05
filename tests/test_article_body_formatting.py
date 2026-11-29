@@ -11,16 +11,16 @@ from django.test import TestCase
 from server.article_body_formatting import validate_body_formatting, body_formatting_payload
 from server.models import Article
 from server.news_import import article_content_hash
-from tests.test_news_api import NewsApiTests
+from tests import test_news_api as api_fixtures
 
 
 class ArticleBodyFormattingTests(TestCase):
-    _article = NewsApiTests._article
-    _finding = NewsApiTests._finding
-    _comparison = NewsApiTests._comparison
+    _article = api_fixtures.NewsApiTests._article
+    _finding = api_fixtures.NewsApiTests._finding
+    _comparison = api_fixtures.NewsApiTests._comparison
 
     def setUp(self):
-        NewsApiTests.setUp(self)
+        api_fixtures.NewsApiTests.setUp(self)
         for article in (self.source, self.target):
             article.content_hash = article_content_hash(article.title, article.body_text)
             article.save(update_fields=["content_hash"])
