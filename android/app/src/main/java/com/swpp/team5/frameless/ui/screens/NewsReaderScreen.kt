@@ -103,6 +103,7 @@ import com.swpp.team5.frameless.data.EconomicPositionUi
 import com.swpp.team5.frameless.data.EconomicViewUi
 import com.swpp.team5.frameless.data.FindingUi
 import com.swpp.team5.frameless.data.StoredAnalysisState
+import com.swpp.team5.frameless.telemetry.TelemetryEvent
 import com.swpp.team5.frameless.ui.theme.Caption
 import com.swpp.team5.frameless.ui.components.ArticleBookmarkIcon
 import com.swpp.team5.frameless.ui.components.edgeSwipeBack
@@ -145,7 +146,8 @@ internal fun NewsReaderScreen(
     onOpenComparisonArticle: (ComparisonArticleUi, Int, String?) -> Unit = { _, _, _ -> },
     onOpenRelatedArticle: (String, Int, String?) -> Unit = { _, _, _ -> },
     coach: ReaderCoachUi = ReaderCoachUi(),
-    onComparisonShown: (Int) -> Unit = {}
+    onComparisonShown: (Int) -> Unit = {},
+    onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> }
 ) {
     when {
         state.isArticleLoading -> {
@@ -160,7 +162,7 @@ internal fun NewsReaderScreen(
             state.isAnalysisLoading, state.analysisError, state.isOffline, onBack, onAnalysisEnabled,
             onToggleSaved, savedPending, saveError, state.comparisonFocus,
             state.initialScrollOffset, state.initialSelectedFindingId,
-            onOpenComparisonArticle, onOpenRelatedArticle, coach, onComparisonShown)
+            onOpenComparisonArticle, onOpenRelatedArticle, coach, onComparisonShown, onReaderEvent)
     }
 }
 
@@ -183,7 +185,8 @@ private fun NewsReaderContent(
     onOpenComparisonArticle: (ComparisonArticleUi, Int, String?) -> Unit,
     onOpenRelatedArticle: (String, Int, String?) -> Unit,
     coach: ReaderCoachUi,
-    onComparisonShown: (Int) -> Unit
+    onComparisonShown: (Int) -> Unit,
+    onReaderEvent: (String, Map<String, Any>) -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
     val visibleFindings = remember(analysis, analysisEnabled) {
@@ -203,6 +206,12 @@ private fun NewsReaderContent(
     // Telemetry (specs/features/telemetry.md): one event each time the comparison sheet opens for a finding.
     LaunchedEffect(detailOpen, selected?.id) {
         if (detailOpen) selected?.let { onComparisonShown(it.comparisons.size) }
+    }
+    // One event when an economy article's lens card is shown, with the article's stance (or NONE).
+    LaunchedEffect(article.id, economic != null) {
+        if (economic != null) {
+            onReaderEvent(TelemetryEvent.ECONOMIC_CARD_VIEW, mapOf("stance" to (economic.position?.stance ?: "NONE")))
+        }
     }
     val titleText = remember(article.title, titleFindings, titleFocus, economicViews, selected?.id) {
         annotatedReaderText(
@@ -518,7 +527,10 @@ private fun NewsReaderContent(
                     modifier = Modifier.onGloballyPositioned { titleRootOffset = it.positionInRoot() },
                     onTextLayout = { titleLayout = it }
                 )
-                SourceLink(onClick = { uriHandler.openUri(article.originalUrl) })
+                SourceLink(onClick = {
+                    onReaderEvent(TelemetryEvent.ORIGINAL_OPEN, mapOf("from" to "reader"))
+                    uriHandler.openUri(article.originalUrl)
+                })
                 AnalysisNotice(
                     analysis,
                     analysisLoading,
@@ -654,7 +666,8 @@ private fun NewsReaderContent(
             onOpenArticle = { onOpenComparisonArticle(it, scroll.value, finding.id) },
             coachVisible = coach.step == ReaderCoachStep.COMPARISON,
             onCoachDone = coach.onFinish,
-            sourcePublisher = article.publisher.name
+            sourcePublisher = article.publisher.name,
+            onReaderEvent = onReaderEvent
         )
     }
 }
@@ -879,11 +892,19 @@ internal fun FindingDetailSheet(
     onOpenArticle: (ComparisonArticleUi) -> Unit = {},
     coachVisible: Boolean = false,
     onCoachDone: () -> Unit = {},
-    sourcePublisher: String = ""
+    sourcePublisher: String = "",
+    onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> }
 ) {
     if (finding.comparisons.isEmpty()) return
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val pagerState = rememberPagerState(pageCount = { finding.comparisons.size })
+    // The first page is counted by comparison_open; each later page the reader moves to is one comparison_page.
+    LaunchedEffect(pagerState.settledPage) {
+        if (pagerState.settledPage > 0) {
+            onReaderEvent(TelemetryEvent.COMPARISON_PAGE,
+                mapOf("page" to pagerState.settledPage + 1, "pages" to finding.comparisons.size))
+        }
+    }
     val comparisonOverview = finding.comparisonOverview.ifBlank { finding.explanation }
     val scope = rememberCoroutineScope()
     var dismissing by remember { mutableStateOf(false) }
@@ -979,7 +1000,10 @@ internal fun FindingDetailSheet(
                         sheetState = sheetState,
                         onDismiss = dismissSheet,
                         onOpenArticle = { page -> closeSheet { onOpenArticle(page) } },
-                        hasFloatingNavigator = finding.comparisons.size > 1
+                        hasFloatingNavigator = finding.comparisons.size > 1,
+                        onOriginalOpen = {
+                            onReaderEvent(TelemetryEvent.ORIGINAL_OPEN, mapOf("from" to "comparison"))
+                        }
                     )
                 }
                 if (finding.comparisons.size > 1) {
@@ -1092,7 +1116,8 @@ private fun NewsComparisonPage(
     sheetState: SheetState,
     onDismiss: () -> Unit,
     onOpenArticle: (ComparisonArticleUi) -> Unit,
-    hasFloatingNavigator: Boolean
+    hasFloatingNavigator: Boolean,
+    onOriginalOpen: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
     val density = LocalDensity.current
@@ -1149,7 +1174,10 @@ private fun NewsComparisonPage(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FilledPill(text = "이 기사 읽기", onClick = { onOpenArticle(page) })
-                    SourceLink(onClick = { uriHandler.openUri(page.originalUrl) })
+                    SourceLink(onClick = {
+                        onOriginalOpen()
+                        uriHandler.openUri(page.originalUrl)
+                    })
                 }
                 HorizontalDivider(color = HomeTokens.Hairline)
             }

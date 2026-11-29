@@ -16,6 +16,7 @@ import com.swpp.team5.frameless.data.StoredAnalysisState
 import com.swpp.team5.frameless.data.TextRange
 import com.swpp.team5.frameless.telemetry.Telemetry
 import com.swpp.team5.frameless.telemetry.TelemetryEvent
+import com.swpp.team5.frameless.telemetry.TelemetryTrace
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -735,11 +736,72 @@ class NewsViewModelTest {
     /** specs/features/telemetry.md: fixed event names and codes, never typed or personal text. */
     private class RecordingTelemetry : Telemetry {
         val events = mutableListOf<Pair<String, Map<String, Any>>>()
+        val errors = mutableListOf<String>()
+        val traces = mutableListOf<Pair<String, Map<String, String>>>()
         override fun record(event: String, params: Map<String, Any>) {
             events += event to params
         }
+        override fun recordError(where: String, error: Throwable) {
+            errors += where
+        }
+        override fun startTrace(name: String) = TelemetryTrace { attributes -> traces += name to attributes }
         fun names() = events.map { it.first }
         fun allValues() = events.flatMap { it.second.values }.map { it.toString() }
+    }
+
+    @Test
+    fun analysisViewCarriesThePublisherAndTheTimeAndStopsItsTrace() {
+        val telemetry = RecordingTelemetry()
+        val viewModel = NewsViewModel(FakeNewsDataSource(), telemetry)
+
+        viewModel.openArticle("a")
+        mainLooper.idle()
+
+        val analysis = telemetry.events.single { it.first == TelemetryEvent.ANALYSIS_VIEW }.second
+        assertEquals(viewModel.reader.article!!.publisher.code, analysis["publisher"])
+        assertTrue(analysis["ms"] is Long)
+        assertEquals(listOf(TelemetryEvent.TRACE_ANALYSIS_DISPLAY to mapOf("result" to "network")), telemetry.traces)
+    }
+
+    @Test
+    fun searchRecordsOnlyACoarseResultCount() {
+        val repository = FakeNewsDataSource().apply {
+            searchPages.values.forEach { it += ArticlePage(listOf(summary("s")), null) }
+        }
+        val telemetry = RecordingTelemetry()
+        val viewModel = NewsViewModel(repository, telemetry)
+
+        viewModel.openSearch()
+        viewModel.updateSearchInput("분석")
+        mainLooper.idleFor(301, TimeUnit.MILLISECONDS)
+
+        assertEquals(listOf(mapOf<String, Any>("results" to "1-5")),
+            telemetry.events.filter { it.first == TelemetryEvent.SEARCH_RESULT }.map { it.second })
+        assertFalse(telemetry.allValues().any { it.contains("분석") })
+    }
+
+    @Test
+    fun failuresReportCrashesExceptLostConnectionsAndOfflineIsRecordedOnce() {
+        val repository = FakeNewsDataSource().apply {
+            pageFailure = NewsApiException("NETWORK_ERROR", "연결이 끊겼어요.")
+            analysisFailure = NewsApiException("SERVER_ERROR", "분석을 불러오지 못했어요.")
+        }
+        val telemetry = RecordingTelemetry()
+        val viewModel = NewsViewModel(repository, telemetry)
+
+        viewModel.initialize()
+        mainLooper.idle()
+        viewModel.openArticle("a")
+        mainLooper.idle()
+        viewModel.openRelatedArticle("b", 0)
+        mainLooper.idle()
+
+        assertEquals(listOf("analysis", "analysis"), telemetry.errors)
+        assertEquals(listOf(mapOf<String, Any>("where" to "feed", "saved" to "0")),
+            telemetry.events.filter { it.first == TelemetryEvent.OFFLINE_MODE }.map { it.second })
+        assertTrue(TelemetryEvent.API_ERROR to mapOf("where" to "feed", "code" to "NETWORK_ERROR") in telemetry.events)
+        assertEquals(1, telemetry.names().count { it == TelemetryEvent.OTHER_OUTLET_OPEN })
+        assertTrue(telemetry.traces.all { it.second == mapOf("result" to "error") })
     }
 
     @Test

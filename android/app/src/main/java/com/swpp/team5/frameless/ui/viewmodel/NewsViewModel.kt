@@ -17,6 +17,7 @@ import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.data.TextRange
 import com.swpp.team5.frameless.telemetry.Telemetry
 import com.swpp.team5.frameless.telemetry.TelemetryEvent
+import com.swpp.team5.frameless.telemetry.TelemetryTrace
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -148,6 +149,33 @@ internal class NewsViewModel(
     /** Fixed codes, counts and flags only (specs/features/telemetry.md). */
     private fun record(event: String, vararg params: Pair<String, Any>) = telemetry.record(event, mapOf(*params))
     private fun errorCode(failure: Exception) = (failure as? NewsApiException)?.code ?: "UNKNOWN"
+
+    /** A failed request: an api_error event, and a non-fatal crash report unless the connection was lost. */
+    private fun failed(where: String, failure: Exception) {
+        val code = errorCode(failure)
+        record(TelemetryEvent.API_ERROR, "where" to where, "code" to code)
+        if (code != "NETWORK_ERROR") telemetry.recordError(where, failure)
+    }
+
+    /** From opening an article to its analysis on screen (specs/features/telemetry.md, analysis_display). */
+    private var analysisTrace: TelemetryTrace? = null
+    private var analysisStartedAt = 0L
+
+    private fun startAnalysisTrace() {
+        analysisTrace = telemetry.startTrace(TelemetryEvent.TRACE_ANALYSIS_DISPLAY)
+        analysisStartedAt = System.currentTimeMillis()
+    }
+
+    /** Stops the running trace once; returns the elapsed milliseconds, or null when none was running. */
+    private fun stopAnalysisTrace(result: String): Long? {
+        val trace = analysisTrace ?: return null
+        analysisTrace = null
+        trace.stop(mapOf("result" to result))
+        return System.currentTimeMillis() - analysisStartedAt
+    }
+
+    /** Events the reader screen reports itself (comparison pages, original links, the economic card). */
+    fun recordReaderEvent(event: String, params: Map<String, Any> = emptyMap()) = telemetry.record(event, params)
 
     var route by mutableStateOf(NewsRoute.FEED)
         private set
@@ -471,7 +499,7 @@ internal class NewsViewModel(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            record(TelemetryEvent.API_ERROR, "where" to "feed", "code" to errorCode(failure))
+            failed("feed", failure)
             handleFeedFailure(failure, category, scope)
         }
     }
@@ -494,10 +522,15 @@ internal class NewsViewModel(
                 isRefreshing = updated.values.any { it.isLoading },
                 error = null
             )
+            if (filter == SearchFilter.ALL) {
+                record(TelemetryEvent.SEARCH_RESULT,
+                    "results" to TelemetryEvent.bucket(page.totalCount ?: page.items.size))
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
             if (isAuthFailure(failure)) authExpired = true
+            if (filter == SearchFilter.ALL) failed("search", failure)
             if (!feed.isSearchOpen || feed.activeSearchQuery != query) return
             val updated = feed.searchSections.toMutableMap().apply {
                 val current = this[filter] ?: SearchSectionState(filter)
@@ -610,6 +643,9 @@ internal class NewsViewModel(
         } else {
             emptyList()
         }
+        if (isNetworkFailure && !feed.isOffline) {
+            record(TelemetryEvent.OFFLINE_MODE, "where" to "feed", "saved" to TelemetryEvent.bucket(offlineItems.size))
+        }
         feed = feed.copy(
             items = if (isNetworkFailure) offlineItems else feed.items,
             nextCursor = if (isNetworkFailure) null else feed.nextCursor,
@@ -685,6 +721,10 @@ internal class NewsViewModel(
         } catch (failure: Exception) {
             if (isAuthFailure(failure)) authExpired = true
             val isNetworkFailure = failure is NewsApiException && failure.code == "NETWORK_ERROR"
+            if (isNetworkFailure && !saved.isOffline) {
+                record(TelemetryEvent.OFFLINE_MODE, "where" to "saved",
+                    "saved" to TelemetryEvent.bucket(offlineItems.size))
+            }
             saved = saved.copy(
                 items = if (isNetworkFailure) offlineItems else saved.items,
                 nextCursor = if (isNetworkFailure) null else saved.nextCursor,
@@ -751,7 +791,7 @@ internal class NewsViewModel(
                 throw cancelled
             } catch (failure: Exception) {
                 if (isAuthFailure(failure)) authExpired = true
-                record(TelemetryEvent.API_ERROR, "where" to "save", "code" to errorCode(failure))
+                failed("save", failure)
                 saveError = failure.message ?: "저장 상태를 바꾸지 못했어요."
             } finally {
                 savedMutationArticleId = null
@@ -827,7 +867,11 @@ internal class NewsViewModel(
         else -> "feed"
     }
 
-    fun recordScreen(screen: NewsRoute) = record(TelemetryEvent.SCREEN_VIEW, "screen_name" to screen.name.lowercase())
+    fun recordScreen(screen: NewsRoute) {
+        val name = screen.name.lowercase()
+        telemetry.setScreen(name)
+        record(TelemetryEvent.SCREEN_VIEW, "screen_name" to name)
+    }
 
     fun recordComparisonShown(pages: Int) = record(TelemetryEvent.COMPARISON_OPEN, "pages" to pages)
 
@@ -863,6 +907,7 @@ internal class NewsViewModel(
         if (restorePreviousIfSameArticle(articleId)) return
         readerHistory.addLast(readerDestination(sourceScrollOffset, sourceSelectedFindingId))
         record(TelemetryEvent.ARTICLE_OPEN, "source" to "related")
+        record(TelemetryEvent.OTHER_OUTLET_OPEN)
         loadReader(articleId, null)
     }
 
@@ -908,6 +953,8 @@ internal class NewsViewModel(
         snapshot: ArticleReaderState? = null
     ) {
         readerJob?.cancel()
+        // A restored snapshot already shows its analysis; only a fresh load is timed.
+        if (snapshot == null) startAnalysisTrace() else analysisTrace = null
         val analysisEnabled = reader.analysisEnabled
         reader = snapshot?.copy(
             analysisEnabled = analysisEnabled,
@@ -941,6 +988,7 @@ internal class NewsViewModel(
                         isAnalysisLoading = cachedAnalysis == null,
                         isOffline = false
                     )
+                    if (cachedAnalysis != null) stopAnalysisTrace("cache")
                 }
             }
             try {
@@ -965,17 +1013,20 @@ internal class NewsViewModel(
                         isOffline = false,
                         analysisError = null
                     )
-                    record(
-                        TelemetryEvent.ANALYSIS_VIEW,
+                    val params = mutableListOf<Pair<String, Any>>(
                         "findings" to analysis.findings.size,
                         "with_comparison" to analysis.findings.count { it.comparisons.isNotEmpty() },
-                        "economic" to (analysis.economic != null)
+                        "economic" to (analysis.economic != null),
+                        "publisher" to article.publisher.code
                     )
+                    stopAnalysisTrace("network")?.let { params += "ms" to it }
+                    record(TelemetryEvent.ANALYSIS_VIEW, *params.toTypedArray())
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
                     if (isAuthFailure(failure)) authExpired = true
-                    record(TelemetryEvent.API_ERROR, "where" to "analysis", "code" to errorCode(failure))
+                    stopAnalysisTrace("error")
+                    failed("analysis", failure)
                     reader = reader.copy(
                         isAnalysisLoading = false,
                         analysisError = if (reader.analysis == null) {
@@ -987,9 +1038,13 @@ internal class NewsViewModel(
                 throw cancelled
             } catch (failure: Exception) {
                 if (isAuthFailure(failure)) authExpired = true
-                record(TelemetryEvent.API_ERROR, "where" to "article", "code" to errorCode(failure))
+                stopAnalysisTrace("error")
+                failed("article", failure)
                 val retainCache = failure is NewsApiException && failure.code == "NETWORK_ERROR" &&
                     reader.article != null
+                if (retainCache && !reader.isOffline) {
+                    record(TelemetryEvent.OFFLINE_MODE, "where" to "reader")
+                }
                 reader = if (retainCache) {
                     reader.copy(
                         isArticleLoading = false,

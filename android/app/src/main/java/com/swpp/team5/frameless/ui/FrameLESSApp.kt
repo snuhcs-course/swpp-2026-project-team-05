@@ -162,6 +162,7 @@ internal fun FrameLESSApp(news: NewsViewModel, auth: AuthViewModel, tutorial: Tu
                         onOpenComparisonArticle = news::openComparisonArticle,
                         onOpenRelatedArticle = news::openRelatedArticle,
                         onComparisonShown = news::recordComparisonShown,
+                        onReaderEvent = news::recordReaderEvent,
                         onToggleSaved = { articleId, saved ->
                             if (session == null) auth.openLogin()
                             else news.toggleSaved(articleId, saved)
