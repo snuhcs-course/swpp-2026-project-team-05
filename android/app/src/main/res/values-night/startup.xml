@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="startup_background">#202124</color>
-    <color name="startup_mark_neutral">#E1E4EA</color>
-    <color name="startup_mark_same">#D1E7E5</color>
-    <color name="startup_mark_different">#E4DDF2</color>
     <bool name="startup_light_system_bars">false</bool>
     <style name="Theme.FrameLESS.Starting.Base" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/startup_background</item>

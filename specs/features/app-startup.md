@@ -5,8 +5,9 @@ Intent: replace the oversized launcher-icon launch appearance with one calm,
 centered FrameLESS mark, following the supplied reference's restrained layout.
 
 - Use AndroidX's native SplashScreen API, not a separate activity or a timed
-  navigation route. Reuse the existing three-line brand mark as a small vector
-  without the launcher tile's large container. Keep the mark optically centered.
+  navigation route. Reuse the gradient F badge next to the Home wordmark through
+  one shared `ic_brand_mark` vector, sized to 48dp in the system launch window.
+  Do not use the older three-line launcher artwork. Keep the badge centered.
 - Light uses white; dark uses the existing charcoal. Choose suitable mark colors
   for both. The saved app Light/Dark/System preference applies to startup too,
   including cold launches; System follows the actual device choice.

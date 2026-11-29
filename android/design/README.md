@@ -1,0 +1,13 @@
+# Native artwork sources
+
+`brand-mark.svg` and `ic_brand_mark.xml` share the existing Home badge's diagonal
+blue/lilac/rose palette and white F. The F outline is from Noto Serif Bold
+(SIL OFL 1.1), matching the prior system-serif text badge. The font itself is not
+bundled. BrandRow and the native splash consume the same VectorDrawable.
+
+`home-utilities/` contains original SVG sources for the compact weather and
+finance illustrations. Matching Android VectorDrawables live in `res/drawable/`
+as `ic_weather_*` and `ic_utility_*`. Keep path geometry, gradients and stroke
+widths aligned when editing either format. Weather illustrations retain their
+own colors on both app themes; finance symbols use the interface's muted tint.
+No generated raster, remote icon download or invented quote chart is required.

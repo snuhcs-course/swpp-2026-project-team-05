@@ -1,6 +1,12 @@
 package com.swpp.team5.frameless.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -266,7 +273,7 @@ internal fun PortalHomeScreen(
                             .padding(vertical = 10.dp))
                 } else {
                     trending.forEachIndexed { index, item ->
-                        CompactTrendRow(item, displayPosition = index + 1) { onArticle(item.story.representativeArticle.id) }
+                        TrendHeadline(item, displayPosition = index + 1, onArticle = onArticle)
                     }
                 }
             }
@@ -402,6 +409,25 @@ private fun PortalSectionHeader(title: String) {
 }
 
 @Composable
+internal fun TrendHeadline(
+    item: com.swpp.team5.frameless.data.TrendItem,
+    displayPosition: Int,
+    onArticle: (String) -> Unit
+) {
+    val delay = (displayPosition - 1).coerceIn(0, 4) * 28
+    AnimatedContent(targetState = item, modifier = Modifier.fillMaxWidth().clipToBounds(),
+        contentKey = { shown -> listOf(shown.story.storyKey, shown.story.representativeArticle.id,
+            shown.story.representativeArticle.title, shown.kind, shown.rank, shown.previousRank, shown.movement) },
+        transitionSpec = {
+            (fadeIn(tween(160, delayMillis = delay)) +
+                slideInVertically(tween(160, delayMillis = delay)) { it / 8 }) togetherWith
+                fadeOut(tween(90, delayMillis = delay))
+        }, label = "trend-headline") { shown ->
+        CompactTrendRow(shown, displayPosition) { onArticle(shown.story.representativeArticle.id) }
+    }
+}
+
+@Composable
 private fun CompactTrendRow(
     item: com.swpp.team5.frameless.data.TrendItem,
     displayPosition: Int,
@@ -431,10 +457,16 @@ private fun CompactTrendRow(
         if (item.kind == "POPULAR" && item.rank != null && item.movement == "NEW") Text("NEW", color = Fl.Muted, fontSize = 9.sp,
             modifier = Modifier.padding(start = 8.dp))
         else if (item.kind == "POPULAR" && item.movement in setOf("UP", "DOWN") && previous != null && item.rank != null) {
-            Icon(painterResource(if (item.movement == "UP") R.drawable.ic_portal_chevron_up else R.drawable.ic_portal_chevron_down),
+            val movementColor = if (item.movement == "UP") {
+                if (Fl.IsDark) Color(0xFFFF8C83) else Color(0xFFC54642)
+            } else {
+                if (Fl.IsDark) Color(0xFF94B9FF) else Color(0xFF376DB7)
+            }
+            Icon(painterResource(if (item.movement == "UP") R.drawable.ic_portal_triangle_up else R.drawable.ic_portal_triangle_down),
                 contentDescription = if (item.movement == "UP") "순위 상승" else "순위 하락",
-                tint = Fl.Muted, modifier = Modifier.padding(start = 7.dp).size(13.dp))
-            Text(kotlin.math.abs(previous - item.rank).toString(), color = Fl.Muted, fontSize = 10.sp)
+                tint = movementColor, modifier = Modifier.padding(start = 7.dp).size(8.dp))
+            Text(kotlin.math.abs(previous - item.rank).toString(), color = movementColor, fontSize = 10.sp,
+                modifier = Modifier.padding(start = 3.dp))
         }
     }
 }
