@@ -38,8 +38,12 @@ no live network, keys or production data in deterministic CI.
    `HomeBriefingTest.actualQuotesKeepTheirInstrumentAndUnavailableCardsDoNotUseDemoNumbers`,
    `HomeBriefingTest.marketDirectionFollowsNumericChangeIncludingZero`,
    `HomeBriefingTest.changeLabelPreservesSignAndNormalizesNegativeZero`.
-8. Provider attribution, card appearance and Home navigation remain usable on
-   the installed app; production endpoints supply actual dated values.
+8. The four weather conditions render in both app modes, and source actions
+   still open the correct provider after the visual refresh. Cold placeholders
+   stay non-clickable instead of looking like live values. Tested by:
+   `HomeUtilityCardsTest.appearanceAndWeatherArtworkKeepValuesAndSourceActionsIntact`.
+9. Card appearance and Home navigation remain usable on the installed app;
+   production endpoints supply actual dated values.
    Tip: record live endpoint and installed-phone checks separately after deployment.
 
 Undefined: contracted quote latency, executable prices, arbitrary symbols,

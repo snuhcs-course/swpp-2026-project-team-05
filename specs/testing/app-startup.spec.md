@@ -15,3 +15,12 @@ Source: [Branded startup](../features/app-startup.md).
    second splash route. News and weather do not gate startup.
    Tip: verify cold launches in Light/Dark/System on the connected phone; avoid
    claiming pixel placement from build success alone.
+3. Painting the actual launch drawable into the system's 288dp icon bounds keeps
+   its visible badge centered and compact (32–56dp rather than filling the outer
+   icon area). Native drawing, not its nominal intrinsic width, determines this
+   check. Tested by:
+   `StartupAppearanceTest.splashArtworkStaysCompactAndCenteredInsideSystemIconBounds`.
+4. After updating the app, the launcher and app-info icon show the same F brand
+   as Home; adaptive masks and monochrome theming do not clip the letter.
+   Tip: visually inspect the installed icon on the connected launcher; the app's
+   account and stored preferences must survive the package update.

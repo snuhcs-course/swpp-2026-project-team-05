@@ -303,7 +303,8 @@ flow. Do not render calculation times, `최근 3시간`, or `최근 집계` capt
 the payload retains those fields solely for cache age, expiry, and backoff.
 Expand/collapse is offered only for more than two
 returned entries and preserves current expansion state when data refreshes.
-Use standard vector arrows only for real movement. Do not add an inert info
+Use small solid vector triangles only for real movement: red/up for rising
+rank and blue/down for falling rank, matching market direction styling. Do not add an inert info
 badge or expose SQL/internal IDs. Number every returned row sequentially from
 `1` with identical typography, including latest fillers; do not show `최신` in
 the number column. Accessibility names the display position (`1번`), not a
@@ -316,6 +317,14 @@ cached result with its actual timestamp retained in the model. Initial load, suc
 failure are separate states; an inline retry never bypasses server backoff.
 Offline Home keeps its existing Saved fallback and does not show cached ranks
 as live data.
+
+When a refreshed result actually changes a visible headline or movement, use a
+brief fade with a small vertical offset, staggered from the first row downward
+(28ms per position, 160ms entry). Initial display, expand/collapse and unchanged
+content do not start a periodic animation. Keep each row's height fixed, respect
+the platform animation scale, and bind taps to the article rendered by that
+transition rather than a newly replaced outer list item. No new timer or network
+refresh is introduced by this visual behavior.
 
 ## 9. Implementation boundary and checks
 

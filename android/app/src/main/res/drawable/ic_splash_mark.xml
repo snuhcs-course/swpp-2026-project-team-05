@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Existing FrameLESS paragraph mark inside the system splash safe area. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="288dp" android:height="288dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="@color/startup_mark_neutral"
-        android:pathData="M39.45,38.1h29.1a3.45,3.45 0,0 1,0 6.9h-29.1a3.45,3.45 0,0 1,0 -6.9z" />
-    <path android:fillColor="@color/startup_mark_same"
-        android:pathData="M39.45,50.5h29.1a3.45,3.45 0,0 1,0 6.9h-29.1a3.45,3.45 0,0 1,0 -6.9z" />
-    <path android:fillColor="@color/startup_mark_different"
-        android:pathData="M39.45,62.9h18a3.45,3.45 0,0 1,0 6.9h-18a3.45,3.45 0,0 1,0 -6.9z" />
-</vector>
+<!-- Relative padding survives the system's fixed launch-icon bounds. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_brand_mark"
+    android:insetLeft="42%" android:insetTop="42%"
+    android:insetRight="42%" android:insetBottom="42%" />

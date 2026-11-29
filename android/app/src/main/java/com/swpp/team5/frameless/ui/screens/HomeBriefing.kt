@@ -1,7 +1,7 @@
 package com.swpp.team5.frameless.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,9 +18,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
@@ -29,6 +37,8 @@ import com.swpp.team5.frameless.data.WeatherSnapshot
 import com.swpp.team5.frameless.data.MarketQuote
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,10 +49,10 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 internal enum class WeatherCondition(val label: String, val icon: Int) {
-    CLEAR("맑음", R.drawable.ic_portal_sun),
-    CLOUDY("흐림", R.drawable.ic_portal_cloud),
-    RAIN("비", R.drawable.ic_portal_cloud_rain),
-    SNOW("눈", R.drawable.ic_portal_snowflake)
+    CLEAR("맑음", R.drawable.ic_weather_clear),
+    CLOUDY("흐림", R.drawable.ic_weather_cloudy),
+    RAIN("비", R.drawable.ic_weather_rain),
+    SNOW("눈", R.drawable.ic_weather_snow)
 }
 
 internal data class WeatherBriefing(
@@ -104,7 +114,7 @@ internal fun HomeBriefingStrip(
     weather: WeatherBriefing = WeatherBriefing(),
     markets: List<MarketBriefing> = previewMarkets
 ) {
-    LazyRow(modifier = Modifier.testTag("home-briefing"), horizontalArrangement = Arrangement.spacedBy(8.dp),
+    LazyRow(modifier = Modifier.testTag("home-briefing"), horizontalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(horizontal = 18.dp)) {
         item { WeatherBriefingCard(weather) }
         items(markets, key = MarketBriefing::label) { MarketBriefingCard(it) }
@@ -112,40 +122,63 @@ internal fun HomeBriefingStrip(
 }
 
 @Composable
-private fun briefingTile() = Modifier.width(132.dp).height(88.dp)
-    .background(Fl.Card, RoundedCornerShape(12.dp))
-    .border(1.dp, Fl.Line, RoundedCornerShape(12.dp))
-    .padding(horizontal = 12.dp, vertical = 10.dp)
+private fun briefingTile(weather: Boolean = false): Modifier {
+    val shape = RoundedCornerShape(16.dp)
+    val colors = when {
+        weather && Fl.IsDark -> listOf(Color(0xFF28374A), Color(0xFF29313C))
+        weather -> listOf(Color(0xFFEDF4FD), Color(0xFFF4F8FD))
+        Fl.IsDark -> listOf(Color(0xFF2B2D31), Color(0xFF2B2D31))
+        else -> listOf(Color(0xFFF4F5F7), Color(0xFFF4F5F7))
+    }
+    return Modifier.width(164.dp).height(112.dp).clip(shape)
+        .background(Brush.linearGradient(colors))
+}
 
 @Composable
 internal fun WeatherBriefingCard(weather: WeatherBriefing) {
     val uri = LocalUriHandler.current
-    val accent = when (weather.condition) {
-        WeatherCondition.CLEAR -> if (Fl.IsDark) Color(0xFFF4C663) else Color(0xFFBE8424)
-        WeatherCondition.CLOUDY -> Fl.Muted
-        WeatherCondition.RAIN, WeatherCondition.SNOW -> if (Fl.IsDark) Color(0xFF95B8F2) else Color(0xFF4A77B8)
-        null -> Fl.Muted
-    }
-    Column(briefingTile().testTag("weather-briefing")
-        .then(if (weather.live) Modifier.clickable { uri.openUri("https://open-meteo.com/") } else Modifier),
-        verticalArrangement = Arrangement.SpaceBetween) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(weather.city, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink2)
-            Spacer(Modifier.weight(1f))
-            Icon(painterResource(weather.condition?.icon ?: R.drawable.ic_portal_cloud), contentDescription = null,
-                tint = accent, modifier = Modifier.size(23.dp))
+    var showSource by remember { mutableStateOf(false) }
+    Column(briefingTile(weather = true).testTag("weather-briefing")
+        .then(if (weather.live) Modifier.clickable { showSource = true } else Modifier)
+        .padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(weather.city, fontSize = 11.sp, lineHeight = 15.sp,
+                fontWeight = FontWeight.SemiBold, color = Fl.Ink2)
+            Text(weather.condition?.label ?: "날씨", fontSize = 10.sp, lineHeight = 15.sp, color = Fl.Muted)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(weather.temperature, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)
-            Text(weather.condition?.label ?: "날씨", fontSize = 11.sp, color = Fl.Ink2,
-                modifier = Modifier.padding(start = 8.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(weather.temperature, fontSize = 30.sp, lineHeight = 36.sp,
+                letterSpacing = (-1.2).sp, fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.SemiBold, color = Fl.Ink)
+            Image(painterResource(weather.condition?.icon ?: R.drawable.ic_weather_unavailable),
+                contentDescription = null, modifier = Modifier.size(52.dp))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
-            Text(weather.highLow, fontSize = 10.sp, color = Fl.Muted)
-            if (weather.live) Text("Open-Meteo", fontSize = 7.sp, color = Fl.Muted)
+            Text(weather.highLow, fontSize = 10.sp, lineHeight = 13.sp, color = Fl.Muted)
+            if (weather.live) Icon(painterResource(R.drawable.ic_utility_info),
+                contentDescription = "날씨 정보와 출처", tint = Fl.Muted,
+                modifier = Modifier.size(14.dp))
         }
     }
+    if (showSource) AlertDialog(
+        onDismissRequest = { showSource = false },
+        title = { Text("날씨 정보") },
+        text = {
+            Column {
+                Text("서울 기준의 현재 날씨와 오늘 최고·최저 기온이에요. 온도는 반올림해 표시해요.",
+                    fontSize = 14.sp, lineHeight = 21.sp)
+                TextButton(onClick = { uri.openUri("https://open-meteo.com/") }) { Text("Open-Meteo") }
+                TextButton(onClick = { uri.openUri("https://creativecommons.org/licenses/by/4.0/") }) {
+                    Text("CC BY 4.0")
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { showSource = false }) { Text("닫기") } },
+        containerColor = Fl.Card, titleContentColor = Fl.Ink, textContentColor = Fl.Ink2
+    )
 }
 
 @Composable
@@ -153,36 +186,42 @@ internal fun MarketBriefingCard(market: MarketBriefing) {
     val uri = LocalUriHandler.current
     val direction = market.changePercent?.let(::marketDirection) ?: MarketDirection.FLAT
     val changeColor = when (direction) {
-        MarketDirection.UP -> if (Fl.IsDark) Color(0xFFFF8176) else Color(0xFFCD4641)
-        MarketDirection.DOWN -> if (Fl.IsDark) Color(0xFF8DB4FF) else Color(0xFF386FBC)
+        MarketDirection.UP -> if (Fl.IsDark) Color(0xFFFF8C83) else Color(0xFFC54642)
+        MarketDirection.DOWN -> if (Fl.IsDark) Color(0xFF94B9FF) else Color(0xFF376DB7)
         MarketDirection.FLAT -> Fl.Muted
     }
-    Column(briefingTile().then(market.sourceUrl?.let { url ->
-        Modifier.clickable { uri.openUri(url) }.semantics {
-            stateDescription = "${if (market.closed) "마감, " else ""}${market.observedAt} 기준"
-        }
-    } ?: Modifier), verticalArrangement = Arrangement.SpaceBetween) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(if (market.currency) R.drawable.ic_portal_exchange else R.drawable.ic_portal_chart_line),
-                contentDescription = null, tint = Fl.Muted, modifier = Modifier.size(16.dp))
-            Text(market.label, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink2,
-                modifier = Modifier.padding(start = 6.dp))
-        }
-        Text(market.value, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Fl.Ink,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (direction != MarketDirection.FLAT) {
-                Icon(painterResource(if (direction == MarketDirection.UP) R.drawable.ic_portal_triangle_up
-                    else R.drawable.ic_portal_triangle_down),
-                    contentDescription = if (direction == MarketDirection.UP) "상승" else "하락",
-                    tint = changeColor, modifier = Modifier.size(9.dp))
-                Spacer(Modifier.width(4.dp))
+    Column(briefingTile().testTag("market-briefing-${market.label}")
+        .then(market.sourceUrl?.let { url ->
+            Modifier.clickable { uri.openUri(url) }.semantics {
+                stateDescription = "${if (market.currency) "은행 고시환율, " else ""}${if (market.closed) "마감, " else ""}${market.observedAt} 기준"
             }
-            Text(market.changePercent?.let(::marketChangeLabel) ?: "—", color = changeColor,
-                fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Spacer(Modifier.weight(1f))
-            if (market.sourceUrl != null) Text(if (market.currency) "고시환율" else "네이버",
-                fontSize = 7.sp, color = Fl.Muted, maxLines = 1)
+        } ?: Modifier).padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(market.label, fontSize = 12.sp, lineHeight = 16.sp,
+                fontWeight = FontWeight.SemiBold, color = Fl.Ink2)
+            Icon(painterResource(if (market.currency) R.drawable.ic_utility_exchange else R.drawable.ic_utility_index),
+                contentDescription = null, tint = Fl.Muted.copy(alpha = 0.7f), modifier = Modifier.size(17.dp))
+        }
+        Text(market.value, fontSize = 21.sp, lineHeight = 28.sp, letterSpacing = (-0.5).sp,
+            fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.SansSerif, color = Fl.Ink,
+            style = TextStyle(fontFeatureSettings = "tnum"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.background(changeColor.copy(alpha = if (direction == MarketDirection.FLAT) 0f else 0.09f),
+                RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                if (direction != MarketDirection.FLAT) {
+                    Icon(painterResource(if (direction == MarketDirection.UP) R.drawable.ic_portal_triangle_up
+                        else R.drawable.ic_portal_triangle_down),
+                        contentDescription = if (direction == MarketDirection.UP) "상승" else "하락",
+                        tint = changeColor, modifier = Modifier.size(7.dp))
+                    Spacer(Modifier.width(4.dp))
+                }
+                Text(market.changePercent?.let(::marketChangeLabel) ?: "—", color = changeColor,
+                    fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
         }
     }
 }

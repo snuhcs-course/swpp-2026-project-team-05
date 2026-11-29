@@ -152,6 +152,13 @@ have not been rerun: no physical phone was attached, and no emulator was started
 
 ## Undefined guarantees and review
 
+Refreshed headline transitions keep the visible article's navigation target
+through replacement, settle to the new row and remove outgoing content. Row
+animation adds no fetch or periodic rotation. Tested by:
+`TrendHeadlineTest.updatedHeadlineKeepsItsOwnArticleTargetDuringAndAfterTheTransition`.
+Tip: review timing and reduced-motion behavior on the installed app; deterministic
+host checks establish target binding, not perceived animation quality.
+
 This version does not establish bot resistance, exact cross-device anonymous
 human identity, retrospective read history, or exact five-minute wall-clock
 updates. A scheduler outage can delay physical deletion without changing the

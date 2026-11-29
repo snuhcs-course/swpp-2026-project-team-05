@@ -57,13 +57,22 @@ location permission, trading feature or additional infrastructure is needed.
   or missing instrument shows `—`, never fixed demo prices or fabricated zeroes.
   Offline Home does not present utilities as current data. No persistent utility
   history is added.
-- Preserve card sizes, SVG icons and light/dark colors. Weather codes select
+- Use a consistent 164×112dp horizontal card rhythm with explicit text line
+  heights. Weather uses a restrained sky/slate surface, a large temperature and
+  original multicolor SVG illustration; markets use neutral surfaces, tabular
+  prices and quiet source labels. Share the original SVG geometry with Android
+  VectorDrawables; no bitmap dependency, fabricated sparkline or constant motion.
+  Reference: [Apple's glanceable widget hierarchy](https://developer.apple.com/design/human-interface-guidelines/widgets).
+  This is an in-app information strip, not a platform widget or copied template.
+  Weather codes select
   clear/cloudy/rain/snow; unknown codes fail validation. Positive changes use
   red/up, negative blue/down, and zero neutral. Round only for display.
-- Show compact Open-Meteo attribution and link its card to the provider. Market
-  cards link to their matching Naver page with a small source label; USD/KRW
-  says `고시환율`. Preserve quote date/session in accessibility semantics without
-  adding an extra explanatory block to Home.
+- Keep provider names and reference-rate terminology out of the compact card
+  face. Weather's adjacent information affordance opens an attribution dialog
+  with Open-Meteo and CC BY 4.0 links, plus the display-rounding note. Market
+  cards link to their matching Naver page. Preserve quote date/session and
+  USD/KRW's reference-rate meaning in accessibility semantics without adding
+  an extra explanatory block to Home.
 
 Behavioral oracles: [Home briefing data](../testing/home-briefing-data.spec.md).
 CI uses recorded responses and fake clocks; live provider/device checks are

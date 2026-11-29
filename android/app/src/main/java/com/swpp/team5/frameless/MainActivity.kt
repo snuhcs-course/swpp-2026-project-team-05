@@ -61,7 +61,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         splash.setKeepOnScreenCondition { authViewModel.isRestoring }
         splash.setOnExitAnimationListener { view ->
-            view.view.animate().alpha(0f).setDuration(140L).withEndAction { view.remove() }.start()
+            // Fade the mark over an opaque launch surface so Home never ghosts
+            // through the still-visible logo during the handoff.
+            view.view.setBackgroundColor(getColor(R.color.startup_background))
+            view.iconView.animate().alpha(0f).setDuration(140L).withEndAction { view.remove() }.start()
         }
         configureArticleImages()
         setContent { FrameLESSApp(newsViewModel, authViewModel, tutorialViewModel, appearanceViewModel) }

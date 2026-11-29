@@ -136,6 +136,16 @@ precedes an expanded comparison sheet, while direct marker taps remain available
 - Finding order and comparison-source order continue to follow the stored
   display order.
 
+## Korean wrapping regression
+
+Korean article words may wrap between syllables without expanding spaces or
+inserting display-only characters. A marker crossing that wrap retains its
+original source range and maps to real glyph fragments on both lines.
+Tested by: `ReaderBodyLayoutTest.koreanWordsWrapBetweenSyllablesWithoutChangingSourceOrMarkerOffsets`,
+`ReaderTextWrappingInstrumentedTest.koreanSyllableWrappingPreservesSourceAndFindingGeometry`.
+Tip: verify the installed phone's OEM line-breaking behavior separately from the
+SDK 35 host result.
+
 ## Human review checkpoint
 
 - [x] The hierarchy and wording were reviewed in response to HE feedback.
