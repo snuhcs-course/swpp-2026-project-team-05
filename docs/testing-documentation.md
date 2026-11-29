@@ -64,6 +64,7 @@ backend and Android coverage gates and uploads reports for 14 days.
 | Account security Stage 1 | [`account-security.spec.md`](../specs/testing/account-security.spec.md) | Shared admission limits, DB-role isolation, no-store and Android credential recovery; browser-cookie Stage 2 deferred |
 | Positioned article images | [`article-images.spec.md`](../specs/testing/article-images.spec.md) | Ordered child-image registration, unchanged article text/analysis, shared Reader geometry and preserving Room migration; remaining physical-device matrix is explicit |
 | Discovery and Saved image previews | [`article-list-images.spec.md`](../specs/testing/article-list-images.spec.md) | Derived summary URLs, complete photo pairs, odd-photo headline fallback, stable appended pages and Saved order/right-hand thumbnails |
+| Home utilities and native startup | [`home-briefing-data.spec.md`](../specs/testing/home-briefing-data.spec.md), [`app-startup.spec.md`](../specs/testing/app-startup.spec.md) | Public weather/delayed-market fixtures, client freshness and failure states, saved appearance and native startup resources; live checks remain separate |
 
 ### Result recording template
 
@@ -299,3 +300,14 @@ provide guaranteed offline photo downloads. Web remains a text client in this
 slice. The latest synthetic activity refresh is recorded separately in
 [`demo-activity.spec.md`](../specs/testing/demo-activity.spec.md#operational-refresh--2026-11-29);
 it demonstrates seeded feature behavior, not organic usage or performance.
+
+The 2026-11-30 Home utility checks use recorded Open-Meteo/Naver responses and
+fake client clocks. They cover exact instruments, provider timestamps, partial
+failures, public cache headers, request coalescing and retry cooldowns. The local
+SQLite suite ran 515 tests successfully with 12 existing database-specific skips;
+Android ran 248 host tests with no failures or skips. Native startup preference
+checks and compact optional-highlight geometry are included. The Reader caption
+regression also asserts its smaller typography while retaining actual finding
+tap coordinates. Live provider availability and installed-device appearance
+remain separate from these deterministic results; no editorial-accuracy or
+guaranteed market-latency result is claimed.

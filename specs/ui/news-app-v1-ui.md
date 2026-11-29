@@ -2,11 +2,11 @@
 
 Status: Android portal shell and Reader baseline implemented
 
-The current Home weather and market cards use fixed demo data. The planned
-[external-data extension](../features/home-briefing-data.md) accepts delayed market
-quotes but has not been implemented. Their vector
-artwork and market-direction styling are implemented; external data providers
-are not connected in this slice.
+Home weather and market cards use the public
+[utility resources](../features/home-briefing-data.md): Open-Meteo Seoul weather
+and Naver public delayed/reference quotes. They retain vector artwork and use
+unavailable values when data cannot be loaded. Android launch appearance follows
+the saved mode through the [native splash](../features/app-startup.md).
 
 Companion document: [`../product/news-app-v1.md`](../product/news-app-v1.md)
 
@@ -233,12 +233,13 @@ Root-shell and discovery behavior:
   failure, retry and empty states;
   its header links to MY subscription management. Guests and readers with no
   subscriptions see an in-place invitation below the public headlines.
-  Weather/market values remain presentation fixtures until a provider is
-  connected. Weather condition selects the matching clear/cloudy/rain/snow
+  Weather/market values refresh independently of news, retain successful values
+  on transient failure, and show `—` when unavailable. Weather condition selects the matching clear/cloudy/rain/snow
   SVG and label. Every market/currency card derives direction from its numeric
   change: red plus an upward SVG triangle for positive, blue plus a downward
   triangle for negative, and neutral with no triangle for zero. Do not attach
-  arbitrary colors to individual symbols or show provider/as-of boilerplate.
+  arbitrary colors to individual symbols. Keep source attribution compact;
+  provider dates/session status remain accessible without an extra text block.
 - Live `실시간 트렌드` behavior is defined in
   [Recent-read trends](../features/realtime-trends.md). It is independent of
   `주요 뉴스`: recent-three-hour readership, at most five distinct topics,

@@ -93,6 +93,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -604,7 +605,11 @@ private fun NewsReaderContent(
                             var origin by remember { mutableStateOf(Offset.Zero) }
                             FindingText(
                                 text = bodyText.subSequence(block.displayStart, block.displayEnd), findings = bodyFindings,
-                                fontSize = 16, lineHeight = 29, fontWeight = FontWeight.Normal,
+                                fontSize = if (block.isCaption) 13 else 16,
+                                lineHeight = if (block.isCaption) 20 else 29,
+                                fontWeight = FontWeight.Normal,
+                                textColor = if (block.isCaption) Fl.Muted else Fl.Ink,
+                                textFontFamily = if (block.isCaption) FontFamily.SansSerif else Fl.Serif,
                                 onFinding = openFinding,
                                 modifier = Modifier.onGloballyPositioned {
                                     // positionInParent excludes the scroll content's padding.
@@ -617,6 +622,7 @@ private fun NewsReaderContent(
                                     blockGeometry[block.start] = ReaderTextGeometry(block.displayStart, block.displayEnd, result, origin)
                                 }
                             )
+                            if (block.isCaption) Spacer(Modifier.height(10.dp))
                         }
                         is ReaderBodyBlock.Photo -> key("photo", block.index, block.image) {
                             ReaderArticleImage(
@@ -793,6 +799,8 @@ private fun FindingText(
     onFinding: (FindingUi) -> Unit,
     onPlainTextTap: () -> Unit = {},
     modifier: Modifier = Modifier,
+    textColor: Color = Fl.Ink,
+    textFontFamily: FontFamily = Fl.Serif,
     onTextLayout: (TextLayoutResult) -> Unit = {}
 ) {
     var layout by remember(text) { mutableStateOf<TextLayoutResult?>(null) }
@@ -809,11 +817,11 @@ private fun FindingText(
                 if (finding != null) onFinding(finding) else onPlainTextTap()
             }
         },
-        fontFamily = Fl.Serif,
+        fontFamily = textFontFamily,
         fontSize = fontSize.sp,
         lineHeight = lineHeight.sp,
         fontWeight = fontWeight,
-        color = Fl.Ink,
+        color = textColor,
         onTextLayout = { layout = it; onTextLayout(it) }
     )
 }

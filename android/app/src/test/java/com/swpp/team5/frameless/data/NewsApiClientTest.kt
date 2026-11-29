@@ -16,6 +16,34 @@ import org.junit.Test
 
 class NewsApiClientTest {
     @Test
+    fun utilityReadsArePublicAndKeepProviderTimestampsAndNumericDirection() = runBlocking {
+        responses += Response(200, """{"city":"서울","temperature":-1.5,"minimum":-3.2,"maximum":5.6,"condition":"SNOW","observed_at":"2026-11-30T00:00:00+09:00"}""")
+        assertEquals("SNOW", client.weather().condition)
+        val quote = """{"id":"NASDAQ","value":1234.5,"change_percent":-0.75,"observed_at":"2026-11-27T13:00:00-05:00","is_closed":true}"""
+        responses += Response(200, """{"items":[$quote]}""")
+        val result = client.markets().single()
+        assertEquals(-0.75, result.changePercent, 0.0)
+        assertEquals("2026-11-27T13:00:00-05:00", result.observedAt)
+        assertTrue(result.isClosed)
+        assertEquals(listOf("/api/v1/weather", "/api/v1/markets"), requests.map { it.path })
+        assertTrue(requests.all { it.authorization == null })
+    }
+
+    @Test
+    fun malformedUtilityValuesCannotRenderAsSuccessfulQuotes() {
+        val weather = """{"city":"서울","temperature":1,"minimum":0,"maximum":2,"condition":"CLEAR","observed_at":"2026-11-30T00:00:00+09:00"}"""
+        for (invalid in listOf(weather.replace("\"temperature\":1", "\"temperature\":true"),
+            weather.replace("CLEAR", "unknown"), weather.replace("+09:00", ""))) {
+            responses += Response(200, invalid)
+            assertThrows(NewsApiException::class.java) { runBlocking { client.weather() } }
+        }
+        val row = """{"id":"KOSPI","value":100,"change_percent":0,"observed_at":"2026-11-30T00:00:00+09:00","is_closed":true}"""
+        for (invalid in listOf("[]", "[$row,$row]", "[null]", "[${row.replace("KOSPI", "KOSPI200")}]")) {
+            responses += Response(200, """{"items":$invalid}""")
+            assertThrows(NewsApiException::class.java) { runBlocking { client.markets() } }
+        }
+    }
+    @Test
     fun authenticationRateLimitsCarryBoundedRetryMetadataWithoutReplaying() = runBlocking {
         responses += Response(429, """{"error":{"code":"RATE_LIMITED","message":"limited"}}""", mapOf("Retry-After" to "12"))
         val limited = assertThrows(NewsApiException::class.java) { runBlocking { client.login("reader", "password") } }

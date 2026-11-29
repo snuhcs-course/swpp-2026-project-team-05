@@ -20,7 +20,7 @@ internal interface AppearanceStore {
 }
 
 /** Device-local preference: appearance does not require an account or server round trip. */
-internal class SharedPrefsAppearanceStore(context: Context) : AppearanceStore {
+internal class SharedPrefsAppearanceStore(private val context: Context) : AppearanceStore {
     private val preferences = context.applicationContext
         .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
@@ -28,7 +28,10 @@ internal class SharedPrefsAppearanceStore(context: Context) : AppearanceStore {
         get() = preferences.getString(MODE, null)
             ?.let { stored -> AppearanceMode.entries.firstOrNull { it.name == stored } }
             ?: AppearanceMode.SYSTEM
-        set(value) = preferences.edit().putString(MODE, value.name).apply()
+        set(value) {
+            preferences.edit().putString(MODE, value.name).apply()
+            syncPlatformAppearance(context.applicationContext, value)
+        }
 
     private companion object {
         const val PREFERENCES = "frameless_appearance"

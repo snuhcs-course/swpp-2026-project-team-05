@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.FrameLESS.Starting" parent="Theme.FrameLESS.Starting.Base">
+        <item name="android:windowLightNavigationBar">@bool/startup_light_system_bars</item>
+    </style>
+</resources>

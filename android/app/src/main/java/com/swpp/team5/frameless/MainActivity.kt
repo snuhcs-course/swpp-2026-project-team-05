@@ -2,6 +2,8 @@ package com.swpp.team5.frameless
 
 import com.swpp.team5.frameless.ui.components.configureArticleImages
 import android.os.Bundle
+import android.content.Context
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -11,6 +13,7 @@ import com.swpp.team5.frameless.data.AuthRepository
 import com.swpp.team5.frameless.data.NewsRepository
 import com.swpp.team5.frameless.data.SharedPrefsAppearanceStore
 import com.swpp.team5.frameless.data.SharedPrefsTutorialStore
+import com.swpp.team5.frameless.data.startupContext
 import com.swpp.team5.frameless.telemetry.FirebaseTelemetry
 import com.swpp.team5.frameless.telemetry.Telemetry
 import com.swpp.team5.frameless.ui.FrameLESSApp
@@ -49,8 +52,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(startupContext(newBase, SharedPrefsAppearanceStore(newBase).mode))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splash.setKeepOnScreenCondition { authViewModel.isRestoring }
+        splash.setOnExitAnimationListener { view ->
+            view.view.animate().alpha(0f).setDuration(140L).withEndAction { view.remove() }.start()
+        }
         configureArticleImages()
         setContent { FrameLESSApp(newsViewModel, authViewModel, tutorialViewModel, appearanceViewModel) }
     }

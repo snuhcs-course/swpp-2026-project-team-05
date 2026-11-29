@@ -1,0 +1,23 @@
+# Android branded startup
+
+Date: 2026-11-30
+Intent: replace the oversized launcher-icon launch appearance with one calm,
+centered FrameLESS mark, following the supplied reference's restrained layout.
+
+- Use AndroidX's native SplashScreen API, not a separate activity or a timed
+  navigation route. Reuse the existing three-line brand mark as a small vector
+  without the launcher tile's large container. Keep the mark optically centered.
+- Light uses white; dark uses the existing charcoal. Choose suitable mark colors
+  for both. The saved app Light/Dark/System preference applies to startup too,
+  including cold launches; System follows the actual device choice.
+- Inform Android 12+ of the app's selected appearance so the system launch window
+  can use it on the next cold launch. Older Android versions apply the saved
+  resource configuration before creating the activity.
+- Keep the native splash only while the existing session restoration is running;
+  do not wait for news, weather or image downloads. Add no minimum display delay,
+  extra spinner, slogan or second splash. Exit with a short fade and retain the
+  existing onboarding/authentication return flow.
+- No account, news API or database contract changes belong to startup branding.
+
+Platform basis: [Android splash screens](https://developer.android.com/develop/ui/views/launch/splash-screen),
+[dark theme](https://developer.android.com/develop/ui/views/theming/darktheme).

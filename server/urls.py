@@ -22,6 +22,8 @@ urlpatterns = [
     path("api/v1/stories", api_v1.stories),
     path("api/v1/trends", api_v1.trends),
     path("api/v1/home-highlights", api_v1.home_highlights),
+    path("api/v1/weather", api_v1.weather),
+    path("api/v1/markets", api_v1.markets),
     path("api/internal/trends/cleanup", api_v1.trends_cleanup),
     path("api/v1/articles", api_v1.articles),
     path("api/v1/articles/<uuid:article_id>", api_v1.article_detail),

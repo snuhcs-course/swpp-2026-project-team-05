@@ -196,6 +196,7 @@ v1 schema for migration; keep any requested device evidence separate.
     an empty header, omit structural delimiters and empty/separator rows only in
     Android presentation. The caption/credit remains readable, inline pipes,
     unspaced absolute-value expressions and multi-column tables remain literal,
+    captions use secondary 13sp/20sp typography rather than body typography,
     and concatenating source ranges still recovers the exact body. Markers after
     the caption retain their original tap/coach/scroll offsets.
     Tested by: `com.swpp.team5.frameless.ui.screens.ReaderBodyGeometryTest.captionTableMarkupIsHiddenWithoutChangingSourceCoordinatesOrLiteralPipes`,

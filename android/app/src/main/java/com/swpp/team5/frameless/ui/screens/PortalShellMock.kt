@@ -156,7 +156,9 @@ internal fun PortalHomeScreen(
     onRetryTrends: () -> Unit = {},
     isRefreshing: Boolean = false,
     highlights: com.swpp.team5.frameless.ui.viewmodel.HomeHighlightsState = com.swpp.team5.frameless.ui.viewmodel.HomeHighlightsState(),
-    isOffline: Boolean = false
+    isOffline: Boolean = false,
+    weather: com.swpp.team5.frameless.ui.viewmodel.HomeUtilityState<com.swpp.team5.frameless.data.WeatherSnapshot> = com.swpp.team5.frameless.ui.viewmodel.HomeUtilityState(),
+    markets: com.swpp.team5.frameless.ui.viewmodel.HomeUtilityState<List<com.swpp.team5.frameless.data.MarketQuote>> = com.swpp.team5.frameless.ui.viewmodel.HomeUtilityState()
 ) {
     val breaking = highlights.page?.breaking?.takeUnless { isOffline }
     val issue = highlights.page?.issue?.takeUnless { isOffline }
@@ -269,19 +271,20 @@ internal fun PortalHomeScreen(
                 }
             }
         }
-        item { HomeBriefingStrip() }
-        if (breaking != null || issue != null) item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
+        item { HomeBriefingStrip(weather = weather.page?.takeUnless { isOffline }?.briefing() ?: WeatherBriefing(),
+            markets = marketBriefings(markets.page?.takeUnless { isOffline }.orEmpty())) }
+        if (breaking != null || issue != null) item(key = "home-highlights") {
+            Column(Modifier.fillMaxWidth().testTag("home-highlights").padding(horizontal = 18.dp, vertical = 4.dp)) {
                 breaking?.let { BreakingNewsRow("속보", it.article) { onArticle(it.article.id) } }
-                if (breaking != null && issue != null) Spacer(Modifier.height(10.dp))
+                if (breaking != null && issue != null) Spacer(Modifier.height(4.dp))
                 issue?.let {
                     val article = it.story.representativeArticle
                     BreakingNewsRow("이슈", article) { onArticle(article.id) }
                 }
             }
         }
-        item { Box(Modifier.fillMaxWidth().height(7.dp).background(Fl.Bg)) }
-        item { PortalSectionHeader(if (isOffline) "저장한 기사" else "주요 뉴스") }
+        item(key = "major-news-divider") { Box(Modifier.fillMaxWidth().height(7.dp).background(Fl.Bg)) }
+        item(key = "major-news-header") { PortalSectionHeader(if (isOffline) "저장한 기사" else "주요 뉴스") }
         if (error != null && latest.isNotEmpty()) {
             item { Text(error, color = Fl.Muted, fontSize = 12.sp,
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) }
@@ -439,13 +442,14 @@ private fun CompactTrendRow(
 @Composable
 private fun BreakingNewsRow(label: String, article: ArticleSummary, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             label,
             color = if (label == "속보") Color(0xFFE75A3B) else Color(0xFF4E83C9),
             fontSize = 11.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.width(36.dp)
         )
@@ -454,6 +458,7 @@ private fun BreakingNewsRow(label: String, article: ArticleSummary, onClick: () 
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             fontSize = 13.5.sp,
+            lineHeight = 20.sp,
             color = Fl.Ink,
             modifier = Modifier.weight(1f)
         )

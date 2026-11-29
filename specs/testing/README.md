@@ -68,6 +68,11 @@ headlines, stable page boundaries, shared publisher previews and Saved's
 optional right-hand thumbnails in saved order.
 Live image collection remains a separate operator step.
 
+`home-briefing-data.spec.md` covers public weather/delayed-market validation,
+bounded requests, partial failures and independent client freshness.
+`app-startup.spec.md` covers the native brand splash and saved appearance;
+resource/platform host checks remain distinct from physical cold-launch review.
+
 `realtime-trends.spec.md` records the readership-window, deduplication,
 sparse-result, tie/movement, concurrency, retention, and Android lifecycle
 oracles, exact automated test identifiers, and remaining verification gaps.
