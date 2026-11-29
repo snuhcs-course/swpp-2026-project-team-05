@@ -112,7 +112,8 @@ user-days and triages every crash, instead of claiming a rate (Week 11-2, "What 
 
 ## Verification before the alpha
 
-Each key event, a test crash (Crashlytics test crash) and the `analysis_display` trace are seen once in DebugView or
+Each key event, a test crash (MY → 테스트 크래시, shown only in debug builds; reopen the app so the report is sent)
+and the `analysis_display` trace are seen once in DebugView or
 the Firebase dashboards on a test device, with screenshots kept as evidence (Week 11-2 alpha exit criteria: "Every key
 event arrives in the dashboard").
 
