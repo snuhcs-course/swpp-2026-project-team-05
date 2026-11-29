@@ -21,6 +21,12 @@ retains a bounded read cache for explicitly Saved content.
 The server remains the source of truth. Room is a client read cache, not a
 second news database or a general synchronization engine.
 
+Planned extension: [article images](article-images.md) adds optional article-image
+metadata and a preserving Room migration. Image files belong to a separate,
+best-effort image-loader cache; their presence must not become a requirement for
+a complete offline Saved article. Existing bodies/analysis and Saved ownership
+must survive the migration. This extension is not implemented by this baseline.
+
 [`account-security.md`](account-security.md) Stage 1 protects credential APIs
 without changing optional bearer authentication on public reads. Android excludes
 auth preferences from backup/transfer and recovers unreadable credentials to

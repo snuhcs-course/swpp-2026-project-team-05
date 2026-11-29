@@ -59,6 +59,11 @@ Use current feature oracles when preparing the next reviewed acceptance revision
 `story-feed.spec.md` covers the topic-grouped discovery contract and explicitly
 keeps search, publisher pages, and Saved article-based.
 
+`article-images.spec.md` is a draft for manual image registration, unchanged
+analysis/import identity, additive metadata, image layout/cache failure, and
+preserving Room migration. All new cases remain explicit `Tip` gaps until the
+image feature is implemented; no current test result is inferred from the plan.
+
 `realtime-trends.spec.md` records the readership-window, deduplication,
 sparse-result, tie/movement, concurrency, retention, and Android lifecycle
 oracles, exact automated test identifiers, and remaining verification gaps.

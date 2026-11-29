@@ -74,6 +74,13 @@ finding, topic, cursor and authenticated mutation contracts.
 
 ## Server and memory scope
 
+The planned [article-image extension](article-images.md) adds optional article
+metadata to these reads and Room, with image bytes in the image loader's bounded
+cache. Image changes do not change article `content_hash`, invalidate matching
+analysis, expand offline discovery, or introduce backend image fetches/N+1 reads.
+Keep existing read freshness intervals; use a new object URL for a new photo.
+The corresponding code and migrations are not implemented by this specification.
+
 - Select only summary columns for ordinary article lists and publisher previews.
   Search may load body text to build its existing excerpt. Keep topic grouping in
   SQL before cursor pagination and avoid deferred-field N+1 queries.

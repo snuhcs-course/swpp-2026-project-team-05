@@ -133,7 +133,12 @@ An article belongs to one category and at most one story cluster in v1.
 
 ### 2.3 Stored article text
 
-The Reader displays the exact title and extracted body stored in FrameLESS. Reporter-written decks and internal subheadings may remain in `body_text` in reading order. Images, comments, advertisements, related-link modules, and page chrome are excluded.
+The Reader displays the exact title and extracted body stored in FrameLESS. Reporter-written decks and internal subheadings may remain in `body_text` in reading order. Images, comments, advertisements, related-link modules, and page chrome are excluded from the text-extraction contract; an image extension never cleans already-reviewed stored text.
+
+The planned [article-image extension](../features/article-images.md) attaches
+optional metadata outside this exact text. Its image-only registration must not
+change article/analysis identity, offsets, or the existing analysis import
+format. This is a specification, not an implemented image field or UI.
 
 The analysis offsets are valid only for the stored title/body pair. `content_hash` is SHA-256 over the UTF-8 bytes of `title + "\0" + body_text`. Importing the same canonical URL and identical content is idempotent. A different title or body for an existing canonical URL is rejected as a content conflict in v1; silently overwriting text would invalidate existing offsets.
 
