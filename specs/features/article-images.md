@@ -1,226 +1,337 @@
-# Manually registered article images
+# Manually registered article images and body placement
 
 | Field | Value |
 | --- | --- |
-| Status | Draft specification; not implemented |
+| Status | Revised specification; multiple-image implementation pending |
 | Date | 2026-11-29 |
 | Owner | Backend and Android maintainers |
-| Scope | Manual image registration, shared API metadata, Android presentation and cache |
+| Scope | Manual body-image registration, additive detail metadata, Android Reader and offline cache |
 | Tests | [Article images](../testing/article-images.spec.md) |
 
-## 1. Scope and invariants
+## 1. Scope and delivery boundary
 
-An operator may attach one genuine representative image to an existing article.
-Use the existing Supabase project's Storage for the file and PostgreSQL for its
-metadata. Android shows the image where appropriate; articles without an image
-keep the existing text presentation. No automatic image discovery, crawler,
-upload screen, gallery, image proxy, queue, new AWS service, or media table is
-introduced. Web continues to work as a text client of the additive API; Web image
-presentation is outside this first slice.
+An article may contain zero, one, or several genuine images at different points
+in its body. Preserve their reading order and position relative to the stored
+article text. Use the existing Supabase project's Storage for delivery files and
+one small PostgreSQL child table for metadata and placement.
 
-An image belongs to `Article`, not `StoryCluster`, `ExpressionFinding`, or
-`FindingComparison`. A topic row uses its selected representative article's
-image. It must not borrow another outlet's photograph when that representative
-has none. Opening another article uses that article's own image.
+This revision replaces the earlier single representative-image proposal. The
+unmerged local implementation with four `Article.image_*` columns, summary
+thumbnails and a single Reader header photo does not satisfy this specification.
+It has not been applied to production and must be revised before merge. Its
+existing tests remain useful regression material; they are not evidence that
+multiple-image placement works.
 
-Image registration changes only the four metadata fields below. Preserve article
-IDs, canonical URLs, publisher/cluster membership, exact title/body, publication
-time, visibility, feed flags, existing timestamps, and all analysis and personal
-records. In particular:
+Current scope is Android Reader body images. Thumbnail creation/selection and
+all article-list photo UI are deferred. Web remains a compatible text client.
+No automatic image discovery, live backfill, upload screen, gallery, zoom viewer,
+image proxy, download queue, new AWS service, or general media/asset system is
+part of this change. Actual image collection and registration will happen later,
+only for the selected recent articles.
 
-- `content_hash` remains SHA-256 of `title + "\0" + body_text` only.
-- Do not change findings, propositions, comparisons, offsets, economic/frame
-  context, the issue table, analysis input hashes/versions/status/timestamps,
-  Saved relationships, subscriptions, views, or reactions.
-- Captions remain separate metadata. Do not insert them into, remove them from,
-  or otherwise clean the already-reviewed title/body, even if text repeats.
+## 2. Preserve the reviewed article and analysis
 
-## 2. Minimal metadata
+An image belongs to one existing `Article`, not its story cluster, finding, or
+comparison. Another outlet's article uses its own image list. Do not borrow a
+sibling article's photo or infer a body image from an `og:image`/thumbnail alone.
 
-Add nullable columns to the existing `Article` table; existing rows start with
-no image. Do not store image bytes or create image lookup indexes.
-Preserve existing PostgreSQL grants/RLS; operator registration is not a new
-client-facing API or permission.
+Image registration may change only that article's image child rows. Preserve:
 
-| Column | Contract |
+- article IDs, canonical URLs, publisher/cluster membership, exact title/body,
+  publication time, visibility, feed flags, and existing article timestamps;
+- `content_hash`, still SHA-256 of the UTF-8 bytes of `title + "\0" + body_text`;
+- findings, propositions, comparisons, IDs, offsets, context/issue data,
+  analysis hashes/versions/status/timestamps, and all personal/activity records.
+
+Do not insert image placeholders, HTML, URLs, captions, or credits into stored
+`body_text`, or clean captions out of existing reviewed text. Normal analysis
+imports keep their current JSON format and hash inputs and leave image rows
+untouched when updating the same article. New articles start with no image rows.
+An intentional destructive article/dataset deletion is outside the image-update
+workflow; its child metadata follows the article's deletion.
+
+## 3. Minimal data model
+
+Add `ArticleImage` with these fields; do not keep a second image source of truth
+in `Article.image_*` or create a separate shared-asset model.
+
+| Field | Contract |
 | --- | --- |
-| `image_url` | Stable HTTPS public-object URL; maximum 2048 characters |
-| `image_width` | Positive integer pixel width of the uploaded, orientation-corrected file |
-| `image_height` | Positive integer pixel height of that file |
-| `image_caption` | Optional plain-text caption/credit supplied with the actual image; never generated |
+| `id` | Internal primary key; not an externally referenced media identity |
+| `article_id` | Foreign key to `Article`, cascade on intentional article deletion |
+| `display_order` | Zero-based ordinal, unique within the article; derived from manifest array order |
+| `body_offset` | Nullable, zero-based Unicode code-point insertion offset in the exact stored body |
+| `url` | Stable public-object HTTPS URL in the configured project's `article-images` bucket; max 2048 characters |
+| `width`, `height` | Positive 32-bit integer pixels of the uploaded, orientation-corrected file |
+| `caption` | Optional supplied plain-text caption/credit, kept outside article text |
+| `alt_text` | Optional actual source description, kept separate from a credit-only caption; never generated |
 
-A registered image requires URL and both dimensions together. No image means
-all four columns are null. A replacement supplies a complete image object;
-an omitted caption becomes null rather than retaining the previous image's
-credit. Do not infer a photograph's caption from the headline.
+Use the per-article ordering constraint for retrieval. No URL/category/time index,
+image counters, duplicate article timestamps, image-analysis hash, or media
+revision table is needed. Application validation enforces position/hash rules;
+simple positivity and ordering uniqueness belong in DB constraints too.
 
-## 3. Manual registration
+Apply the same backend-only PostgreSQL RLS/grants boundary as the existing
+Django-managed tables when creating the child table. Migration `0017` applied
+that policy only to the tables existing at that time; it does not automatically
+protect a later table. Public Storage delivery does not grant clients direct
+image-metadata table access or write privileges.
 
-1. Select an actual image associated with the exact article and retain any
-   supplied caption/credit. Prepare one reasonably sized JPEG, PNG, or WebP for
-   delivery, resizing/compressing before upload rather than serving camera-size
-   originals. Record its final dimensions. This slice has one delivery file,
-   not separate thumbnail/original variants or paid on-demand transformations.
-2. Upload through the Supabase dashboard to an `article-images` bucket. Published
-   objects are publicly readable; upload/delete access remains operator-only.
-   Put no Storage management credentials in either client.
-3. Use a new object path when replacing a photo, for example
-   `articles/<article-id>/photo-v2.webp`. Do not overwrite a cached URL. An
-   optional image digest in the filename is unrelated to article `content_hash`.
-4. Register the URL against an existing article through a small image-only
-   management command, planned as `set_article_images`. It accepts a separate
-   JSON manifest and `--dry-run`. This command is not implemented by this spec.
+The same file URL may occur at different positions, and different articles may
+reference the same public file. There is no uniqueness constraint on the URL.
+Internal image-row IDs need not survive a changed full-list replacement, but an
+identical registration must be a no-op, including its existing row IDs.
 
-Example manifest (IDs and host are illustrative):
+## 4. Position and order contract
+
+`body_offset = k` inserts an image immediately before body character `k`. Valid
+positioned offsets are `0 <= k <= len(body_text)` in Unicode code points:
+
+- `0`: after the Reader heading/metadata and before its first body character;
+- an interior offset: between the corresponding body text fragments;
+- `len(body_text)`: after the final body character, before reactions/other UI.
+
+For example, in `첫 문단.\n\n둘째 문단.`, offset `7` is just before `둘`.
+Use verified paragraph boundaries for ordinary block photographs; the storage
+contract also represents an exact interior insertion boundary when necessary.
+Do not trim/normalize the body or derive positions from a paragraph number,
+rendered pixel coordinate, UTF-8 byte index, or Kotlin string length.
+
+The ordered image array is the single source of reading order. The server derives
+contiguous `display_order` values from its indexes. Positioned offsets must be
+nondecreasing in that order. Several images can have the same offset; show them
+in array order without inserting synthetic characters into the body.
+
+`body_offset: null` explicitly means that this real body image's exact placement
+has not yet been verified. Retain its metadata and order, report it as unplaced,
+and omit it from Reader rendering. Do not guess a location or move all unplaced
+images to the beginning/end. No-image and all-unplaced articles retain the normal
+text layout without a photo notice. A missing offset in operator input is an
+error; it must never silently become zero.
+
+Every registration entry supplies the article's current `content_hash`. Resolve
+and revalidate it against the locked article at application time. A mismatch
+rejects the batch; never shift offsets to make a mismatched body appear to fit.
+There is no extra per-image text hash because article text remains immutable in
+this workflow. A future text-replacement feature must explicitly revalidate both
+analysis and image placements; it must not carry offsets across changed text.
+
+## 5. Manual registration and restoration
+
+Later, the operator selects actual body-photo/figure occurrences from each selected
+article's original page, checks their adjacent text against the stored body, and
+records their placement. Exclude page logos/chrome, ads, related-story thumbnails
+and author-profile avatars. Responsive variants (`srcset`, `<picture>`, lazy-loader
+URLs) for one occurrence are one image, not several. Reusing the same photo at
+two genuine body locations is different from collecting its resolution variants.
+
+Prepare one compressed JPEG, PNG, or static WebP per occurrence/file and record
+its final dimensions. This first slice has one delivery variant, with no separate
+thumbnail pipeline or paid transformations. Upload using the existing Supabase
+project's dashboard: public reads, operator-only upload/delete. Clients and the
+registration command need no Storage management credentials.
+
+Use a new object URL when changing image bytes, for example
+`articles/<article-id>/image-01-v2.webp`. Metadata-only caption/position/order
+corrections may retain the same file URL. Do not overwrite a cached object's
+bytes and expect article `content_hash` to invalidate its image cache.
+
+Keep `set_article_images` as a separate image-only command with a JSON manifest,
+`--dry-run`, and an exclusive new `--backup` path required for writes. Each
+article entry supplies its complete desired ordered list. Example identifiers
+and hash below are illustrative, not existing production values:
 
 ```json
 {
   "articles": [
     {
       "article_id": "00000000-0000-4000-8000-000000000001",
-      "image": {
-        "url": "https://example.supabase.co/storage/v1/object/public/article-images/articles/00000000-0000-4000-8000-000000000001/photo-v1.webp",
-        "width": 1280,
-        "height": 853,
-        "caption": null
-      }
+      "content_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "images": [
+        {
+          "url": "https://example.supabase.co/storage/v1/object/public/article-images/articles/article-id/image-01-v1.webp",
+          "width": 1280,
+          "height": 853,
+          "body_offset": 7,
+          "caption": "사진 제공: 해당 언론사",
+          "alt_text": null
+        },
+        {
+          "url": "https://example.supabase.co/storage/v1/object/public/article-images/articles/article-id/image-02-v1.webp",
+          "width": 900,
+          "height": 1200,
+          "body_offset": null,
+          "caption": null,
+          "alt_text": null
+        }
+      ]
     }
   ]
 }
 ```
 
-`canonical_url` may identify an existing article instead of `article_id`; match
-the exact stored value without fetching or rewriting it. If both are supplied,
-they must resolve to the same row. Reject unknown articles, duplicate targets,
-missing `image` keys, malformed metadata, non-positive/non-integer dimensions,
-or URLs outside the configured project/bucket's public-object HTTPS origin/path.
-Reject credential-bearing, signed/expiring, query-bearing, and fragment URLs.
-`"image": null` explicitly clears all four fields. An empty manifest is a no-op.
+An exact stored `canonical_url` may replace `article_id`; if both are supplied,
+they must identify the same row. No fetch or canonical-URL rewrite occurs.
+`images: []` clears the article's image rows. A missing/null `images`, singular
+`image`, unknown fields, duplicate article targets/aliases, or an invalid image
+rejects the batch. Optional omitted caption/alt text become null for that image;
+a replacement never inherits another image's caption, description, or placement.
 
-Validate the whole batch before changing anything. On application, resolve/lock
-the target rows in one transaction and update only the four whitelisted columns.
-An article disappearing before application or any write failure rolls back the
-batch. Dry-run performs no writes or uploads and reports validation errors and
-proposed counts against the current rows. Report disjoint changed/unchanged/
-cleared counts: non-null replacement, identical state, and removal of an existing
-image respectively. Clearing an already image-less article is unchanged.
+Validate IDs, exact hashes, bounds/order, dimension types (booleans are invalid),
+plain-text metadata, and approved stable public URLs. Reject credentials,
+non-HTTPS, other hosts/buckets, signed/expiring/query/fragment URLs and traversal
+paths. Validation does not download a file or claim that supplied dimensions or
+source attribution have been verified; the operator checks the prepared asset.
 
-Before writing, save the locked target rows' IDs and previous image metadata as
-a restore manifest within the same registration transaction, so another image
-writer cannot invalidate the backup. A failed backup prevents writes. Restoration
-uses the same image-only path, including explicit nulls, without restoring or
-overwriting unrelated concurrent analysis work. Uploads occur before DB
-registration; DB failure may leave an unused object, never a half-updated batch.
-There is no automatic object deletion on image clearing, replacement, or article
-deletion in this slice; clean unused assets deliberately after checking references.
+Validate the entire batch before writing. In one transaction, lock Article rows
+in a deterministic order, recheck their current body/hash, and save a restore
+manifest containing the locked rows' IDs, content hashes and previous ordered
+image arrays before changing child rows. All image writers use the same parent
+lock. Backup failure, missing articles, invalid data, or a later write failure
+leaves all DB data unchanged. Use complete-list replacement/diffing inside the
+transaction; never delete/recreate the parent article or run an analysis import.
 
-### Keep analysis imports separate
+An identical list performs no writes. Report disjoint article counts: `changed`
+for a differing nonempty list, `cleared` for nonempty -> empty, and `unchanged`
+for identical/empty -> empty. Also report positioned/unplaced image totals so
+"registered" is not mistaken for "visible". Empty article batches are no-ops.
+Dry-run performs no writes, uploads, or backup creation.
 
-Do not use `import_dataset`, `replace_news_dataset`, article hydration, or an
-analysis refresh to attach images. Keep the analysis dataset format and its hash
-inputs unchanged; no image fields are added to analysis JSON. The image-only
-manifest does not need title, body, findings, or comparison data.
+Restoration uses the same command and a different backup filename. It restores
+only ordered image metadata and still requires a matching current content hash;
+it must preserve intervening analysis changes. A backup from a rolled-back
+attempt may remain and is not evidence of application. Replacing/clearing images
+or deleting an article does not automatically delete Storage objects; shared
+URLs may still be referenced. Clean unused objects separately and deliberately.
 
-Normal analysis imports that update an existing canonical URL must leave its
-image columns untouched when their input omits image metadata. Existing new-
-article imports simply create null image fields. Add a regression for this
-preservation rule; do not add image fields with unconditional null defaults to
-an analysis upsert. A deliberate destructive dataset replacement still deletes
-articles and is outside this preservation guarantee; it is not an image-update
-workflow.
+## 6. Shared API without list overhead
 
-## 4. Shared API
+Add ordered `images: []` to ordinary article **detail**, alongside its existing
+body and `content_hash`. Each entry contains `url`, `width`, `height`,
+`body_offset`, `caption`, and `alt_text` with the contracts above. No image array,
+cover-image selection or new image query is added to article/search/Saved lists,
+publisher previews, trends, or embedded representative-article summaries in this
+slice. Following a comparison's article ID obtains that article's own full image
+metadata through normal detail. Analysis/comparison payloads remain unchanged.
 
-Add an optional `image` to ordinary article summaries and article detail:
+Reuse existing article visibility/auth rules; no public image-write endpoint or
+separate metadata endpoint is needed. Fetch the ordered children in one bounded
+additional detail query, independent of the number of images. Reads never probe
+Storage/publishers, download bytes, or rebuild article content. Keep existing
+list projections, query counts, representative choice, cursors and ranking.
 
-```json
-{
-  "image": {
-    "url": "https://example.supabase.co/storage/v1/object/public/article-images/articles/article-id/photo-v1.webp",
-    "width": 1280,
-    "height": 853,
-    "caption": null
-  }
-}
-```
+Old clients ignore `images`. New clients treat an absent/null field from an older
+server as no photos. A malformed optional image entry is skipped without losing
+valid images, body or analysis. A structurally invalid collection (non-array or
+conflicting positioned reading order) falls back to text-only; do not invent an
+order. An explicit unplaced offset is not a malformed item. Required article
+fields and analysis source-hash checks keep their existing strict behavior.
 
-Return `"image": null` when none is registered. This flows through ordinary
-article lists, search, Saved, publisher article pages, and embedded
-`representative_article` summaries, without a new endpoint or per-image query.
-The publisher directory's small headline previews retain their existing shape.
-Analysis/comparison payloads and their versions remain unchanged; following a
-comparison's existing article ID obtains image metadata from normal detail.
+## 7. Android Reader and coordinate mapping
 
-Old clients may ignore the new field. New clients accept a missing field from
-older servers as no image. Malformed optional image metadata must degrade to
-text-only presentation rather than invalidate an otherwise valid article or its
-analysis. Keep existing visibility/auth and source-hash validation unchanged.
+Derive ordered render blocks from the unchanged body and positioned images.
+Text blocks retain their original global `[start, end)` ranges. Concatenating
+only text blocks must reproduce the stored body exactly, including whitespace
+and newlines; captions and image placeholders never enter this string. Convert
+backend code-point offsets to Compose UTF-16 indexes using the existing verified
+conversion before slicing, including non-BMP characters.
 
-No read request probes Storage or a publisher, downloads image bytes on the
-backend, loads article bodies just for a thumbnail, or adds an N+1 query. Image
-updates do not affect representative selection, ordering, cursors, or ranking.
+The current single `bodyLayout`/`bodyPositionInContent` assumption cannot locate
+text correctly across multiple image-separated blocks. Introduce one shared
+Reader text-geometry mapping from global text ranges to each rendered block's
+layout and real content coordinates. Marker taps, scroll-synced annotation,
+comparison focus and coach marks must use this same mapping. Avoid independent
+offset adjustments in each interaction handler.
 
-## 5. Android UI
+A finding/sentence may cross a block boundary. Keep its original global ranges,
+text and finding ID; clip its displayed spans to each text block. Tapping either
+marked fragment opens the same finding. Resolve a target range to its actual
+rendered text fragment. Scroll selection uses real marker-fragment rectangles,
+deduplicated by finding ID, not one bounding rectangle that covers the intervening
+photo. Retain existing top/end behavior, same-line ordering and haptic rules.
 
-- Ordinary Home/News rows, selected-publisher/article lists, search, and Saved
-  may show one small trailing thumbnail using the exact row article's image.
-  Preserve the compact headline hierarchy and existing whole-row destination;
-  do not turn rows into large photo cards or add a separate image action.
-- Reader shows one image below the article heading/metadata and before the
-  stored body. Use supplied dimensions to reserve its aspect ratio before
-  loading; display it without distorting/cropping the main photograph. Show a
-  supplied caption quietly, outside stored article text.
-- Known absent images reserve no space. Loading an existing image uses its
-  reserved bounds. Failure hides the photo without an error message, broken-
-  image glyph, or permanent empty tile; preserve the visible reading anchor if
-  a reserved area is removed. Never block text, findings, or article navigation.
-- The image is independent of the analysis toggle. Image completion must not
-  resize the body or invalidate text-layout coordinates. Retest scroll-synced
-  selection, comparison-focus scrolling, tutorial targets, and Reader Back.
-- Compact trends, Breaking/Issue headline strips, publisher headline previews,
-  and the expression-comparison sheet do not gain images. In particular, do not
-  restore the removed full-article area inside the comparison sheet.
-- Thumbnails that repeat the headline are decorative for accessibility; a
-  meaningful supplied caption is available once in Reader. No generated image,
-  stock-photo fallback, inferred caption, or duplicate interactive target.
+Keep article headings, analysis controls, comparison entry and existing
+comparison-sheet flow. Do not add photos/full article bodies to the comparison
+sheet. Photos are independent of the analysis toggle. Toggling changes no image
+height or source positions. No extra image click action/gallery is added.
 
-These are planned, explicit exceptions to the current text-only UI baseline.
+Reserve each positioned image's bounds from its supplied dimensions before
+loading. Fit the full photo without cropping or distortion; cap exceptionally
+tall image areas at 960 dp and fit within that area. Show supplied captions as
+separate, quiet text. A successful load changes no reserved geometry. Known
+absent/unplaced images allocate no space.
 
-## 6. Cache and offline behavior
+A failed image removes only its own reserved area and caption, without a broken
+tile, message or permanent empty gap. Preserve the visible body-text anchor when
+images above it collapse, including multiple failures and an in-progress scroll.
+When the viewport contains only a photo, fall back to the adjacent reading
+position rather than jumping to article start. Image success/failure never
+changes analysis data or makes other photos disappear.
 
-Use one shared Coil image loader with bounded memory/disk caches and decode
-images at their display size. Smaller decoding reduces memory use; it does not
-reduce network transfer of the delivery file, which is why preparation happens
-before upload. Load visible images rather than preloading the full corpus.
-Image requests must not inherit API bearer headers or Storage/DB credentials.
+For A -> B -> Back, retain a logical text position plus its relative viewport
+position when available, tied to article ID/content hash. Reuse the existing
+navigation state; a raw pixel scroll offset alone is insufficient after an image
+has failed or its metadata changed. Comparison focus overrides ordinary restore
+when explicitly requested. Discard stale anchors across different article text.
+Programmatic geometry restoration must not masquerade as a user selection or
+produce extra haptics.
 
-Add the four nullable metadata columns to Room's existing `cached_article` with
-a preserving schema migration (currently version 1 to 2). Do not clear Saved,
-bodies, or `cached_analysis`, add another media database, or use destructive
-migration fallback. Retain image metadata through summary/detail cache upserts.
-A fresh response may update the image while article `content_hash` stays the
-same; do not discard verified cached analysis or treat that hash as an image
-revision. Existing read freshness/refresh rules remain sufficient; there is no
-new polling, push invalidation, or dataset-wide cache reset.
+Keep supplied caption/credit outside the stored body. If that exact caption is
+already present beside the photo in the reviewed body, the operator omits the
+separate caption rather than deleting body text or applying fuzzy suppression.
+Omit redundant alt text too when it merely repeats that same adjacent body
+caption; retain a distinct source description when supplied.
+Use supplied alt text for accessibility; avoid repeating an identical spoken
+caption. With neither description nor caption, use a neutral image announcement,
+not an invented description. Verify both themes and enlarged text.
 
-Image files are best-effort image-loader cache entries, not Room blobs or
-guaranteed downloads. An image miss/eviction never makes a complete offline
-Saved article incomplete or prevents its body/analysis opening. Do not expand
-offline discovery beyond complete Saved copies or add an offline download queue.
+## 8. Cache, loading and offline behavior
 
-## 7. Implementation and verification boundary
+Use one shared Coil loader, with bounded 24 MiB memory / 80 MiB disk caches and
+display-size decoding. Serve the precompressed file; smaller decoding does not
+reduce downloaded bytes. Request only visible/nearby images, not every image
+because the entire article happens to be composed. Reuse the Reader container
+where practical; lazy networking does not require an unrelated navigation/layout
+rewrite. No whole-corpus prefetch, API bearer headers or Storage/DB credentials
+are attached to image requests.
 
-This branch records intent only: no application code, migration, bucket,
-production-data update, or measured performance result is delivered here.
-Implementation order is additive PostgreSQL fields and image-only registration
-plus API, then Room migration/decoding and Android UI. Deploy the additive API
-before distributing the image-enabled APK.
+For Room, add one nullable `images_json` TEXT column to `cached_article` through
+a preserving version 1 -> 2 migration. It stores only the ordered optional image
+metadata from the same detail response as body/hash, not image bytes. A separate
+client media table is unnecessary for this per-article read cache. Summary/list
+upserts must not erase a previously cached detail image array. Fresh detail
+replaces the complete metadata snapshot, including an empty array.
 
-Verify the [behavioral oracles](../testing/article-images.spec.md) with local
-fixtures, including image-less articles, replacement/clearing, portrait images,
-failures, migration, and unchanged analysis snapshots. Then manually register a
-small sample and inspect on an explicitly requested device pass before filling
-the remaining dataset. No live publisher/Storage dependency belongs in CI.
+Keep bodies, Saved ownership, analysis payloads/hashes and existing cache
+timestamps through migration. No destructive fallback. The unreleased local
+single-image Room v2 schema/migration must be replaced consistently before merge;
+if any v2 schema has actually been distributed, add a preserving follow-on
+migration instead of rewriting that device's migration history.
 
-References: [Supabase Storage CDN](https://supabase.com/docs/guides/storage/cdn/fundamentals),
-[Coil image loaders and caches](https://coil-kt.github.io/coil/image_loaders/).
+An image-only URL/caption/order/position update can have the same content hash.
+It must update the detail cache without discarding matching analysis. Use new
+file URLs for changed bytes; keep existing article-read TTL/refresh rules, with
+no new polling, image revision table or dataset-wide cache clear.
+
+Photo bytes are best-effort image-cache entries. Missing/evicted/offline photos,
+unplaced metadata or a skipped malformed photo never make an otherwise complete
+Saved article incomplete. Body, analysis, article navigation and saving retain
+their existing semantics. Permanent offline photo downloads remain deferred.
+
+## 9. Implementation and rollout
+
+This revision is a specification change, not a claim that the local single-image
+code now supports multiple placements. Update the behavioral tests and replace
+that unmerged implementation before release; do not retain both schema/API paths
+or treat the old single-image tests as acceptance of this revision.
+
+Implement the child model and atomic registration/API, then cache/decoding and
+the shared Reader geometry/rendering changes. Preserve existing meaningful
+regression tests and add the new oracles in the linked test specification. Keep
+CI offline and report actual automated/device results separately.
+
+Roll out the additive DB migration before the new backend, then distribute the
+Android build. Apply only reviewed migrations, never image registration as a
+side effect of deployment. Actual selected/recent-article image collection,
+upload and registration remain a separate later task. Web stays text-only, and
+thumbnail design/selection remains a separate feature decision.

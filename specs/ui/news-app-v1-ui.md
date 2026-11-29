@@ -57,7 +57,7 @@ Visual rules:
   explicit appearance mode, regardless of the device's current mode.
 - Keep the feed compact enough to scan several headlines without turning articles into oversized cards.
 - Use dividers and typography for grouping; reserve pills for real actions or compact analysis labels.
-- Do not add generic/fabricated thumbnails, generated summaries, bias meters, truth scores, or decorative gradients. Genuine manually registered article photos are a planned exception governed by [article images](../features/article-images.md); they are not implemented in this baseline.
+- Do not add generic/fabricated thumbnails, generated summaries, bias meters, truth scores, or decorative gradients. The planned [article images](../features/article-images.md) extension permits genuine positioned images within Android Reader, separately from unchanged stored text; its multiple-image implementation is pending. Thumbnail/list photo UI remains deferred.
 - Keep comparison as a contextual layer inside the Reader rather than turning the feed into a cluster dashboard.
 - Default to the device light/dark setting. MY → 화면 설정 also offers explicit
   `기기 설정 사용 | 라이트 모드 | 다크 모드` choices, stored locally and
@@ -421,8 +421,9 @@ are restored when search closes.
   action.
 - The existing compact article row and optional plain-text excerpt are reused.
   Do not add result cards, relevance scores, analysis badges, or unregistered
-  thumbnails. The planned article-image extension permits a small registered
-  article photo without changing search scope, counts, filters, or destinations.
+  thumbnails. The article-image extension concerns positioned Reader images;
+  list thumbnails are deferred. Search scope, counts, filters and destinations
+  remain unchanged.
 - A new normalized query resets the active filter to `All`. Search never rewrites the Web URL
   and never applies a subscription filter.
 

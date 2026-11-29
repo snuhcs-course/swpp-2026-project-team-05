@@ -74,12 +74,16 @@ finding, topic, cursor and authenticated mutation contracts.
 
 ## Server and memory scope
 
-The planned [article-image extension](article-images.md) adds optional article
-metadata to these reads and Room, with image bytes in the image loader's bounded
-cache. Image changes do not change article `content_hash`, invalidate matching
-analysis, expand offline discovery, or introduce backend image fetches/N+1 reads.
-Keep existing read freshness intervals; use a new object URL for a new photo.
-The corresponding code and migrations are not implemented by this specification.
+The planned [article-image extension](article-images.md) adds an ordered image
+array only to article detail, with at most one extra child query independent of
+image count. Lists/summaries gain no photo metadata or image queries in this
+slice. Room stores the detail snapshot in `images_json`; summary updates must
+not erase it. Photo bytes use one shared 24 MiB memory / 80 MiB disk cache, with
+visible/nearby loading. Image changes do not alter article `content_hash`,
+invalidate matching analysis or expand offline discovery. Keep existing read
+freshness intervals and use a new URL for changed file bytes. Image files remain
+optional for complete offline Saved content. This multiple-image/cache contract
+is pending implementation.
 
 - Select only summary columns for ordinary article lists and publisher previews.
   Search may load body text to build its existing excerpt. Keep topic grouping in
