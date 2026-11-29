@@ -5,13 +5,14 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 import threading
 from hashlib import sha256
 from uuid import uuid4
 
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import RequestDataTooBig, ValidationError
-from django.db import IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, transaction
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
@@ -26,12 +27,15 @@ from .authentication import (
     normalize_username,
     session_from_request,
     user_from_request,
+    login_credentials,
 )
+from .auth_throttle import auth_errors, complete_login, reserve_ip
 from .analysis.staged import llm as staged_llm
 from .analysis.staged.link import LinkAnalysisError, analyze_link
 from .analysis.v2.article_fetch import validate_article_url
 from .article_search import MAX_QUERY_LENGTH, MIN_QUERY_LENGTH, normalize_search_query
-from .models import AnalysisRecord, Article, AuthSession, NewsCategory, Publisher, UserAccount
+from .models import AnalysisRecord, Article, AuthSession, NewsCategory, Publisher, ReactionKind, UserAccount
+from .reactions import highlights_payload, reaction_payload, set_reaction
 from .news_queries import (
     InvalidCursor,
     article_analysis_payload,
@@ -39,6 +43,7 @@ from .news_queries import (
     get_article,
     list_articles,
     list_publishers,
+    list_stories,
 )
 from .saved_articles import (
     InvalidSavedCursor,
@@ -47,6 +52,7 @@ from .saved_articles import (
     save_article,
 )
 from .publisher_follows import InvalidPublisherCodes, replace_followed_publishers
+from .trends import TrendsUnavailable, cleanup_views, record_view, trend_payload, viewer_key
 
 
 MAX_BODY_BYTES = 8192
@@ -120,24 +126,31 @@ def _credential_varying(response: JsonResponse) -> JsonResponse:
     return response
 
 
+@auth_errors
 @csrf_exempt
 @require_POST
 def register(request):
     payload, error = _body(request)
     if error:
         return error
-    email = normalize_email(str(payload.get("email") or ""))
-    username = normalize_username(str(payload.get("username") or ""))
-    password = str(payload.get("password") or "")
-    confirmation = str(payload.get("password_confirmation") or "")
+    reserve_ip(request, registration=True)
+    values = {key: payload.get(key, "") for key in ("email", "username", "password", "password_confirmation")}
+    if any(not isinstance(value, str) for value in values.values()):
+        return _error("VALIDATION_ERROR", "입력 내용을 확인해 주세요.", 400)
+    email = normalize_email(values["email"])
+    username = normalize_username(values["username"])
+    password = values["password"]
+    confirmation = values["password_confirmation"]
     fields: dict[str, str] = {}
-    if not email:
-        fields["email"] = "이메일을 입력해 주세요."
+    if not email or len(email) > 254:
+        fields["email"] = "254자 이내의 이메일을 입력해 주세요."
     if not USERNAME_RE.fullmatch(username):
         fields["username"] = "사용자 이름은 한글·영문·숫자·밑줄 3~30자로 입력해 주세요."
     if password != confirmation:
         fields["password_confirmation"] = "비밀번호가 일치하지 않습니다."
-    if not password:
+    if len(password) > 128:
+        fields["password"] = "비밀번호는 128자 이내로 입력해 주세요."
+    elif not password:
         fields["password"] = "비밀번호를 입력해 주세요."
     else:
         try:
@@ -149,6 +162,7 @@ def register(request):
     try:
         with transaction.atomic():
             user = create_account(email=email, username=username, password=password)
+            session_payload = _session_payload(user)
     except ValidationError as exc:
         normalized_fields = {
             key: messages[0] if isinstance(messages, list) else str(messages)
@@ -162,28 +176,34 @@ def register(request):
             fields["email"] = "이미 사용 중인 이메일입니다."
         if UserAccount.objects.filter(username__iexact=username).exists():
             fields["username"] = "이미 사용 중인 사용자 이름입니다."
+        if not fields:
+            raise
         return _error("VALIDATION_ERROR", "이미 사용 중인 계정 정보입니다.", 409,
                       fields=fields or None)
-    return JsonResponse(_session_payload(user), status=201,
+    return JsonResponse(session_payload, status=201,
                         json_dumps_params={"ensure_ascii": False})
 
 
+@auth_errors
 @csrf_exempt
 @require_POST
 def login(request):
     payload, error = _body(request)
     if error:
         return error
-    identifier = str(payload.get("identifier") or payload.get("username") or "").strip()
-    password = str(payload.get("password") or "")
-    if not identifier or not password:
+    credentials = login_credentials(payload)
+    if credentials is None:
         return _error("VALIDATION_ERROR", "이메일 또는 사용자 이름과 비밀번호를 입력해 주세요.", 400)
-    user = authenticate(identifier, password)
+    user = authenticate(*credentials, request=request)
     if user is None:
         return _error("INVALID_CREDENTIALS", "로그인 정보를 확인해 주세요.", 401)
-    return JsonResponse(_session_payload(user), json_dumps_params={"ensure_ascii": False})
+    with transaction.atomic():
+        result = _session_payload(user)
+        complete_login(user)
+    return JsonResponse(result, json_dumps_params={"ensure_ascii": False})
 
 
+@auth_errors
 @csrf_exempt
 @require_POST
 def logout(request):
@@ -193,6 +213,7 @@ def logout(request):
     return HttpResponse(status=204)
 
 
+@auth_errors
 @require_GET
 def me(request):
     user, error = _auth(request)
@@ -298,6 +319,146 @@ def articles(request):
     return _credential_varying(JsonResponse(
         payload, json_dumps_params={"ensure_ascii": False},
     ))
+
+
+@require_GET
+def stories(request):
+    user, error = _optional_auth(request)
+    if error:
+        return error
+    category = request.GET.get("category") or None
+    if category and category not in NewsCategory.values:
+        return _error(
+            "VALIDATION_ERROR", "지원하지 않는 기사 분야입니다.", 400,
+            fields={"category": "정치, 사회 또는 경제를 선택해 주세요."},
+        )
+    scope = request.GET.get("scope") or "ALL"
+    if scope not in {"ALL", "FOLLOWING"}:
+        return _error(
+            "VALIDATION_ERROR", "지원하지 않는 피드 범위입니다.", 400,
+            fields={"scope": "ALL 또는 FOLLOWING을 선택해 주세요."},
+        )
+    if scope == "FOLLOWING" and user is None:
+        return _error("AUTH_REQUIRED", "구독한 언론사 뉴스는 로그인 후 볼 수 있어요.", 401)
+    try:
+        limit = int(request.GET.get("limit", "20"))
+    except ValueError:
+        return _error("VALIDATION_ERROR", "limit은 정수여야 합니다.", 400)
+    if not 1 <= limit <= 50:
+        return _error("VALIDATION_ERROR", "limit은 1에서 50 사이여야 합니다.", 400)
+    try:
+        payload = list_stories(
+            user=user,
+            category=category,
+            cursor=request.GET.get("cursor") or None,
+            limit=limit,
+            scope=scope,
+        )
+    except InvalidCursor:
+        return _error("INVALID_CURSOR", "뉴스 목록을 처음부터 다시 불러와 주세요.", 400)
+    return _credential_varying(JsonResponse(
+        payload, json_dumps_params={"ensure_ascii": False},
+    ))
+
+
+@require_GET
+def trends(request):
+    user, error = _optional_auth(request)
+    if error:
+        return error
+    if request.GET:
+        return _error("VALIDATION_ERROR", "트렌드는 별도 필터 없이 조회합니다.", 400)
+    try:
+        payload = trend_payload(user=user)
+    except (DatabaseError, TrendsUnavailable):
+        response = _error("TRENDS_UNAVAILABLE", "트렌드를 불러오지 못했어요.", 503)
+        response["Retry-After"] = "60"
+    else:
+        response = JsonResponse(payload, json_dumps_params={"ensure_ascii": False})
+    response["Cache-Control"] = "private, no-store"
+    return _credential_varying(response)
+
+
+@csrf_exempt
+@require_http_methods(["GET", "PUT", "DELETE"])
+def article_reactions(request, article_id):
+    user, error = _optional_auth(request) if request.method == "GET" else _auth(request)
+    if error:
+        return error
+    kind = None
+    if request.method == "PUT":
+        body, error = _body(request)
+        if error:
+            return error
+        if set(body) != {"reaction"} or body["reaction"] not in ReactionKind.values:
+            return _error("VALIDATION_ERROR", "올바른 반응을 선택해 주세요.", 400)
+        kind = body["reaction"]
+    try:
+        payload = (reaction_payload(article_id=article_id, user=user) if request.method == "GET"
+                   else set_reaction(article_id=article_id, user=user, kind=kind))
+    except IntegrityError:
+        return _error("NOT_FOUND", "기사를 찾을 수 없습니다.", 404)
+    except DatabaseError:
+        return _error("REACTIONS_UNAVAILABLE", "반응을 저장하거나 불러오지 못했어요.", 503)
+    if payload is None:
+        return _error("NOT_FOUND", "기사를 찾을 수 없습니다.", 404)
+    response = JsonResponse(payload, json_dumps_params={"ensure_ascii": False})
+    response["Cache-Control"] = "private, no-store"
+    return _credential_varying(response)
+
+
+@require_GET
+def home_highlights(request):
+    user, error = _optional_auth(request)
+    if error:
+        return error
+    if request.GET:
+        return _error("VALIDATION_ERROR", "홈 소식은 별도 필터 없이 조회합니다.", 400)
+    try:
+        payload = highlights_payload(user=user)
+    except DatabaseError:
+        return _error("HIGHLIGHTS_UNAVAILABLE", "홈 소식을 불러오지 못했어요.", 503)
+    response = JsonResponse(payload, json_dumps_params={"ensure_ascii": False})
+    response["Cache-Control"] = "private, no-store"
+    return _credential_varying(response)
+
+
+@csrf_exempt
+@require_POST
+def article_view(request, article_id):
+    user, error = _optional_auth(request)
+    if error:
+        return error
+    body, error = _body(request)
+    if error:
+        return error
+    if body:
+        return _error("VALIDATION_ERROR", "조회 기록에는 추가 데이터가 필요하지 않습니다.", 400)
+    try:
+        key = viewer_key(user=user, guest_id=request.headers.get("X-Guest-Viewer", ""))
+    except ValueError:
+        return _error("VALIDATION_ERROR", "올바른 비로그인 식별값이 필요합니다.", 400)
+    try:
+        found = record_view(article_id=article_id, key=key)
+    except IntegrityError:
+        found = False
+    except DatabaseError:
+        return _error("VIEW_UNAVAILABLE", "조회 기록을 저장하지 못했어요.", 503)
+    if not found:
+        return _error("NOT_FOUND", "기사를 찾을 수 없습니다.", 404)
+    return HttpResponse(status=204, headers={"Cache-Control": "no-store"})
+
+
+@require_GET
+def trends_cleanup(request):
+    secret = os.environ.get("CRON_SECRET", "")
+    if not secret or not secrets.compare_digest(request.headers.get("Authorization", ""), f"Bearer {secret}"):
+        return _error("FORBIDDEN", "허용되지 않은 요청입니다.", 403)
+    try:
+        result = cleanup_views()
+    except DatabaseError:
+        return _error("CLEANUP_UNAVAILABLE", "조회 기록 정리를 완료하지 못했습니다.", 503)
+    return JsonResponse(result, headers={"Cache-Control": "no-store"}, status=202 if result["remaining"] else 200)
 
 
 @require_GET

@@ -38,6 +38,7 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
@@ -50,15 +51,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import com.swpp.team5.frameless.R
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -73,10 +74,8 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
@@ -125,6 +124,20 @@ private val NewsMarker = Color(0xFFE9E1F5)
 private val NewsTargetMarker = Color(0xFFE5D0F2)
 private val ComparisonContextMarker = Color(0xFFE8E2F0)
 
+private data class ReaderHighlightColors(
+    val finding: Color,
+    val selected: Color,
+    val context: Color,
+    val economic: Color
+)
+
+@Composable
+private fun readerHighlightColors(): ReaderHighlightColors = if (Fl.IsDark) {
+    ReaderHighlightColors(Fl.TintDiff, Color(0xFF634874), Color(0xFF37303F), Fl.TintSame)
+} else {
+    ReaderHighlightColors(NewsMarker, NewsTargetMarker, ComparisonContextMarker, EconomicPhraseMarker)
+}
+
 /** 첫 기사 코치마크 연결. 기본값은 코치마크 없이 동작한다. */
 internal data class ReaderCoachUi(
     val step: ReaderCoachStep? = null,
@@ -146,6 +159,9 @@ internal fun NewsReaderScreen(
     onOpenComparisonArticle: (ComparisonArticleUi, Int, String?) -> Unit = { _, _, _ -> },
     onOpenRelatedArticle: (String, Int, String?) -> Unit = { _, _, _ -> },
     coach: ReaderCoachUi = ReaderCoachUi(),
+    reactionState: com.swpp.team5.frameless.ui.viewmodel.ArticleReactionState? = null,
+    onReaction: (com.swpp.team5.frameless.data.ReactionKind) -> Unit = {},
+    onReactionRetry: () -> Unit = {},
     onComparisonShown: (Int) -> Unit = {},
     onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> }
 ) {
@@ -162,7 +178,7 @@ internal fun NewsReaderScreen(
             state.isAnalysisLoading, state.analysisError, state.isOffline, onBack, onAnalysisEnabled,
             onToggleSaved, savedPending, saveError, state.comparisonFocus,
             state.initialScrollOffset, state.initialSelectedFindingId,
-            onOpenComparisonArticle, onOpenRelatedArticle, coach, onComparisonShown, onReaderEvent)
+            onOpenComparisonArticle, onOpenRelatedArticle, coach, reactionState, onReaction, onReactionRetry, onComparisonShown, onReaderEvent)
     }
 }
 
@@ -185,6 +201,9 @@ private fun NewsReaderContent(
     onOpenComparisonArticle: (ComparisonArticleUi, Int, String?) -> Unit,
     onOpenRelatedArticle: (String, Int, String?) -> Unit,
     coach: ReaderCoachUi,
+    reactionState: com.swpp.team5.frameless.ui.viewmodel.ArticleReactionState?,
+    onReaction: (com.swpp.team5.frameless.data.ReactionKind) -> Unit,
+    onReactionRetry: () -> Unit,
     onComparisonShown: (Int) -> Unit,
     onReaderEvent: (String, Map<String, Any>) -> Unit
 ) {
@@ -213,16 +232,20 @@ private fun NewsReaderContent(
             onReaderEvent(TelemetryEvent.ECONOMIC_CARD_VIEW, mapOf("stance" to (economic.position?.stance ?: "NONE")))
         }
     }
-    val titleText = remember(article.title, titleFindings, titleFocus, economicViews, selected?.id) {
+    val readerInk = Fl.Ink
+    val highlightColors = readerHighlightColors()
+    val titleText = remember(article.title, titleFindings, titleFocus, economicViews, selected?.id, readerInk, highlightColors) {
         annotatedReaderText(
             article.title, titleFindings, titleFocus,
-            economicViews.filter { it.scope == "TITLE" }, selected?.takeIf { it.scope == "TITLE" }?.id
+            economicViews.filter { it.scope == "TITLE" }, selected?.takeIf { it.scope == "TITLE" }?.id,
+            readerInk, highlightColors
         )
     }
-    val bodyText = remember(article.body, bodyFindings, bodyFocus, economicViews, selected?.id) {
+    val bodyText = remember(article.body, bodyFindings, bodyFocus, economicViews, selected?.id, readerInk, highlightColors) {
         annotatedReaderText(
             article.body, bodyFindings, bodyFocus,
-            economicViews.filter { it.scope == "BODY" }, selected?.takeIf { it.scope == "BODY" }?.id
+            economicViews.filter { it.scope == "BODY" }, selected?.takeIf { it.scope == "BODY" }?.id,
+            readerInk, highlightColors
         )
     }
     val density = LocalDensity.current
@@ -359,10 +382,12 @@ private fun NewsReaderContent(
             selectionMarkers,
             viewport.top,
             viewport.bottom,
-            atScrollEnd = scroll.maxValue > 0 && scroll.value >= scroll.maxValue - 1
+            atScrollEnd = scroll.maxValue > 0 && scroll.value >= scroll.maxValue - 1,
+            atScrollStart = scroll.value == 0,
+            firstFindingId = titleFindings.firstOrNull()?.id ?: bodyFindings.firstOrNull()?.id
         )
         if (candidateId == null || candidateId == selected?.id) return@LaunchedEffect
-        val candidate = measured.firstOrNull { it.first.id == candidateId } ?: return@LaunchedEffect
+        val candidate = visibleFindings.firstOrNull { it.id == candidateId } ?: return@LaunchedEffect
         val now = SystemClock.elapsedRealtime()
         val hapticConstant = annotationHapticFeedbackConstant(Build.VERSION.SDK_INT)
         if (directUserDragActive && selected != null && hapticConstant != null &&
@@ -370,7 +395,7 @@ private fun NewsReaderContent(
             readerView.performHapticFeedback(hapticConstant)
             lastAnnotationHapticAt = now
         }
-        selected = candidate.first
+        selected = candidate
     }
 
     LaunchedEffect(analysisEnabled) {
@@ -396,17 +421,16 @@ private fun NewsReaderContent(
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("←", fontSize = 24.sp, color = Fl.Ink,
-                    modifier = Modifier.clickable(onClick = onBack)
-                        .semantics {
-                            role = Role.Button
+                IconButton(onClick = onBack, modifier = Modifier.semantics {
                             contentDescription = if (comparisonFocus != null) {
                                 "이전 기사로 돌아가기"
                             } else {
                                 "기사 목록으로 돌아가기"
                             }
-                        }
-                        .padding(horizontal = 8.dp, vertical = 6.dp))
+                        }) {
+                    Icon(painterResource(R.drawable.ic_portal_arrow_back), contentDescription = null,
+                        tint = Fl.Ink, modifier = Modifier.size(23.dp))
+                }
                 Text("기사 읽기", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Fl.Ink,
                     modifier = Modifier.weight(1f))
                 IconButton(
@@ -557,6 +581,10 @@ private fun NewsReaderContent(
                     },
                     onTextLayout = { bodyLayout = it }
                 )
+                if (!isOffline && reactionState != null) {
+                    ArticleReactionSection(reactionState, onReaction, onReactionRetry,
+                        modifier = Modifier.padding(top = 28.dp))
+                }
                 economic?.let { lens ->
                     Spacer(Modifier.height(28.dp))
                     OtherOutletsSection(
@@ -734,13 +762,13 @@ private fun FindingText(
     )
 }
 
-internal fun annotatedFindings(text: String, findings: List<FindingUi>): AnnotatedString = buildAnnotatedString {
+internal fun annotatedFindings(text: String, findings: List<FindingUi>, markerColor: Color = NewsMarker): AnnotatedString = buildAnnotatedString {
     append(text)
     findings.forEach { finding ->
         if (finding.markerRange.isWithin(text)) {
             addStringAnnotation("finding", finding.id, finding.markerRange.start, finding.markerRange.end)
             addStyle(
-                SpanStyle(background = NewsMarker, textDecoration = TextDecoration.Underline,
+                SpanStyle(background = markerColor, textDecoration = TextDecoration.Underline,
                     fontWeight = FontWeight.SemiBold),
                 finding.markerRange.start,
                 finding.markerRange.end
@@ -754,15 +782,17 @@ private fun annotatedReaderText(
     findings: List<FindingUi>,
     comparisonFocus: ReaderFocus?,
     economicViews: List<EconomicViewUi> = emptyList(),
-    selectedFindingId: String? = null
+    selectedFindingId: String? = null,
+    ink: Color,
+    colors: ReaderHighlightColors
 ): AnnotatedString = buildAnnotatedString {
-    append(annotatedFindings(text, findings))
+    append(annotatedFindings(text, findings, colors.finding))
     findings.firstOrNull { it.id == selectedFindingId }?.markerRange
         ?.takeIf { it.isWithin(text) }
         ?.let { marker ->
             addStyle(
                 SpanStyle(
-                    background = NewsTargetMarker,
+                    background = colors.selected,
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline
                 ),
@@ -772,16 +802,16 @@ private fun annotatedReaderText(
         }
     economicViews.forEach { view ->
         view.sentenceRange?.takeIf { it.isWithin(text) }?.let {
-            addStyle(SpanStyle(textDecoration = TextDecoration.Underline, color = Fl.Ink), it.start, it.end)
+            addStyle(SpanStyle(textDecoration = TextDecoration.Underline, color = ink), it.start, it.end)
         }
         view.phraseRange?.takeIf { it.isWithin(text) }?.let {
-            addStyle(SpanStyle(background = EconomicPhraseMarker, fontWeight = FontWeight.SemiBold), it.start, it.end)
+            addStyle(SpanStyle(background = colors.economic, fontWeight = FontWeight.SemiBold), it.start, it.end)
         }
     }
     comparisonFocus?.markerRange?.takeIf { it.isWithin(text) }?.let { marker ->
         addStyle(
             SpanStyle(
-                background = ComparisonContextMarker,
+                background = colors.context,
                 fontWeight = FontWeight.SemiBold,
                 textDecoration = TextDecoration.Underline
             ),
@@ -852,13 +882,12 @@ internal fun AnalysisAnnotationDock(
                         modifier = Modifier.weight(1f)
                     )
                     if (hasComparisons) {
-                        Text(
-                            "다른 보도 ${comparisonCount}곳  ›",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Fl.Accent,
-                            maxLines = 1
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("다른 보도 ${comparisonCount}곳", fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold, color = Fl.Accent, maxLines = 1)
+                            Icon(painterResource(R.drawable.ic_portal_chevron_right), contentDescription = null,
+                                tint = Fl.Accent, modifier = Modifier.padding(start = 3.dp).size(14.dp))
+                        }
                     }
                 }
                 Text(
@@ -925,7 +954,7 @@ internal fun FindingDetailSheet(
         onDismissRequest = dismissSheet,
         sheetState = sheetState,
         // Material never moves the sheet directly. App-owned regions arbitrate
-        // dismissal: fixed headers accept a downward drag, and article content
+        // dismissal: fixed headers accept a downward drag, and comparison content
         // accepts it only after its own scroll reaches the top.
         sheetGesturesEnabled = false,
         dragHandle = {
@@ -940,7 +969,7 @@ internal fun FindingDetailSheet(
         containerColor = HomeTokens.OffWhite,
         contentColor = Fl.Ink
     ) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.93f)) {
+        Column(Modifier.fillMaxWidth()) {
             Column(
                 Modifier.fillMaxWidth().then(sectionDismissModifier)
                     .padding(start = 20.dp, end = 8.dp)
@@ -952,7 +981,8 @@ internal fun FindingDetailSheet(
                         onClick = dismissSheet,
                         modifier = Modifier.semantics { contentDescription = "비교 상세 닫기" }
                     ) {
-                        Text("×", fontSize = 23.sp, color = Fl.Muted)
+                        Icon(painterResource(R.drawable.ic_portal_close), contentDescription = null,
+                            tint = Fl.Muted, modifier = Modifier.size(22.dp))
                     }
                 }
                 if (comparisonOverview.isNotBlank()) {
@@ -976,7 +1006,7 @@ internal fun FindingDetailSheet(
                     CoachTooltip(
                         stepLabel = "3 / 3",
                         title = "다른 언론사는 이렇게 썼어요",
-                        body = "아래 기사에서 밑줄 친 문장이 같은 내용을 다룬 부분이에요.",
+                        body = "위아래 표현과 문맥을 비교해 보세요.",
                         primaryLabel = "완료",
                         onPrimary = onCoachDone,
                         secondaryLabel = null,
@@ -989,8 +1019,9 @@ internal fun FindingDetailSheet(
                     )
                 }
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
+            Box(Modifier.weight(1f, fill = false).fillMaxWidth()) {
+                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top) { index ->
                     val page = finding.comparisons[index]
                     NewsComparisonPage(
                         page = page,
@@ -1025,8 +1056,9 @@ internal fun FindingDetailSheet(
                             }.semantics { contentDescription = "이전 비교 기사" },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("‹", fontSize = 24.sp,
-                                color = if (hasPrevious) HomeTokens.Navy else HomeTokens.Hairline)
+                            Icon(painterResource(R.drawable.ic_portal_chevron_left), contentDescription = null,
+                                tint = if (hasPrevious) HomeTokens.Navy else HomeTokens.Hairline,
+                                modifier = Modifier.size(23.dp))
                         }
                         Caption("${pagerState.currentPage + 1} / ${finding.comparisons.size}")
                         Box(
@@ -1037,8 +1069,9 @@ internal fun FindingDetailSheet(
                             }.semantics { contentDescription = "다음 비교 기사" },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("›", fontSize = 24.sp,
-                                color = if (hasNext) HomeTokens.Navy else HomeTokens.Hairline)
+                            Icon(painterResource(R.drawable.ic_portal_chevron_right), contentDescription = null,
+                                tint = if (hasNext) HomeTokens.Navy else HomeTokens.Hairline,
+                                modifier = Modifier.size(23.dp))
                         }
                     }
                 }
@@ -1120,98 +1153,54 @@ private fun NewsComparisonPage(
     onOriginalOpen: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
-    val density = LocalDensity.current
-    val rootView = LocalView.current.rootView
     val scroll = rememberScrollState()
-    val bodyEvidence = page.evidence.filter { it.scope == "BODY" }
     val titleEvidence = page.evidence.filter { it.scope == "TITLE" }
-    val body = remember(page) { annotatedTarget(page.body, bodyEvidence) }
-    val title = remember(page) { annotatedTarget(page.title, titleEvidence) }
-    var layout by remember(page.articleId) { mutableStateOf<TextLayoutResult?>(null) }
-    var viewportHeight by remember(page.articleId) { mutableIntStateOf(0) }
-    var visibleHeight by remember(page.articleId) { mutableIntStateOf(0) }
-    var focused by rememberSaveable(page.articleId) { mutableStateOf(false) }
-    val headerDismissModifier = downwardDismissModifier(onDismiss)
+    val highlightColors = readerHighlightColors()
+    val title = remember(page, highlightColors) { annotatedTarget(page.title, titleEvidence, highlightColors) }
     val pullDismissConnection = rememberPullDownDismissConnection(scroll, onDismiss)
     val speakerLabels = remember(page.evidence) {
         page.evidence.mapNotNull { it.speakerLabel?.takeIf(String::isNotBlank) }
             .distinct()
     }
 
-    LaunchedEffect(layout, visibleHeight, viewportHeight, scroll.maxValue, sheetState.currentValue) {
-        if (focused || bodyEvidence.isEmpty() || sheetState.currentValue == SheetValue.Hidden) {
-            return@LaunchedEffect
-        }
-        val textLayout = layout ?: return@LaunchedEffect
-        val offset = bodyEvidence.first().markerRange.start
-        if (offset !in page.body.indices || visibleHeight <= 0) return@LaunchedEffect
-        if (scroll.maxValue == 0 && textLayout.size.height > viewportHeight) return@LaunchedEffect
-        awaitFrame()
-        val box = textLayout.getBoundingBox(offset)
-        val target = centeredReaderOffset(
-            with(density) { 14.dp.toPx() } + box.top + box.height / 2f,
-            visibleHeight,
-            scroll.maxValue
-        )
-        scroll.scrollTo(target)
-        focused = true
-    }
-
-    Column(Modifier.fillMaxSize().padding(bottom = 8.dp)) {
-        // The pair sits edge to edge above the article; it belongs to the drag-to-dismiss header region.
-        Column(Modifier.fillMaxWidth().then(headerDismissModifier)) {
-            pair?.let { ExpressionPairPanel(it) }
-            Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
-                if (speakerLabels.isNotEmpty()) {
-                    Caption(speakerLabels.joinToString(" · ") { "$it 표현" }, color = Fl.InkDiff)
-                }
-                Caption("${page.publisher.name} · ${formatNewsTimestamp(page.publishedAt)}")
-                Text(title, fontFamily = Fl.Serif, fontSize = 18.sp, lineHeight = 25.sp,
-                    fontWeight = FontWeight.Bold, color = Fl.Ink)
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    FilledPill(text = "이 기사 읽기", onClick = { onOpenArticle(page) })
-                    SourceLink(onClick = {
-                        onOriginalOpen()
-                        uriHandler.openUri(page.originalUrl)
-                    })
-                }
-                HorizontalDivider(color = HomeTokens.Hairline)
+    Column(
+        Modifier.fillMaxWidth().nestedScroll(pullDismissConnection)
+            .verticalScroll(scroll, enabled = sheetState.currentValue == SheetValue.Expanded)
+            .padding(bottom = if (hasFloatingNavigator) 64.dp else 16.dp)
+    ) {
+        pair?.let { ExpressionPairPanel(it) }
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
+            if (speakerLabels.isNotEmpty()) {
+                Caption(speakerLabels.joinToString(" · ") { "$it 표현" }, color = Fl.InkDiff)
             }
-        }
-        Box(
-            Modifier.fillMaxSize().padding(horizontal = 20.dp).onSizeChanged { viewportHeight = it.height }
-                .onGloballyPositioned { coordinates ->
-                    visibleHeight = (rootView.height - coordinates.positionInWindow().y).toInt()
-                        .coerceIn(0, coordinates.size.height)
-                }
-        ) {
-            Column(
-                Modifier.fillMaxSize().nestedScroll(pullDismissConnection)
-                    .verticalScroll(scroll, enabled = sheetState.currentValue == SheetValue.Expanded)
+            Caption("${page.publisher.name} · ${formatNewsTimestamp(page.publishedAt)}")
+            Text(title, fontFamily = Fl.Serif, fontSize = 18.sp, lineHeight = 25.sp,
+                fontWeight = FontWeight.Bold, color = Fl.Ink)
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(body, modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-                    fontFamily = Fl.Serif, fontSize = 15.sp, lineHeight = 27.sp,
-                    color = Fl.Ink, onTextLayout = { layout = it })
-                if (hasFloatingNavigator) Spacer(Modifier.height(64.dp))
+                FilledPill(text = "이 기사 읽기", onClick = { onOpenArticle(page) })
+                SourceLink(onClick = {
+                    onOriginalOpen()
+                    uriHandler.openUri(page.originalUrl)
+                })
             }
         }
     }
 }
 
-private fun annotatedTarget(text: String, evidence: List<com.swpp.team5.frameless.data.ComparisonEvidenceUi>) =
+private fun annotatedTarget(text: String, evidence: List<com.swpp.team5.frameless.data.ComparisonEvidenceUi>, colors: ReaderHighlightColors) =
     buildAnnotatedString {
         append(text)
         evidence.forEach { row ->
             if (row.sentenceRange.isWithin(text)) {
-                addStyle(SpanStyle(background = NewsMarker, textDecoration = TextDecoration.Underline),
+                addStyle(SpanStyle(background = colors.finding, textDecoration = TextDecoration.Underline),
                     row.sentenceRange.start, row.sentenceRange.end)
             }
             if (row.markerRange.isWithin(text)) {
-                addStyle(SpanStyle(background = NewsTargetMarker, fontWeight = FontWeight.Bold),
+                addStyle(SpanStyle(background = colors.selected, fontWeight = FontWeight.Bold),
                     row.markerRange.start, row.markerRange.end)
             }
         }
@@ -1251,8 +1240,8 @@ private fun CoachTermRow(term: String, meaning: String) {
     }
 }
 
-private val EconomicInk = Color(0xFF0F5F58)
-private val EconomicTint = Color(0xFFE7F3F1)
+private val EconomicInk: Color @Composable get() = Fl.InkSame
+private val EconomicTint: Color @Composable get() = Fl.TintSame.copy(alpha = 0.5f)
 private val EconomicPhraseMarker = Color(0xFFD5ECE8)
 /** How a view sees the event: its evaluation, or the move it reports when it evaluates nothing. */
 internal fun economicStanceLabel(stance: String, direction: String? = null): String = when (stance) {
@@ -1364,8 +1353,12 @@ private fun OtherOutletsSection(lens: EconomicLensUi, onOpenArticle: (String) ->
                     .semantics { role = Role.Button; contentDescription = "${outlet.publisher.name} 기사 열기" }
                     .padding(horizontal = 10.dp, vertical = 10.dp)
             ) {
-                Text("${outlet.publisher.name} ›", fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold,
-                    color = Fl.Ink, modifier = Modifier.width(OutletColumn).padding(end = 8.dp))
+                Row(Modifier.width(OutletColumn).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(outlet.publisher.name, fontSize = 13.sp, lineHeight = 19.sp,
+                        fontWeight = FontWeight.Bold, color = Fl.Ink, modifier = Modifier.weight(1f, fill = false))
+                    Icon(painterResource(R.drawable.ic_portal_chevron_right), contentDescription = null,
+                        tint = Fl.Muted, modifier = Modifier.size(14.dp))
+                }
                 Column(Modifier.weight(1f)) {
                     val position = outlet.position
                     if (position != null) EconomicPositionLine(position, fontSize = 13)
@@ -1393,8 +1386,11 @@ internal fun categoryLabel(code: String): String = when (code) {
 @Composable
 private fun ReaderLoading(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Fl.Card)) {
-        Text("←", fontSize = 24.sp, color = Fl.Ink,
-            modifier = Modifier.clickable(onClick = onBack).padding(20.dp))
+        IconButton(onClick = onBack, modifier = Modifier.padding(start = 16.dp, top = 10.dp)
+            .semantics { contentDescription = "기사 목록으로 돌아가기" }) {
+            Icon(painterResource(R.drawable.ic_portal_arrow_back), contentDescription = null,
+                tint = Fl.Ink, modifier = Modifier.size(23.dp))
+        }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = Fl.Accent)
         }

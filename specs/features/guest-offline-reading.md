@@ -3,8 +3,8 @@
 | Field | Value |
 | --- | --- |
 | Status | Implemented |
-| Version | 1.2 |
-| Date | 2026-11-24 |
+| Version | 1.4 |
+| Date | 2026-11-25 |
 | Clients | Android and Web guest access; Android offline cache |
 | API | Existing Django JSON API with optional authentication on public reads |
 | Server database | Existing Supabase PostgreSQL schema; no new server tables |
@@ -20,6 +20,15 @@ retains a bounded read cache for explicitly Saved content.
 
 The server remains the source of truth. Room is a client read cache, not a
 second news database or a general synchronization engine.
+
+[`account-security.md`](account-security.md) Stage 1 protects credential APIs
+without changing optional bearer authentication on public reads. Android excludes
+auth preferences from backup/transfer and recovers unreadable credentials to
+Guest while preserving public Room content. Its browser cookie stage remains
+deferred and unimplemented; it would need to revise Web restoration/logout
+behavior and credential transport while preserving Android's bearer and
+offline-reading contracts.
+Guest access is an API policy; clients do not use Supabase's `anon` database role.
 
 ## 1. Goals and boundaries
 
@@ -53,19 +62,32 @@ second news database or a general synchronization engine.
 
 | Capability | Guest | Authenticated |
 | --- | ---: | ---: |
-| Latest feed and category navigation | Yes | Yes |
+| Home and topic/category navigation | Yes | Yes |
 | Global article search | Yes | Yes |
 | Article detail and stored analysis | Yes | Yes |
 | Comparison evidence and original links | Yes | Yes |
-| Following feed | Sign-in prompt | Yes |
-| Publisher follow management | Sign-in prompt | Yes |
-| Saved route and save/remove mutations | Sign-in prompt | Yes |
+| Subscribed Home feed | Public fallback | Yes |
+| Publisher subscription mutation | Android auth sheet; Web sign-in flow | Yes |
+| Saved route | Android in-place sign-in; Web Login redirect | Yes |
+| Save/remove mutation | Android auth sheet; Web Login redirect | Yes |
 | Registration, login, and logout | Register or sign in | Logout |
 
 `Guest` is a client state with no bearer token. The backend does not create or
 persist a guest identity. Public data returned to a guest always uses
 `is_saved=false` and `is_followed=false` so the existing response shapes remain
 stable.
+
+Separate extension: [Recent-read trends](realtime-trends.md) adds a local
+random guest UUID and short-lived derived read-count keys solely for analytics.
+This is an explicit extension of the no-installation-ID boundary above,
+not a guest account or an identifier required by public read APIs.
+It does not change guest Saved/Following permissions or add identity merging.
+
+Implemented separate extension:
+[Article reactions and Home highlights](article-reactions-and-home-highlights.md)
+allows public reaction-count reads and authenticated-only reaction writes.
+Its new server table belongs to that feature; it does not add guest accounts,
+Room reaction storage, or offline synchronization to this contract.
 
 ## 3. Authentication state and transitions
 
@@ -87,12 +109,14 @@ confirms that an apparently unexpired token is invalid and clears it.
 Logging out clears the bearer token, in-memory personalized state, and that
 user's local Saved relationships. Public article and analysis cache rows remain
 available. If the current route is public, logout keeps the user in that route;
-Following falls back to Latest and Saved returns to the feed.
+Home falls back to public topics and Saved becomes its guest sign-in state.
 
-When a guest selects Saved, Following, source management, or a save control, the
-client presents one shared sign-in explanation. Successful login returns to the
-same public route. It does not automatically replay the protected mutation; the
-user confirms it by selecting the action again.
+When a guest selects the Saved root destination, the client enters Saved and
+renders an in-place sign-in state; tab selection alone never opens Login. When a
+guest selects a subscription or save mutation, the current public route remains
+visible beneath one shared contextual authentication sheet. Login or
+registration begins only from an explicit sheet action. Success returns to the
+origin and does not automatically replay the protected mutation.
 
 ## 4. Public and authenticated API contract
 
@@ -240,9 +264,12 @@ contains an unconfirmed local save or removal.
 The repository is the only layer that coordinates network and Room. UI and
 ViewModels do not call a DAO or `NewsService` directly.
 
-### 6.1 Latest feed
+### 6.1 Home and discovery feeds
 
-1. Request the selected server feed normally; online behavior is unchanged.
+1. Read the selected server feed through the bounded recent-response cache in
+   [News loading and cache reuse](news-loading-cache.md). A fresh online page is
+   reused; an expired page is revalidated. A device known to be offline must not
+   reuse ordinary discovery rows as an offline feed.
 2. On success, display the server page without persisting ordinary feed
    summaries in Room.
 3. On a network failure, query only the active user's Saved relationships whose
@@ -252,9 +279,9 @@ ViewModels do not call a DAO or `NewsService` directly.
 5. If no such rows exist, show the explicit empty offline state rather than
    stale headlines or a false server-empty state. A guest has no offline rows.
 
-### 6.2 Search and Following
+### 6.2 Search and subscribed Home
 
-Search remains server-wide and Following remains account-specific, so neither
+Search remains server-wide and subscribed Home remains account-specific, so neither
 falls back to a partial local query. When offline, the client keeps any already
 visible in-memory rows but explains that refreshing or starting a new request
 requires a connection.
@@ -263,7 +290,10 @@ requires a connection.
 
 1. Read cached article detail and matching cached analysis.
 2. Show valid cached content immediately.
-3. Request article detail and analysis from the server when possible.
+3. Reuse fresh viewer-bound detail and content-matched completed analysis;
+   otherwise request them from the server when possible. Explicit refresh bypasses
+   freshness. Public Room detail alone does not establish a newly restored
+   account's server Saved flag, so that account needs an initial detail read.
 4. Validate and persist each successful response; do not replace valid cached
    data with malformed or failed responses.
 5. If only the article is cached, keep it readable and show analysis as
@@ -334,10 +364,10 @@ the mutation contract.
 
 ### 8.1 Guest
 
-- Launch directly into Latest rather than Login.
+- Launch directly into Home rather than Login.
 - Show `로그인` in the account action.
-- Keep Saved, Following, source management, and save controls discoverable; a
-  selection opens the shared sign-in explanation rather than failing silently.
+- Keep Saved, subscription management, and save controls discoverable. Saved
+  shows its own guest state; mutation actions open the shared contextual sheet.
 - Login and registration return to the prior public route.
 
 ### 8.2 Offline Android
@@ -349,8 +379,12 @@ the mutation contract.
 - Never show a summary-only row that cannot be opened offline.
 - Disabled online-only mutations explain why they cannot complete.
 
-Web has the same guest and protected-action behavior but no persistent offline
-contract in this version.
+Web shares the public-read/protected-write capability boundary and has no
+persistent offline contract. Its Reader bookmark and navigation sign-in actions
+redirect to Login with the current public return path. Android's in-place Saved
+state and contextual auth sheet are not implemented on Web. Direct guest entry
+to `/saved` currently redirects without preserving that destination; this is an
+open return-navigation gap, not a completed contextual-auth flow.
 
 ## 9. Security and data isolation
 
@@ -371,9 +405,10 @@ This slice is complete when:
 
 - Android and Web can reach feed, search, Reader, and stored analysis without an
   account;
-- protected controls consistently request sign-in and return to the same public
-  route;
-- authenticated Saved and Following behavior remains account-isolated;
+- Android Saved renders its guest state without redirecting, while mutation
+  controls request sign-in contextually. Web's protected-entry return contract
+  remains incomplete for direct guest `/saved`, as tracked in its test spec;
+- authenticated Saved and subscription behavior remains account-isolated;
 - Android opens locally complete Saved articles and their verified Reader
   analysis during a network failure without showing non-openable feed rows;
 - offline Saved writes are rejected without optimistic or queued state;

@@ -4,15 +4,14 @@
 | --- | --- |
 | Status | Implemented |
 | Owner | Reader / onboarding feature owner |
-| Related behavior | [`news-app-features.md`](news-app-features.md) §11.8, §12; [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) |
-| Last reviewed | 2026-11-21 |
+| Related behavior | [`Publisher subscriptions`](news-app-features.md#11-publisher-subscriptions); [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §§4–6 |
+| Last reviewed | 2026-11-25 |
 
 ## 0. Product decision
 
-`news-app-features.md` §11.8 kept onboarding out of the Following-sources work,
-and §12 required a separate product decision. The implemented tutorial is that
-separate feature: it is skippable, adds no navigation destination, and does not
-change the Following scope.
+The tutorial is a separate feature from publisher subscriptions: it is skippable,
+adds no server-side tutorial state, and does not change subscription or topic
+selection rules. Its replay entry follows the current portal navigation.
 
 ## 1. Purpose
 
@@ -26,9 +25,11 @@ was worded differently.
 
 - Shown once per installation, after session restore, before the feed. The
   feed still initializes in the background.
-- The feed header's `?` button (left of `+`) shows it again at any time and
-  re-arms the reader coach marks for the next article with findings. On a
-  replay while signed in, `로그인하러 가기` is hidden.
+- One quiet help action in the all-topics `전체 뉴스` section shows it again and
+  re-arms the reader coach marks for the next article with findings. It is not
+  repeated in `정치`, `사회`, `경제`, or `언론사`. MY also exposes
+  `튜토리얼 다시 보기`. On a replay while signed in, `로그인하러 가기` is
+  hidden.
 - Three pages in a horizontal pager:
   1. *같은 사건, 다른 표현* — two example sentences with the differing phrase
      highlighted, and the stance sentence above.
@@ -38,8 +39,9 @@ was worded differently.
   3. *7가지 표현 차이* — the A–G chip labels, each with a one-line summary.
 - `건너뛰기`, `시작하기`, and `로그인하러 가기` all mark onboarding as seen.
   `로그인하러 가기` then opens the existing login screen.
-- System Back on page 2 returns to page 1; on page 1 it follows the default
-  activity behavior.
+- System Back goes to the previous onboarding page. On the first page it closes
+  the intro through the same completion callback and returns to the preserved
+  origin, including MY when replay started there.
 
 ## 3. Reader coach marks (first analyzed article)
 
@@ -52,7 +54,7 @@ start or consume the coach.
 | --- | --- | --- |
 | 1 / 3 | First finding (title first, otherwise body; the body scrolls it into view). Copy mentions that turning off `표현 분석` hides highlights. | Tapping the spotlight or `다음` selects that finding in the annotation dock. |
 | 2 / 3 | The fixed annotation dock. Copy points to the `?` button. | `다음` opens the comparison sheet. If the finding has no comparisons the label reads `완료` (2 / 2) and ends the coach. |
-| 3 / 3 | Inline callout at the top of the comparison sheet: underlined sentence = matching passage; `이 기사 읽기` = read it in the app; `원문 보기` = open the publisher site. | `완료` ends the coach. |
+| 3 / 3 | Inline callout at the top of the comparison sheet: compare the two expressions and their context previews; `이 기사 읽기` = read the full article in the app; `원문 보기` = open the publisher site. | `완료` ends the coach. |
 
 - Outside the spotlight, touches are blocked while a coach mark is visible.
 - Scroll-synced automatic dock replacement is suppressed while any coach step is active;
@@ -68,10 +70,9 @@ start or consume the coach.
 - It opens a dialog listing the seven expression-difference categories A–G,
   using the same names as the chips, each with one baseline → marked example
   from the judging rubric v0.2. Labels from the current card are marked
-  `방금 본 라벨`.
-- The dialog states that labels describe the type of difference and do not
-  judge right or wrong, and that the absence of highlights does not mean an
-  article is neutral.
+  `현재 기준`.
+- The introduction states that labels describe differences rather than judge
+  right or wrong. Do not add a separate notice box below the examples.
 
 ## 5. Persistence
 

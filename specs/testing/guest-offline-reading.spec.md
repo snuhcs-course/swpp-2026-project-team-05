@@ -54,13 +54,13 @@ authenticated offline Saved reads.
   Tested by: `tests.test_news_api.NewsApiTests.test_public_news_reads_allow_guests_and_disable_personalization`
 - [Contract] Article detail and analysis return matching content hashes from the
   stored Article row.\
-  Tested by: `tests.test_news_api.NewsApiTests.test_article_detail_is_exact_and_hidden_articles_are_not_found`,
-  `tests.test_news_api.NewsApiTests.test_article_analysis_projects_findings_and_comparisons`
+  Tested by: `tests.test_news_api.NewsApiTests.test_article_detail_returns_exact_body_and_hides_hidden_article`,
+  `tests.test_news_api.NewsApiTests.test_analysis_projects_source_and_grouped_comparison`
 
 ### Android authentication transitions
 
 - [Unit] A clean install without a session resolves to Guest and initializes
-  the public Latest feed rather than Login.\
+  public Home rather than Login.\
   Tested by: `com.swpp.team5.frameless.ui.viewmodel.AuthViewModelTest.cleanInstallStartsAsGuestWithoutOpeningLogin`,
   `com.swpp.team5.frameless.ui.viewmodel.NewsViewModelTest.initializeLoadsPublishersAndTheCompleteLatestFeed`
 - [Unit] A temporary network failure during session restoration retains an
@@ -76,10 +76,16 @@ authenticated offline Saved reads.
   personalization without leaving the article or replaying the mutation.\
   Tested by: `com.swpp.team5.frameless.ui.viewmodel.NewsViewModelTest.viewerChangeRefreshesPersonalizationWithoutLeavingReader`
 - [State transition] Explicit logout clears personalized ViewModel state and
-  the active user's cached Saved relationships, falls Following back to Latest,
-  and keeps public cache rows.\
+  the active user's cached Saved relationships, falls Home back to public
+  topics, and keeps public cache rows.\
   Tested by: `com.swpp.team5.frameless.ui.viewmodel.NewsViewModelTest.logoutClearsOnlyTheActiveSavedSnapshotAndAlwaysFinishes`,
   `com.swpp.team5.frameless.data.NewsCacheTest.savedSnapshotsAreIsolatedAndClearedPerUser`
+- [Component] Selecting Saved as a guest shows its in-place authentication
+  state and does not open Login until an explicit button is selected.\
+  Tip: add a root-shell Compose test for the implemented guest Saved state.
+- [Component] A guest subscription or bookmark action keeps its origin visible,
+  sends no protected request, and opens the shared contextual auth sheet.\
+  Tip: add publisher-directory and Reader-origin Compose tests.
 
 ### Android Room and repository
 
@@ -167,6 +173,9 @@ authenticated offline Saved reads.
 - [Component] Saved and source management use the same sign-in path, and a
   successful login returns to the prior route without replaying a mutation.\
   Tip: add the successful-login return assertion for each protected entry point.
+  Direct guest `/saved` currently redirects without a return destination in
+  `web/src/App.tsx`; that remains an implementation gap. Reader bookmark and
+  navigation sign-in links already pass their public origin.
 - [Security regression] React Query keys distinguish guest and user identities,
   and account changes cannot display stale saved/followed flags.\
   Tip: render guest, user A, guest, and user B against one QueryClient.
@@ -176,7 +185,7 @@ authenticated offline Saved reads.
 - [Component] Cached content uses a restrained offline notice rather than a
   full-screen error, while a cache miss uses a retryable connection error.\
   Tip: test feed and Reader state matrices.
-- [Component] Starting search, Following, or a Saved mutation offline explains
+- [Component] Starting search, subscribed-Home refresh, or a Saved mutation offline explains
   that a connection is required and preserves existing visible content.\
   Tip: add targeted Android UI state tests.
 - [Component] Saved refreshes by pulling down at the top of its list and has no

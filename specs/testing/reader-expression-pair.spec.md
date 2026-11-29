@@ -2,10 +2,10 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Draft |
+| Status | Implemented with documented gaps |
 | Owner | Android UI owner |
 | Source requirements | [`../features/reader-expression-pair.md`](../features/reader-expression-pair.md) |
-| Last reviewed | 2026-11-19 |
+| Last reviewed | 2026-11-25 |
 
 ## Scope
 
@@ -17,7 +17,7 @@ restyle.
 - Existing sheet behaviour already covered by
   `NewsScreensInstrumentedTest.readerAnnotationOpensFullComparisonDetail`
   (heading, close, overview once, pager, article action).
-- Pixel-level appearance; check by hand on a 360dp emulator.
+- Pixel-level appearance; inspect on a physical 360dp phone.
 
 ## Preconditions
 
@@ -44,6 +44,16 @@ restyle.
 - [Acceptance] Existing sheet behaviour (heading, close, overview once, pager,
   article action) is unchanged.\
   Tested by: `com.swpp.team5.frameless.ui.screens.NewsScreensInstrumentedTest.readerAnnotationOpensFullComparisonDetail`
+- [Acceptance] No full compared body or replacement excerpt area is rendered
+  below the article controls. Paired expressions and their context remain, the
+  original link remains available, and `이 기사 읽기` closes the sheet and
+  passes the unchanged article, including its full body and evidence.\
+  Tested by: `com.swpp.team5.frameless.ui.screens.ExpressionPairInstrumentedTest.comparisonSheetOmitsFullBodyAndKeepsOriginalArticleActions`
+- [Acceptance] The sheet uses its content height rather than reserving an empty
+  full-screen article-reading region; overflowing comparison content remains
+  scrollable and navigation does not cover its final controls.\
+  Tip: inspect the single- and multiple-publisher cases on the physical phone,
+  including enlarged text.
 
 ### Errors and boundaries
 
@@ -63,7 +73,7 @@ restyle.
   `표현 비교` is absent while `이 기사 읽기` is present.
 - [Manual] At 360dp width and 1.3× font scale, both sides stay readable with
   equal weight, enough of the compared article remains visible below the band, and dragging the panel down dismisses the sheet like the header.\
-  Tip: emulator pass; add screenshot tests if the project adopts them.
+  Tip: add a physical-device pass for enlarged text and long publisher names.
 
 - [Acceptance] Each context preview is a single line with end ellipsis.\
   Tip: render a long sentence and assert the context Text's layout has
@@ -77,4 +87,4 @@ restyle.
 ## Undefined behavior
 
 - Pairing when a page has several BODY evidence rows: only the first is shown in
-  the panel; the others remain highlighted in the article below.
+  the panel; `이 기사 읽기` remains available for full-text reading.

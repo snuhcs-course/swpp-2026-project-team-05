@@ -4,6 +4,8 @@ from uuid import uuid4
 
 from django.contrib.auth.hashers import make_password
 from django.db import IntegrityError, transaction
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.test import Client, TestCase
 from django.utils import timezone
 
@@ -27,6 +29,31 @@ from server.models import (
 
 
 class NewsApiTests(TestCase):
+    def test_summary_projections_skip_large_fields_without_extra_queries(self):
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get("/api/v1/articles")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(queries), 1)
+        self.assertEqual(len(response.json()["items"]), 2)
+        for query in queries:
+            self.assertNotIn('"body_text"', query["sql"])
+            self.assertNotIn('"economic_context"', query["sql"])
+            self.assertNotIn('"frame_context"', query["sql"])
+            self.assertNotIn('"issue_table"', query["sql"])
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get("/api/v1/publishers")
+        self.assertEqual(len(queries), 2)
+        self.assertTrue(response.json()["items"][0]["recent_articles"])
+        self.assertTrue(all('"body_text"' not in query["sql"] for query in queries))
+        SavedArticle.objects.create(user=self.user, article=self.source)
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get("/api/v1/saved-articles", **self.auth)
+        self.assertEqual(len(queries), 2)
+        self.assertEqual(response.json()["items"][0]["id"], str(self.source.id))
+        self.assertTrue(all('"body_text"' not in query["sql"] for query in queries))
+        search = self.client.get("/api/v1/articles", {"q": "전격"}).json()
+        self.assertIn("전격", search["items"][0]["search_excerpt"])
+
     def setUp(self):
         self.client = Client()
         self.user = UserAccount.objects.create(
@@ -163,6 +190,103 @@ class NewsApiTests(TestCase):
         self.assertEqual(follow.status_code, 401)
         remove = self.client.delete(f"/api/v1/saved-articles/{self.source.id}")
         self.assertEqual(remove.status_code, 401)
+
+    def test_story_feed_groups_coverage_and_is_stable(self):
+        first = self.client.get("/api/v1/stories")
+        second = self.client.get("/api/v1/stories")
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.json(), second.json())
+        self.assertEqual(len(first.json()["items"]), 1)
+        story = first.json()["items"][0]
+        self.assertEqual(story["story_key"], f"cluster:{self.cluster.id}")
+        self.assertEqual(story["publisher_count"], 2)
+        self.assertEqual(
+            {publisher["code"] for publisher in story["publishers"]},
+            {"yna", "mbc"},
+        )
+
+    def test_story_feed_does_not_change_article_search(self):
+        response = self.client.get("/api/v1/articles", {"q": "정부"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual({row["id"] for row in response.json()["items"]},
+                         {str(self.source.pk), str(self.target.pk)})
+        self.assertEqual(response.json()["total_count"], 2)
+        grouped = self.client.get("/api/v1/stories").json()["items"]
+        self.assertEqual(len(grouped), 1)
+        self.assertEqual(grouped[0]["publisher_count"], 2)
+
+    def test_story_feed_prefers_a_followed_publisher(self):
+        UserPublisherFollow.objects.create(user=self.user, publisher=self.mbc)
+        response = self.client.get("/api/v1/stories", **self.auth)
+        self.assertEqual(response.status_code, 200)
+        representative = response.json()["items"][0]["representative_article"]
+        self.assertEqual(representative["publisher"]["code"], "mbc")
+
+    def test_following_story_feed_requires_auth_and_filters_topics(self):
+        self.assertEqual(
+            self.client.get("/api/v1/stories?scope=FOLLOWING").status_code,
+            401,
+        )
+        UserPublisherFollow.objects.create(user=self.user, publisher=self.mbc)
+        response = self.client.get("/api/v1/stories?scope=FOLLOWING", **self.auth)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()["items"]), 1)
+        self.assertEqual(
+            response.json()["items"][0]["representative_article"]["publisher"]["code"],
+            "mbc",
+        )
+
+    def test_story_feed_cursor_is_stable_and_context_bound(self):
+        second_cluster = StoryCluster.objects.create(
+            internal_label="후속 정책",
+            category=NewsCategory.POLITICS,
+            analysis_status=AnalysisStatus.READY,
+        )
+        Article.objects.create(
+            publisher=self.yna,
+            story_cluster=second_cluster,
+            canonical_url="https://example.com/second-cluster",
+            title="후속 정책 기사",
+            body_text="후속 정책 본문",
+            content_hash="1" * 64,
+            category=NewsCategory.POLITICS,
+            published_at=timezone.now() - timedelta(days=1),
+        )
+        first = self.client.get("/api/v1/stories?category=POLITICS&limit=1")
+        self.assertEqual(first.status_code, 200)
+        cursor = first.json()["next_cursor"]
+        self.assertIsNotNone(cursor)
+        second = self.client.get(
+            "/api/v1/stories",
+            {"category": "POLITICS", "limit": 1, "cursor": cursor},
+        )
+        self.assertEqual(second.status_code, 200)
+        self.assertNotEqual(
+            first.json()["items"][0]["story_key"],
+            second.json()["items"][0]["story_key"],
+        )
+        invalid = self.client.get(
+            "/api/v1/stories",
+            {"category": "SOCIETY", "limit": 1, "cursor": cursor},
+        )
+        self.assertEqual(invalid.status_code, 400)
+        self.assertEqual(invalid.json()["error"]["code"], "INVALID_CURSOR")
+
+    def test_story_feed_keeps_unclustered_articles(self):
+        article = Article.objects.create(
+            publisher=self.yna,
+            story_cluster=None,
+            canonical_url="https://example.com/unclustered",
+            title="아직 묶이지 않은 기사",
+            body_text="기사 본문",
+            content_hash="2" * 64,
+            category=NewsCategory.SOCIETY,
+            published_at=timezone.now() + timedelta(minutes=1),
+        )
+        response = self.client.get("/api/v1/stories?category=SOCIETY")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["items"][0]["story_key"], f"article:{article.id}")
+        self.assertEqual(response.json()["items"][0]["publisher_count"], 1)
 
     def test_invalid_supplied_token_is_not_downgraded_to_guest(self):
         for authorization in ("Bearer invalid-token", "Basic malformed"):
@@ -807,11 +931,23 @@ class NewsApiTests(TestCase):
         self.assertEqual(wrong_query.json()["error"]["code"], "INVALID_CURSOR")
 
     def test_search_validates_query_length_and_feed_shape_is_unchanged(self):
-        for query in ("한", "가" * 101):
-            with self.subTest(length=len(query)):
-                response = self.client.get("/api/v1/articles", {"q": query}, **self.auth)
-                self.assertEqual(response.status_code, 400)
-                self.assertIn("q", response.json()["error"]["fields"])
+        single = self.client.get("/api/v1/articles", {"q": " 정 "})
+        self.assertEqual(single.status_code, 200)
+        self.assertEqual(single.json()["total_count"], 2)
+        self.assertEqual(
+            {row["id"] for row in single.json()["items"]},
+            {str(self.source.id), str(self.target.id)},
+        )
+        boundary = self.client.get("/api/v1/articles", {"q": "가" * 100}, **self.auth)
+        self.assertEqual(boundary.status_code, 200)
+        self.assertEqual(boundary.json()["total_count"], 0)
+        response = self.client.get("/api/v1/articles", {"q": "가" * 101}, **self.auth)
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("q", response.json()["error"]["fields"])
+
+        blank = self.client.get("/api/v1/articles", {"q": "  "}, **self.auth)
+        self.assertEqual(blank.status_code, 200)
+        self.assertNotIn("total_count", blank.json())
 
         feed = self.client.get("/api/v1/articles", **self.auth)
         self.assertNotIn("search_excerpt", feed.json()["items"][0])
@@ -952,7 +1088,8 @@ class NewsApiTests(TestCase):
             self.client.get(
                 "/api/v1/articles?category=POLITICS&scope=FOLLOWING", **self.auth
             )
-        with self.assertNumQueries(2):
+        # Auth + publisher directory + one bounded window query for three previews per publisher.
+        with self.assertNumQueries(3):
             self.client.get("/api/v1/publishers", **self.auth)
         with self.assertNumQueries(4):
             self.client.get(f"/api/v1/articles/{self.source.id}/analysis", **self.auth)
