@@ -61,9 +61,10 @@ import androidx.compose.ui.unit.sp
 import com.swpp.team5.frameless.BuildConfig
 import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.ui.components.PublisherLogo
-import com.swpp.team5.frameless.ui.components.ArticleRowContent
 import com.swpp.team5.frameless.ui.components.PublisherArticleGroup
 import com.swpp.team5.frameless.ui.components.teaser
+import com.swpp.team5.frameless.ui.components.discoveryFeedBlocks
+import com.swpp.team5.frameless.ui.components.discoveryFeedItems
 import com.swpp.team5.frameless.ui.components.BrandRow
 import com.swpp.team5.frameless.data.AppSession
 import com.swpp.team5.frameless.data.AppearanceMode
@@ -163,6 +164,7 @@ internal fun PortalHomeScreen(
     val trendCount = if (trendsExpanded) 5 else 2
     val trending = trends.page?.items.orEmpty().take(trendCount)
     val latest = stories.take(7)
+    val latestBlocks = remember(latest) { discoveryFeedBlocks(latest) }
     PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = onRetry,
         modifier = Modifier.fillMaxSize().testTag("home-feed")) {
     LazyColumn(
@@ -291,11 +293,7 @@ internal fun PortalHomeScreen(
                 else -> "표시할 최신 기사가 없어요"
             }) }
         } else {
-            items(latest, key = { "major:${it.storyKey}" }) { story ->
-                LatestNewsRow(story.representativeArticle, story.publisherCount) {
-                    onArticle(story.representativeArticle.id)
-                }
-            }
+            discoveryFeedItems(latestBlocks, "major", onArticle)
         }
         item {
             Spacer(Modifier.fillMaxWidth().height(8.dp).background(PortalSoft))
@@ -460,36 +458,6 @@ private fun BreakingNewsRow(label: String, article: ArticleSummary, onClick: () 
             modifier = Modifier.weight(1f)
         )
     }
-}
-
-@Composable
-private fun LatestNewsRow(article: ArticleSummary, publisherCount: Int, onClick: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 18.dp)
-            .clickable(onClick = onClick)
-            .padding(vertical = 13.dp)
-    ) {
-        ArticleRowContent(article.thumbnailUrl) {
-        Text(
-            article.title,
-            fontSize = 14.5.sp,
-            lineHeight = 20.sp,
-            fontWeight = FontWeight.Medium,
-            color = Fl.Ink,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-            Text(article.category.label, fontSize = 10.sp, color = Fl.Muted, fontWeight = FontWeight.Bold)
-            Text(" · ${article.publisher.name}", fontSize = 10.sp, color = Fl.Muted,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            if (publisherCount > 1) {
-                Text(" · ${publisherCount}개 언론사", fontSize = 10.sp, color = Fl.Accent, fontWeight = FontWeight.Bold)
-            }
-        }
-        }
-    }
-    HorizontalDivider(color = PortalLine, modifier = Modifier.padding(horizontal = 18.dp))
 }
 
 @Composable

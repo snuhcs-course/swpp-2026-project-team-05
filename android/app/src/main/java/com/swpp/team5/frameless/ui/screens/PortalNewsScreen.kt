@@ -39,6 +39,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -58,8 +61,9 @@ import com.swpp.team5.frameless.data.ArticleSummary
 import com.swpp.team5.frameless.ui.components.ArticleRowContent
 import com.swpp.team5.frameless.ui.components.PublisherArticleGroup
 import com.swpp.team5.frameless.ui.components.teaser
+import com.swpp.team5.frameless.ui.components.discoveryFeedBlocks
+import com.swpp.team5.frameless.ui.components.discoveryFeedItems
 import com.swpp.team5.frameless.data.PublisherItem
-import com.swpp.team5.frameless.data.StorySummary
 import com.swpp.team5.frameless.ui.theme.Fl
 import com.swpp.team5.frameless.ui.viewmodel.NewsSection
 import com.swpp.team5.frameless.ui.viewmodel.PortalDiscoveryState
@@ -196,18 +200,28 @@ private fun NewsSectionTabs(selected: NewsSection, onSection: (NewsSection) -> U
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun StoryFeed(
+internal fun StoryFeed(
     state: PortalDiscoveryState,
     listState: LazyListState,
     onRefresh: () -> Unit,
     onRetry: () -> Unit,
     onLoadMore: () -> Unit,
     onArticle: (String) -> Unit,
-    onTutorial: (() -> Unit)?
+    onTutorial: (() -> Unit)? = null
 ) {
     val pullState = rememberPullToRefreshState()
-    LaunchedEffect(listState.firstVisibleItemIndex, state.newsStories.size, state.newsNextCursor) {
-        if (state.newsStories.isNotEmpty() && listState.firstVisibleItemIndex >= state.newsStories.lastIndex - 4) {
+    val blocks = remember(state.newsStories, state.newsPageEnds) {
+        discoveryFeedBlocks(state.newsStories, state.newsPageEnds)
+    }
+    val prefix = "news-${state.newsSection.name}"
+    val tailKeys = remember(blocks, prefix) { blocks.takeLast(4).map { "$prefix:${it.key}" }.toSet() }
+    val tailVisible by remember(listState, tailKeys) {
+        derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key in tailKeys } }
+    }
+    LaunchedEffect(tailVisible, state.newsNextCursor, state.isLoadingMore, state.nextPageError,
+        state.isNewsLoading, state.isNewsRefreshing) {
+        if (tailVisible && state.newsNextCursor != null && !state.isLoadingMore &&
+            !state.isNewsLoading && !state.isNewsRefreshing && state.nextPageError == null) {
             onLoadMore()
         }
     }
@@ -235,7 +249,7 @@ private fun StoryFeed(
                 )
             }
         ) {
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize().testTag("news-story-feed")) {
                 state.newsError?.let { message ->
                     item { Text(message, color = Fl.Muted, fontSize = 12.sp,
                         modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)) }
@@ -243,9 +257,7 @@ private fun StoryFeed(
                 if (onTutorial != null) {
                     item { AnalysisGuideCard(onTutorial) }
                 }
-                items(state.newsStories, key = StorySummary::storyKey) { story ->
-                    StoryRow(story) { onArticle(story.representativeArticle.id) }
-                }
+                discoveryFeedItems(blocks, prefix, onArticle)
                 if (state.isLoadingMore) item { PortalInlineLoading() }
                 state.nextPageError?.let { error ->
                     item { PortalInlineRetry(error, onLoadMore) }
@@ -278,43 +290,6 @@ private fun AnalysisGuideCard(onClick: () -> Unit) {
         Icon(painterResource(R.drawable.ic_portal_chevron_right), contentDescription = null,
             tint = Fl.Muted, modifier = Modifier.size(20.dp))
     }
-}
-
-@Composable
-private fun StoryRow(story: StorySummary, onClick: () -> Unit) {
-    val article = story.representativeArticle
-    Column(
-        Modifier.fillMaxWidth().background(Fl.Card).clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 15.dp)
-    ) {
-        ArticleRowContent(article.thumbnailUrl) {
-        Text(
-            article.title,
-            fontSize = 16.sp,
-            lineHeight = 22.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Fl.Ink,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(article.publisher.name, fontSize = 10.5.sp, color = Fl.Muted,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            if (story.publisherCount > 1) {
-                Spacer(Modifier.width(7.dp))
-                Text(
-                    "${story.publisherCount}개 언론사",
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Fl.Accent,
-                    modifier = Modifier.background(Fl.Accent.copy(alpha = 0.11f), RoundedCornerShape(20.dp))
-                        .padding(horizontal = 7.dp, vertical = 3.dp)
-                )
-            }
-        }
-        }
-    }
-    HorizontalDivider(color = Fl.Line, modifier = Modifier.padding(horizontal = 18.dp))
 }
 
 @Composable

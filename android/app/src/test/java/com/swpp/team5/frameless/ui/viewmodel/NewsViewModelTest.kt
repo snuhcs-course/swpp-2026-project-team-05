@@ -127,15 +127,18 @@ class NewsViewModelTest {
         mainLooper.idle()
         vm.loadMoreNews()
         mainLooper.idle()
+        assertEquals(listOf(1, 2), vm.discovery.newsPageEnds)
         vm.selectNewsSection(NewsSection.SOCIETY)
         mainLooper.idle()
         vm.selectNewsSection(NewsSection.POLITICS)
         mainLooper.idle()
         assertEquals(listOf("a", "b"), vm.discovery.newsStories.map { it.representativeArticle.id })
+        assertEquals(listOf(1, 2), vm.discovery.newsPageEnds)
         assertEquals(null, vm.discovery.newsNextCursor)
         vm.refreshNews()
         mainLooper.idle()
         assertEquals(listOf("fresh"), vm.discovery.newsStories.map { it.representativeArticle.id })
+        assertEquals(listOf(1), vm.discovery.newsPageEnds)
         assertEquals("new-next", vm.discovery.newsNextCursor)
     }
 

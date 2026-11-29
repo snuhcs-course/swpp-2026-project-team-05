@@ -517,7 +517,9 @@ internal stack trace.
   discovery surface retains its section, search, rows, and scroll context.
 - Reader back returns to its recorded origin from loaded, loading, and error
   states; it must not fall through to Android's app-exit behavior.
-- Reuse the compact feed row and current Reader navigation.
+- Use compact Saved rows with an optional 80×60 dp right-hand thumbnail and
+  current Reader navigation. Missing/failed photos reclaim the text width;
+  preserve saved order instead of applying discovery's photo/text groups.
 - Apply confirmed save state consistently across discovery, Reader, and Saved. Failed
   requests are not shown optimistically or queued for later synchronization.
 - Save progress and errors belong to an article ID. A pending save blocks only
@@ -607,7 +609,8 @@ implemented Following control until its own navigation is redesigned.
 
 - The `언론사` News tab is the primary publisher directory and subscription
   surface. Each publisher block exposes identity, one subscription action, and
-  up to three plain headlines and two photo cards from five recent articles,
+  up to three plain headlines and two photo cards from five recent articles
+  (a lone photo candidate joins the text headlines instead),
   using the shared layout in [Article images §10](article-images.md#10-discovery-thumbnails-and-publisher-previews).
 - MY exposes a second `구독한 언론사 관리` entry to the same account data.
 - Selecting publisher identity or `더보기` opens that publisher's ordinary

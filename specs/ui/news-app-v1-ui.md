@@ -266,11 +266,15 @@ Root-shell and discovery behavior:
   repeated in category or publisher sections. MY may retain `튜토리얼 다시
   보기`.
 
-- Sort by publication time descending with stable cursor pagination.
+- Fetch by publication time descending with stable cursor pagination. Android
+  Home major news and general/category News arrange groups of up to eight as
+  photo cards followed by text-only headlines. Keep original order within each
+  partition and retain completed groups when appending pages. Use quiet spacing
+  rather than photo/text section labels; titles use natural one/two-line height.
 - The earlier article-feed evaluation rule moves six reviewed examples already
   present in a loaded Latest page to the front. It remains in Web's article feed
   and Android's legacy feed helper; current Android Home/News story lists use
-  the server's topic ordering. No extra page is fetched to find an example.
+  the server's topic ordering within their photo/text groups. No extra page is fetched to find an example.
 - Group repeated coverage before pagination according to
   [`../features/story-feed.md`](../features/story-feed.md).
 - On Web, search is part of the feed content, Latest/Following is an inline

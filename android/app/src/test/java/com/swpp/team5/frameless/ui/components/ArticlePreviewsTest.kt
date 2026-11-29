@@ -41,12 +41,17 @@ class ArticlePreviewsTest {
         for (photos in 0..5) {
             val input = (0..4).map { teaser("$it", it < photos) }
             val result = publisherPreviewLayout(input + input)
-            assertEquals(input.take(minOf(photos, 2)), result.photos)
-            assertEquals(input.drop(minOf(photos, 2)).take(3), result.headlines)
+            val paired = if (photos >= 2) 2 else 0
+            assertEquals(input.take(paired), result.photos)
+            assertEquals(if (photos == 1) input.take(4) else input.drop(paired).take(3), result.headlines)
             val ids = (result.headlines + result.photos).map { it.id }
             assertEquals(ids.distinct(), ids)
         }
         assertTrue(publisherPreviewLayout(emptyList()).photos.isEmpty())
+        val lastPhoto = (0..4).map { teaser("$it", it == 4) }
+        val single = publisherPreviewLayout(lastPhoto)
+        assertTrue(single.photos.isEmpty())
+        assertEquals(listOf("0", "1", "2", "4"), single.headlines.map { it.id })
     }
 
     @Test

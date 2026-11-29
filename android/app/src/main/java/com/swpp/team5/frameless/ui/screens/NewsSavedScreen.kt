@@ -35,10 +35,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swpp.team5.frameless.ui.theme.Fl
 import com.swpp.team5.frameless.ui.components.ArticleBookmarkIcon
+import com.swpp.team5.frameless.ui.components.ArticleRowContent
+import com.swpp.team5.frameless.data.ArticleSummary
 import com.swpp.team5.frameless.ui.components.edgeSwipeBack
 import com.swpp.team5.frameless.ui.viewmodel.SavedArticlesState
 
@@ -132,7 +135,7 @@ internal fun NewsSavedScreen(
                         }
                     }
                     items(state.items, key = { it.id }) { article ->
-                        ArticleFeedRow(
+                        SavedArticleRow(
                             article = article,
                             onClick = { onArticle(article.id) }
                         )
@@ -156,6 +159,21 @@ internal fun NewsSavedScreen(
                     item { Spacer(Modifier.size(24.dp)) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun SavedArticleRow(article: ArticleSummary, onClick: () -> Unit) {
+    Box(Modifier.fillMaxWidth().background(Fl.Card).clickable(onClick = onClick)
+        .padding(horizontal = 18.dp, vertical = 15.dp).testTag("saved-row-${article.id}")) {
+        ArticleRowContent(article.thumbnailUrl) {
+            Text(article.title, fontSize = 15.5.sp, lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold, color = Fl.Ink, maxLines = 2,
+                overflow = TextOverflow.Ellipsis)
+            Text(listOf(article.category.label, article.publisher.name).filter { it.isNotBlank() }.joinToString(" · "),
+                fontSize = 10.5.sp, lineHeight = 14.sp, color = Fl.Muted, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         }
     }
 }

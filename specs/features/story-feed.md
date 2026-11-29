@@ -150,6 +150,12 @@ app update.
 
 ## 6. Android presentation and navigation
 
+Home major news and the general/category News sections present each fetched
+page in groups of up to eight stories: photo cards first, then text-only
+headlines. Order inside each partition follows the response. Retained page
+boundaries keep appended pages and Reader/section returns from rearranging an
+earlier partial group. See [article images §10](article-images.md#10-discovery-thumbnails-and-publisher-previews).
+
 A topic row shows the representative headline, representative publisher,
 and restrained coverage metadata such as `외 3개 언론사`. Android list rows omit
 publication/relative time; the API still carries it for ordering and Reader.
