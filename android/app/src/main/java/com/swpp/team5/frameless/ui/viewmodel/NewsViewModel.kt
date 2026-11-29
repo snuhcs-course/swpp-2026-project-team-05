@@ -162,6 +162,7 @@ internal data class PortalDiscoveryState(
     val subscribedError: String? = null,
     val newsSection: NewsSection = NewsSection.NEWS,
     val newsStories: List<StorySummary> = emptyList(),
+    val newsPageEnds: List<Int> = emptyList(),
     val newsNextCursor: String? = null,
     val isNewsLoading: Boolean = false,
     val isNewsRefreshing: Boolean = false,
@@ -274,7 +275,7 @@ internal class NewsViewModel(
     private val savedMutationJobs = mutableMapOf<String, Job>()
     private var homeRequested = false
     private var newsRequested = false
-    private data class SectionSnapshot(val items: List<StorySummary>, val cursor: String?, val first: StoryPage?)
+    private data class SectionSnapshot(val items: List<StorySummary>, val cursor: String?, val first: StoryPage?, val pageEnds: List<Int>)
     private val newsSections = mutableMapOf<NewsSection, SectionSnapshot>()
     private var newsFirstPage: StoryPage? = null
     private var readerOrigin = NewsRoute.FEED
@@ -380,6 +381,7 @@ internal class NewsViewModel(
             isSubscribedLoading = false,
             subscribedError = null,
             newsStories = emptyList(),
+            newsPageEnds = emptyList(),
             newsNextCursor = null,
             newsError = null,
             isNewsOffline = false,
@@ -666,13 +668,14 @@ internal class NewsViewModel(
         if (discovery.newsSection == section &&
             (section == NewsSection.PUBLISHERS || discovery.newsStories.isNotEmpty())) return
         newsSections[discovery.newsSection] = SectionSnapshot(
-            discovery.newsStories, discovery.newsNextCursor, newsFirstPage)
+            discovery.newsStories, discovery.newsNextCursor, newsFirstPage, discovery.newsPageEnds)
         newsStoryJob?.cancel()
         val cached = newsSections[section]
         newsFirstPage = cached?.first
         discovery = discovery.copy(
             newsSection = section,
             newsStories = cached?.items.orEmpty(),
+            newsPageEnds = cached?.pageEnds.orEmpty(),
             newsNextCursor = cached?.cursor,
             isNewsLoading = false, isNewsRefreshing = false, isLoadingMore = false,
             newsError = null, isNewsOffline = false, nextPageError = null
@@ -707,6 +710,7 @@ internal class NewsViewModel(
                 val retainPages = !refreshing && newsFirstPage === page
                 discovery = discovery.copy(
                     newsStories = if (retainPages) discovery.newsStories else page.items,
+                    newsPageEnds = if (retainPages) discovery.newsPageEnds else listOf(page.items.size).filter { it > 0 },
                     newsNextCursor = if (retainPages) discovery.newsNextCursor else page.nextCursor,
                     isNewsLoading = false, isNewsRefreshing = false, newsError = null,
                     isNewsOffline = false
@@ -746,6 +750,7 @@ internal class NewsViewModel(
         }
         discovery = discovery.copy(
             newsStories = items,
+            newsPageEnds = if (offline) listOf(items.size).filter { it > 0 } else discovery.newsPageEnds,
             newsNextCursor = if (offline) null else discovery.newsNextCursor,
             isNewsLoading = false, isNewsRefreshing = false, isLoadingMore = false,
             isNewsOffline = offline,
@@ -767,6 +772,8 @@ internal class NewsViewModel(
                 if (discovery.newsSection != section) return@launch
                 discovery = discovery.copy(
                     newsStories = discovery.newsStories + page.items,
+                    newsPageEnds = if (page.items.isEmpty()) discovery.newsPageEnds
+                        else discovery.newsPageEnds + (discovery.newsStories.size + page.items.size),
                     newsNextCursor = page.nextCursor,
                     isLoadingMore = false
                 )

@@ -227,7 +227,10 @@ passwords remain usable without email verification.
 Android Home and the `전체 뉴스`, `정치`, `사회`, and `경제` News sections use the
 topic-grouped endpoint defined in
 [`story-feed.md`](../features/story-feed.md). Topics order by their newest
-eligible article and use stable cursor pagination. One topic row shows its
+eligible article in the API and use stable cursor pagination. Android presents
+each fetched page in groups of up to eight, with photo cards followed by
+text-only headlines, preserving order within each partition and retaining
+earlier page boundaries during pagination and navigation. One topic item shows its
 representative article's publisher and headline plus a quiet distinct-publisher
 count. Android list rows omit publication/relative time; publication timestamps
 remain in the API, ordering and full Reader. Tapping a topic opens the ordinary

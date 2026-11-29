@@ -29,9 +29,12 @@ internal data class PublisherPreviewLayout(val headlines: List<ArticleTeaser>, v
 
 internal fun publisherPreviewLayout(articles: List<ArticleTeaser>): PublisherPreviewLayout {
     val recent = articles.distinctBy { it.id }.take(5)
-    val photos = recent.filter { articleImageUrlOrNull(it.thumbnailUrl) != null }.take(2)
-    val photoIds = photos.mapTo(mutableSetOf()) { it.id }
-    return PublisherPreviewLayout(recent.filter { it.id !in photoIds }.take(3), photos)
+    val candidates = recent.filter { articleImageUrlOrNull(it.thumbnailUrl) != null }.take(2)
+    val candidateIds = candidates.mapTo(mutableSetOf()) { it.id }
+    val headlineIds = recent.filter { it.id !in candidateIds }.take(3).mapTo(mutableSetOf()) { it.id }
+    val photos = candidates.takeIf { it.size == 2 }.orEmpty()
+    if (candidates.size == 1) headlineIds += candidates.single().id
+    return PublisherPreviewLayout(recent.filter { it.id in headlineIds }, photos)
 }
 
 @Composable
@@ -63,15 +66,7 @@ internal fun PublisherArticleGroup(articles: List<ArticleTeaser>, onArticle: (St
                 modifier = Modifier.fillMaxWidth().clickable { onArticle(article.id) }.padding(vertical = 12.dp))
             if (index < layout.headlines.lastIndex) HorizontalDivider(color = Fl.Line.copy(alpha = 0.65f))
         }
-        if (layout.photos.size == 1) {
-            val article = layout.photos.single()
-            Box(Modifier.fillMaxWidth().clickable { onArticle(article.id) }.padding(vertical = 12.dp)) {
-                ArticleRowContent(article.thumbnailUrl) {
-                    Text(article.title, fontSize = 14.sp, lineHeight = 21.sp, color = Fl.Ink,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        } else if (layout.photos.isNotEmpty()) {
+        if (layout.photos.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 layout.photos.forEach { article ->

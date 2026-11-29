@@ -369,25 +369,47 @@ hydrate body text or full image arrays, fetch article detail per row, or issue
 one query per thumbnail. Publisher previews return at most five latest eligible
 articles per publisher through the existing bounded window query.
 
-Android Home `주요 뉴스`, News `전체 뉴스`/`정치`/`사회`/`경제`, and an opened
-publisher's article list show an 80×60 dp right-hand thumbnail with 4:3 cropping,
-6 dp corners and a 12 dp text gap. Keep the existing headline/metadata hierarchy.
-No image, invalid URL or load failure leaves a text-only row using the full
-width, without an icon, label, empty tile or independent image action. Reader
-continues fitting whole images at their original ratio.
+Android Home `주요 뉴스` and News `전체 뉴스`/`정치`/`사회`/`경제` use editorial
+groups of at most eight stories. Within each group, show photo stories first in two equal columns,
+followed by full-width headlines for stories without a valid photo. Preserve server order within each partition and every Reader
+destination; do not omit stories to fill a visual quota. Headlines naturally
+occupy one or two lines, followed immediately by quiet publisher/source-count
+metadata. Do not reserve a blank second title line or add photo/text section
+labels. Photo cards use 16:9 crops, modest corners, and titles capped at two
+lines. Photo cards always form complete pairs. An odd last photo candidate stays in
+the text-headline partition, in its original relative order, so no article is
+lost and no single wide card or vacant grid cell is introduced. Empty partitions
+allocate no heading or placeholder.
+
+Group each fetched API page separately. Retain cumulative page boundaries with
+the existing News section snapshot, so appending a page never repartitions the
+last partial group of an earlier page. Reader return and section round trips
+derive identical item keys/order from that snapshot. Explicit refresh may
+replace the groups. Pagination observes visible rendered block keys near the
+end, rather than comparing lazy item indexes with the raw article count.
+This remains client presentation state, with no new API or database structure.
+An image failure retains its card position, title and action while removing the
+failed image area; it does not move stories between groups during reading.
+
+Saved and an opened publisher's article list retain an 80×60 dp right-hand thumbnail,
+with 4:3 cropping, 6 dp corners and a 12 dp text gap. Missing/failed photos use
+the full text width without a replacement icon or empty tile. Reader continues
+fitting whole images at their original ratio. Saved retains the server's saved
+order and pagination, with no photo/text grouping. Offline thumbnails are best
+effort from the same bounded image cache and never determine offline eligibility.
 
 Home `구독한 언론사` and each publisher block in News `언론사` instead share
 one compact preview layout. From at most five recent articles, reserve the first
 two with photos for cards and show up to three remaining articles as text-only
 headlines above them. Preserve input order within both groups; never repeat an
 article in both groups. Two photo cards sit side by side with equal width and
-16:9 images, then two-line titles. With only one photo, use one compact horizontal
-photo/title row so no vacant second card is allocated. With none, retain up to
-three plain headlines. A photo failure removes its image area while retaining
+16:9 images, then two-line titles. With only one photo candidate, keep that article as a text headline alongside
+up to three other headlines in original order; no single photo card is shown.
+With none, retain up to three plain headlines. A photo failure removes its image area while retaining
 the headline and Reader destination. Publisher identity/subscription actions and
 Home's selected-logo behavior remain unchanged.
 
-Search, Saved, trends and Web may decode/ignore the additive URL but their
+Search, trends and Web may decode/ignore the additive URL but their
 current UI does not gain thumbnails in this scope. Older responses without the
 field remain text-only. In-memory list caches carry the optional URL; complete
 offline Saved summaries may derive it from their existing cached detail images.
