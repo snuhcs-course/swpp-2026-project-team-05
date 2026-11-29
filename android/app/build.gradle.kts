@@ -29,6 +29,9 @@ val localProperties = Properties().apply {
 val backendBaseUrl = providers.gradleProperty("framelessBackendUrl").orNull
     ?: localProperties.getProperty("framelessBackendUrl")
     ?: "https://frameless-team05-api.vercel.app"
+val reportEmail = (providers.gradleProperty("framelessReportEmail").orNull
+    ?: localProperties.getProperty("framelessReportEmail")
+    ?: "najaga0403@gmail.com").filter { it.isLetterOrDigit() || it in "@._+-" }
 
 // Release signing for store uploads. The keystore and its passwords stay outside the repository; pass the path of a
 // keystore.properties file (storeFile, storePassword, keyAlias, keyPassword) as -PframelessSigning=<path> or put
@@ -53,6 +56,8 @@ android {
         versionName = "1.0.0"
 
         buildConfigField("String", "BACKEND_BASE_URL", "\"${backendBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        // MY → 문제 신고 sends to this address (specs/features/problem-report.md); empty hides the item.
+        buildConfigField("String", "REPORT_EMAIL", "\"$reportEmail\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
