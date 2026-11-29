@@ -123,6 +123,13 @@ v1 schema for migration; keep any requested device evidence separate.
     become finding targets or shift stored analysis coordinates.
     Tested by: `com.swpp.team5.frameless.ui.components.ArticleImageAnchorTest.allPositionedPhotosLoadOnEntryAndSplitMarkerTapsKeepTheSameFinding`, `com.swpp.team5.frameless.ui.screens.ReaderBodyLayoutTest.splitMarkersUseRealFragmentsAndSharedGeometryRestoresTextAfterImageReflow`.
 
+    Photo-adjacent whitespace is omitted from the displayed fragment only.
+    Source blocks still reconstruct the exact body, interior paragraph breaks
+    remain, and a photo following visible text has a single 12 dp top gap.
+    Leading photos and whitespace-only fragments add no top gap. Findings after
+    omitted whitespace still open the finding at the original global range.
+    Tested by: `com.swpp.team5.frameless.ui.screens.ReaderBodyGeometryTest.photoBoundaryWhitespaceIsPresentationOnly`, `com.swpp.team5.frameless.ui.components.ArticleImageAnchorTest.photoBoundarySpacingIsCompactAndFindingTargetsKeepTheirSourceOffsets`.
+
 14. The common Reader geometry mapping drives scroll selection, comparison
     focus and coach marks across all text blocks. It uses real marker-fragment
     bounds rather than a rectangle spanning a photograph. Deduplicate fragments

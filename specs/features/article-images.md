@@ -235,6 +235,14 @@ and newlines; captions and image placeholders never enter this string. Convert
 backend code-point offsets to Compose UTF-16 indexes using the existing verified
 conversion before slicing, including non-BMP characters.
 
+At a photo boundary, omit leading/trailing whitespace from the displayed text
+fragment only; retain the complete source block and global offsets. Internal
+paragraph breaks and articles without positioned photos keep their existing
+layout. Use a single 12 dp gap before a photo following visible text, instead of
+rendering source blank lines in addition to image spacing. A leading photo gets
+no extra top gap. Text geometry and annotated spans use the displayed fragment's
+original global range, so compact spacing cannot shift finding targets.
+
 The current single `bodyLayout`/`bodyPositionInContent` assumption cannot locate
 text correctly across multiple image-separated blocks. Introduce one shared
 Reader text-geometry mapping from global text ranges to each rendered block's

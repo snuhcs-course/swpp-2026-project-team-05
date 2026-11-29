@@ -96,9 +96,9 @@ do not enlarge 16/32px favicons to fill those slots. Keep source URLs and native
 asset dimensions in `android/app/src/main/assets/publishers/sources.json`.
 Publisher artwork uses 44dp inside Home's 54dp slot, 40dp in the directory,
 38dp in publisher headers, and 36dp in subscription management. Home reuses the
-same rounded-square white logo tile as subscription management, without a second
-outer border. Selected Home publishers use the existing bold name and selected
-semantics rather than an extra frame around the logo.
+same rounded-square white logo tile as subscription management. Only the selected
+Home publisher has a thin accent outline around its existing slot and a semibold
+accent name. Keep selected semantics; add no check badge, extra label, or size change.
 Keep publisher actions at least 48dp high as artwork becomes more compact.
 
 Clusters, internal analysis state, A-G codes, URL input, and diagnostics are not ordinary-user navigation.
@@ -222,8 +222,9 @@ Root-shell and discovery behavior:
 - Home uses a compact portal rhythm: one search entry, restrained weather and
   market utility blocks, `주요 뉴스` (ALL), then `구독한 언론사`.
   A horizontal row of rounded-square publisher logos selects the articles below it;
-  a bold name and selected semantics identify the outlet without an extra logo
-  border. The first subscription
+  a thin accent outline and semibold accent name identify the selected outlet,
+  together with selected semantics. Other logos have no extra frame, and switching
+  adds no text, badge, or layout shift. The first subscription
   is the default, and switching outlets never opens another page or moves the
   reader's scroll position. Fetch only the selected publisher's article page,
   caching visited first pages for this viewer. The section owns loading,

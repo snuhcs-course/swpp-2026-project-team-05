@@ -77,6 +77,47 @@ class ArticleImageAnchorTest {
     }
 
     @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun photoBoundarySpacingIsCompactAndFindingTargetsKeepTheirSourceOffsets() {
+        val paragraphText = "본문의 관련 내용을 충분히 검토한 뒤 강하게 대응한다고 전했다."
+        val body = "요약입니다.\n\n\n\n\n\n\n$paragraphText"
+        val split = body.indexOf("본문") - 2
+        val loader = ImageLoader.Builder(ApplicationProvider.getApplicationContext()).components {
+            add(Interceptor { chain -> SuccessResult(ColorImage(Color.BLUE), chain.request, DataSource.MEMORY) })
+        }.build()
+        SingletonImageLoader.setUnsafe(loader)
+        try {
+            val article = detail(body, listOf(image(0, split)))
+            val markerStart = body.indexOf("강하게")
+            val finding = FindingUi("f-body", listOf("C"), "BODY", TextRange(body.indexOf("본문"), body.length),
+                body.substring(body.indexOf("본문")), TextRange(markerStart, markerStart + 3), "강하게",
+                "강도를 강조하는 표현", "", emptyList())
+            val summaryFinding = FindingUi("f-summary", listOf("C"), "BODY", TextRange(0, "요약입니다.".length),
+                "요약입니다.", TextRange(0, 2), "요약", "요약의 첫 분석", "", emptyList())
+            compose.setContent {
+                NewsReaderScreen(ArticleReaderState(articleId = article.id, article = article,
+                    analysis = ArticleAnalysisUi(StoredAnalysisState.READY, "test", listOf(summaryFinding, finding))),
+                    onBack = {}, onRetry = {}, onAnalysisEnabled = {}, onToggleSaved = { _, _ -> },
+                    savedPending = false, saveError = null)
+            }
+            val summaryBounds = compose.onNodeWithText("요약입니다.").getUnclippedBoundsInRoot()
+            val photoBounds = compose.onNodeWithTag("reader-image").getUnclippedBoundsInRoot()
+            assertEquals(12f, (photoBounds.top - summaryBounds.bottom).value, 0.5f)
+            val paragraph = compose.onNodeWithText(paragraphText).performScrollTo()
+            compose.onNodeWithText("요약의 첫 분석").assertExists()
+            val layouts = mutableListOf<TextLayoutResult>()
+            paragraph.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val localMarker = paragraphText.indexOf("강하게")
+            assertEquals("f-body", layouts.single().layoutInput.text
+                .getStringAnnotations("finding", localMarker, localMarker + 1).single().item)
+            val tap = layouts.single().getBoundingBox(localMarker).center
+            assertTrue(layouts.single().getOffsetForPosition(tap) in localMarker until localMarker + 3)
+            paragraph.performTouchInput { click(tap) }
+            compose.onNodeWithText("강도를 강조하는 표현", substring = true).assertExists()
+        } finally { SingletonImageLoader.reset(); loader.shutdown() }
+    }
+
+    @Test
     fun sameHashMetadataReflowPreservesTheLogicalReadingPosition() {
         val loader = ImageLoader.Builder(ApplicationProvider.getApplicationContext()).components {
             add(Interceptor { chain -> SuccessResult(ColorImage(Color.BLUE), chain.request, DataSource.MEMORY) })
@@ -129,7 +170,7 @@ class ArticleImageAnchorTest {
                     onBack = {}, onRetry = {}, onAnalysisEnabled = {}, onToggleSaved = { _, _ -> },
                     savedPending = false, saveError = null, onReadingAnchor = { anchor = it })
             }
-            compose.onNodeWithText(body.substring(split)).performScrollTo()
+            compose.onNodeWithText(body.substring(split).trimEnd()).performScrollTo()
             compose.waitForIdle()
             val before = anchor!!
             compose.runOnIdle { first.complete(false); second.complete(false) }
@@ -139,7 +180,7 @@ class ArticleImageAnchorTest {
             assertEquals(before.offset, anchor!!.offset)
             assertEquals(before.viewportY, anchor!!.viewportY, 2f)
             compose.onNodeWithText("사진 2").assertExists()
-            compose.onNodeWithText(body.substring(split)).assertExists()
+            compose.onNodeWithText(body.substring(split).trimEnd()).assertExists()
         } finally {
             SingletonImageLoader.reset()
             loader.shutdown()

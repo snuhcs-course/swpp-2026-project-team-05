@@ -327,14 +327,18 @@ internal fun PortalHomeScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Box(
-                                modifier = Modifier.size(54.dp),
+                                modifier = Modifier.size(54.dp).border(
+                                    width = 1.5.dp,
+                                    color = if (active) PortalAccent else Color.Transparent,
+                                    shape = RoundedCornerShape(16.dp)
+                                ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 PublisherLogo(publisher, Modifier.size(44.dp))
                             }
                             Text(publisher.name, fontSize = 11.sp,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                color = if (active) Fl.Ink else Fl.Muted,
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (active) PortalAccent else Fl.Muted,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(top = 7.dp))
                         }
