@@ -512,7 +512,8 @@ internal fun PortalProfileScreen(
     onSources: () -> Unit,
     onAnalysis: () -> Unit,
     appearanceMode: AppearanceMode,
-    onAppearance: () -> Unit
+    onAppearance: () -> Unit,
+    onReportProblem: (() -> Unit)? = null
 ) {
     LazyColumn(Modifier.fillMaxSize().background(PortalPage)) {
         item {
@@ -591,6 +592,9 @@ internal fun PortalProfileScreen(
             )
         }
         item { ProfileAction("튜토리얼 다시 보기", "FrameLESS 읽는 법", onTutorial) }
+        onReportProblem?.let { report ->
+            item { ProfileAction("문제 신고", "앱 버전과 기기 정보를 붙여 메일로 보내요", report) }
+        }
         // Crashlytics setup check (specs/features/telemetry.md): debug builds only, never in a release.
         if (BuildConfig.DEBUG) {
             item {

@@ -68,6 +68,7 @@ compatibility code; that flow has no ordinary-user navigation entry.
 | `save_toggle` | saving or removing succeeds | `saved` (flag) |
 | `analysis_toggle` | the 표현 분석 switch changes | `enabled` (flag) |
 | `offline_mode` | a screen switches to offline reading after a lost connection | `where`: feed, saved, reader; `saved`: 0, 1-5, 6-20, 21+ |
+| `problem_report_open` | MY → 문제 신고 is tapped (specs/features/problem-report.md) | `mail_app` (flag: a mail app opened) |
 | `link_analysis_result` | a link analysis ends | `result`: invalid, opened, error, cancelled; `code` (server error code); `seconds` |
 | `tutorial_intro_done`, `tutorial_replay` | the intro is finished, or replayed from the feed | — |
 | `api_error` | a request fails | `where`: feed, search, article, analysis, save; `code` (error code) |

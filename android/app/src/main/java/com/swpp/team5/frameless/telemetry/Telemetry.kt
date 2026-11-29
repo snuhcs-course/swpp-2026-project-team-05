@@ -52,6 +52,7 @@ internal object TelemetryEvent {
     const val SAVE_TOGGLE = "save_toggle"            // saved
     const val ANALYSIS_TOGGLE = "analysis_toggle"    // enabled
     const val OFFLINE_MODE = "offline_mode"          // where, saved (0, 1-5, 6-20, 21+)
+    const val PROBLEM_REPORT_OPEN = "problem_report_open" // mail_app (flag)
     const val LINK_ANALYSIS_RESULT = "link_analysis_result" // result, code, seconds
     const val TUTORIAL_REPLAY = "tutorial_replay"
     const val TUTORIAL_INTRO_DONE = "tutorial_intro_done"

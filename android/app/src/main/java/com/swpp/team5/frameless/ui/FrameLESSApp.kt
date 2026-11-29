@@ -21,6 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.swpp.team5.frameless.BuildConfig
+import com.swpp.team5.frameless.telemetry.TelemetryEvent
 import com.swpp.team5.frameless.ui.screens.LoginScreen
 import com.swpp.team5.frameless.ui.components.ReadingPresence
 import com.swpp.team5.frameless.ui.components.HomePresence
@@ -83,6 +86,7 @@ internal fun FrameLESSApp(
                     return@Box
                 }
                 val session = auth.session
+                val context = LocalContext.current
                 var rootTab by rememberSaveable { mutableStateOf(PortalTab.HOME) }
                 var profilePage by rememberSaveable { mutableStateOf(ProfilePage.OVERVIEW) }
                 var searchReturnTab by rememberSaveable { mutableStateOf<PortalTab?>(null) }
@@ -437,7 +441,14 @@ internal fun FrameLESSApp(
                                     onSources = { profilePage = ProfilePage.SOURCES },
                                     onAnalysis = { profilePage = ProfilePage.ANALYSIS },
                                     appearanceMode = appearance.mode,
-                                    onAppearance = { profilePage = ProfilePage.APPEARANCE }
+                                    onAppearance = { profilePage = ProfilePage.APPEARANCE },
+                                    onReportProblem = BuildConfig.REPORT_EMAIL.takeIf { it.isNotBlank() }?.let { email ->
+                                        {
+                                            val opened = openProblemReport(context, email)
+                                            news.recordReaderEvent(TelemetryEvent.PROBLEM_REPORT_OPEN,
+                                                mapOf("mail_app" to opened))
+                                        }
+                                    }
                                 )
                                 ProfilePage.SOURCES -> PortalFollowedPublishersScreen(
                                     publishers = news.feed.publishers,
