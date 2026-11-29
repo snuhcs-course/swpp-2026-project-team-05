@@ -194,6 +194,7 @@ internal fun FrameLESSApp(
                         onOpenComparisonArticle = news::openComparisonArticle,
                         onOpenRelatedArticle = news::openRelatedArticle,
                         onComparisonShown = news::recordComparisonShown,
+                        onReaderEvent = news::recordReaderEvent,
                         onToggleSaved = { articleId, saved ->
                             if (session == null) authPrompt = AuthPrompt.BOOKMARK
                             else news.toggleSaved(articleId, saved)

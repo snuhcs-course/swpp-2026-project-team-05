@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.swpp.team5.frameless.BuildConfig
 import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.ui.components.PublisherLogo
 import com.swpp.team5.frameless.ui.components.BrandRow
@@ -590,6 +591,14 @@ internal fun PortalProfileScreen(
             )
         }
         item { ProfileAction("튜토리얼 다시 보기", "FrameLESS 읽는 법", onTutorial) }
+        // Crashlytics setup check (specs/features/telemetry.md): debug builds only, never in a release.
+        if (BuildConfig.DEBUG) {
+            item {
+                ProfileAction("테스트 크래시", "Crashlytics 연결 확인용 · 디버그 빌드에만 보여요", {
+                    throw RuntimeException("Test Crash")
+                }, destructive = true)
+            }
+        }
         if (session != null) {
             item { ProfileAction("로그아웃", null, onLogout, destructive = true) }
         }
