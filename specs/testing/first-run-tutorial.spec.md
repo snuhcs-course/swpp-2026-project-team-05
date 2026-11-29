@@ -5,7 +5,7 @@
 | Status | Implemented with documented gaps |
 | Owner | Reader / onboarding feature owner |
 | Source requirements | [`../features/first-run-tutorial.md`](../features/first-run-tutorial.md) |
-| Last reviewed | 2026-11-21 |
+| Last reviewed | 2026-11-30 |
 
 ## Scope
 
@@ -14,7 +14,8 @@ label guide dialog.
 
 ### Non-goals
 
-- Visual pixel placement of the spotlight; Web.
+- A screenshot/pixel-perfect visual baseline; Web. Marker-to-spotlight geometry
+  and hit targeting remain part of the Reader correctness contract.
 
 ## Preconditions
 
@@ -53,6 +54,12 @@ label guide dialog.
 
 ### Errors and boundaries
 
+- [Component] A wrapped marker exposes only its per-line expression fragments,
+  not unrelated title/body text inside their enclosing rectangle. Every exposed
+  fragment selects the same finding. Body targets remain aligned after image
+  layout and automatic tutorial scrolling.\
+  Tested by: `com.swpp.team5.frameless.ui.components.ReaderCoachTargetTest.wrappedTitleSpotlightRejectsUnmarkedWordsInsideItsEnclosingRectangle`,
+  `com.swpp.team5.frameless.ui.components.ReaderCoachTargetTest.bodyCoachAfterPhotoAndCaptionUsesTheVisibleMarkerCoordinates`.
 - [Unit] A finding without comparisons ends the coach at step 2.\
   Tested by: `com.swpp.team5.frameless.ui.viewmodel.TutorialViewModelTest.findingWithoutComparisonsEndsCoachAtAnnotationDock`
 - [Unit] The coach does not start before onboarding is finished.\

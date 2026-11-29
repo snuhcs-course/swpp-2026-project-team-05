@@ -56,14 +56,14 @@ internal fun coachTooltipGoesBelow(spotlightCenterY: Float, containerHeight: Flo
 internal fun safeCoachPadding(distance: Float): Float = distance.coerceAtLeast(0f)
 
 /**
- * 화면 전체를 어둡게 덮고 [spotlightInRoot] 영역만 밝게 남기는 코치마크.
+ * 화면 전체를 어둡게 덮고 [spotlightsInRoot] 영역만 밝게 남기는 코치마크.
  *
  * 강조 영역을 누르면 [onSpotlightTap]이 호출되고, 나머지 영역의 터치는 막는다.
  * 좌표는 루트 기준이며 오버레이 자신의 위치를 빼서 그린다.
  */
 @Composable
 internal fun CoachMarkOverlay(
-    spotlightInRoot: Rect?,
+    spotlightsInRoot: List<Rect>,
     stepLabel: String,
     title: String,
     body: String,
@@ -72,6 +72,7 @@ internal fun CoachMarkOverlay(
     secondaryLabel: String,
     onSecondary: () -> Unit,
     modifier: Modifier = Modifier,
+    spotlightClipInRoot: Rect? = null,
     onSpotlightTap: (() -> Unit)? = null
 ) {
     val density = LocalDensity.current
@@ -79,7 +80,14 @@ internal fun CoachMarkOverlay(
     var size by remember { mutableStateOf(IntSize.Zero) }
     val padding = with(density) { 6.dp.toPx() }
     val radius = with(density) { 14.dp.toPx() }
-    val spotlight = spotlightInRoot?.translate(-origin.x, -origin.y)?.inflate(padding)
+    val clip = spotlightClipInRoot?.translate(-origin.x, -origin.y)
+    val spotlights = spotlightsInRoot.map {
+        val padded = it.translate(-origin.x, -origin.y).inflate(padding)
+        if (clip == null) padded else padded.intersect(clip)
+    }.filter { it.width > 0f && it.height > 0f }
+    val spotlight = spotlights.reduceOrNull { a, b ->
+        Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
+    }
     val currentTap by rememberUpdatedState(onSpotlightTap)
 
     Box(
@@ -91,7 +99,7 @@ internal fun CoachMarkOverlay(
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawBehind {
                 drawRect(CoachScrim)
-                spotlight?.let {
+                spotlights.forEach {
                     drawRoundRect(
                         color = Color.Transparent,
                         topLeft = it.topLeft,
@@ -101,9 +109,9 @@ internal fun CoachMarkOverlay(
                     )
                 }
             }
-            .pointerInput(spotlight) {
+            .pointerInput(spotlights) {
                 detectTapGestures { position ->
-                    if (spotlight?.contains(position) == true) currentTap?.invoke()
+                    if (spotlights.any { it.contains(position) }) currentTap?.invoke()
                 }
             }
     ) {

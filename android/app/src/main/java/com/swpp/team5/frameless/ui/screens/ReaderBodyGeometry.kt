@@ -23,18 +23,30 @@ internal sealed interface ReaderBodyBlock {
 
 /** Source coordinates remain global UTF-16 ranges; images never enter the source string. */
 internal fun readerBodyBlocks(body: String, images: List<ArticleImage>): List<ReaderBodyBlock> = buildList {
+    val hiddenMarkup = captionTableMarkup(body)
     var start = 0
     fun addText(end: Int, beforePhoto: Boolean) {
         if (start == end) return
-        var displayStart = start
-        var displayEnd = end
-        if (lastOrNull() is ReaderBodyBlock.Photo) {
-            while (displayStart < displayEnd && body[displayStart].isWhitespace()) displayStart++
+        fun segment(from: Int, to: Int, trimStart: Boolean, trimEnd: Boolean) {
+            if (from >= to) return
+            var displayStart = from
+            var displayEnd = to
+            if (trimStart) while (displayStart < displayEnd && body[displayStart].isWhitespace()) displayStart++
+            if (trimEnd) while (displayEnd > displayStart && body[displayEnd - 1].isWhitespace()) displayEnd--
+            add(ReaderBodyBlock.Text(from, to, displayStart, displayEnd))
         }
-        if (beforePhoto) {
-            while (displayEnd > displayStart && body[displayEnd - 1].isWhitespace()) displayEnd--
+        var cursor = start
+        var trimStart = lastOrNull() is ReaderBodyBlock.Photo
+        for (range in hiddenMarkup) {
+            val from = max(start, range.start)
+            val to = min(end, range.end)
+            if (from >= to) continue
+            segment(cursor, from, trimStart, trimEnd = true)
+            add(ReaderBodyBlock.Text(from, to, to, to))
+            cursor = to
+            trimStart = true
         }
-        add(ReaderBodyBlock.Text(start, end, displayStart, displayEnd))
+        segment(cursor, end, trimStart, beforePhoto)
     }
     for ((index, image) in images.withIndex()) {
         val offset = image.bodyOffset?.let { codePointOffsetToUtf16(body, it) } ?: continue
@@ -44,6 +56,26 @@ internal fun readerBodyBlocks(body: String, images: List<ArticleImage>): List<Re
         start = offset
     }
     addText(body.length, beforePhoto = false)
+}
+
+/** Imported captions use whole-line, space-padded single-cell table syntax. */
+private fun captionTableMarkup(body: String): List<TextRange> = buildList {
+    val rows = Regex("(?m)^[ \\t]*\\|([^|\\r\\n]*)\\|[ \\t]*\\r?$").findAll(body).toList()
+    for (row in rows) {
+        val cell = row.groups[1]!!
+        val value = cell.value.trim()
+        val structural = value.isEmpty() || (value.contains('-') && value.all { it == '-' || it == ':' || it.isWhitespace() })
+        // Preserve unspaced absolute-value expressions and literal pipe text.
+        if (!structural && !(cell.value.first().isWhitespace() && cell.value.last().isWhitespace())) continue
+        val after = (row.range.last + 1).let { if (body.getOrNull(it) == '\n') it + 1 else it }
+        if (structural) add(TextRange(row.range.first, after))
+        else {
+            val from = cell.range.first + cell.value.indexOfFirst { !it.isWhitespace() }
+            val to = cell.range.first + cell.value.indexOfLast { !it.isWhitespace() } + 1
+            add(TextRange(row.range.first, from))
+            add(TextRange(to, after))
+        }
+    }
 }
 
 internal data class ReaderTextGeometry(
@@ -56,10 +88,15 @@ internal data class ReaderTextGeometry(
         return (layout.getLineForOffset(from)..layout.getLineForOffset(to - 1)).mapNotNull { line ->
             val lineStart = max(from, layout.getLineStart(line))
             val lineEnd = min(to, layout.getLineEnd(line))
-            if (lineStart >= lineEnd) null else ReaderMarkerFragment(
-                layout.getPathForRange(lineStart, lineEnd).getBounds().translate(origin),
-                start + layout.getLineStart(line)
-            )
+            // A selection path ending at a wrapped line boundary can include a
+            // zero-width edge on the next line; its union bounds expose unrelated
+            // text. Derive the line's box from its own characters instead.
+            val boxes = (lineStart until lineEnd)
+                .filter { layout.layoutInput.text[it] != '\n' && layout.layoutInput.text[it] != '\r' }
+                .map { layout.getBoundingBox(it) }.filter { it.width > 0f && it.height > 0f }
+            boxes.reduceOrNull { a, b ->
+                Rect(min(a.left, b.left), min(a.top, b.top), max(a.right, b.right), max(a.bottom, b.bottom))
+            }?.let { ReaderMarkerFragment(it.translate(origin), start + layout.getLineStart(line)) }
         }
     }
 }
@@ -78,13 +115,14 @@ internal class ReaderBodyGeometry(blocks: Collection<ReaderTextGeometry>) {
         return block.origin.y + block.layout.getLineTop(block.layout.getLineForOffset(local))
     }
 
-    fun capture(contentHash: String, scroll: Int): ReaderTextAnchor? {
+    fun capture(contentHash: String, scroll: Int, readingInset: Float = 0f): ReaderTextAnchor? {
+        val readingY = scroll + readingInset
         val block = blocks.minByOrNull {
             val top = it.origin.y
             val bottom = top + it.layout.size.height
-            when { scroll < top -> top - scroll; scroll > bottom -> scroll - bottom; else -> 0f }
+            when { readingY < top -> top - readingY; readingY > bottom -> readingY - bottom; else -> 0f }
         } ?: return null
-        val local = block.layout.getOffsetForPosition(Offset(0f, scroll - block.origin.y))
+        val local = block.layout.getOffsetForPosition(Offset(0f, readingY - block.origin.y))
             .coerceIn(0, block.layout.layoutInput.text.length - 1)
         val line = block.layout.getLineForOffset(local)
         return ReaderTextAnchor(contentHash, block.start + block.layout.getLineStart(line),
