@@ -9,7 +9,7 @@ from uuid import UUID
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import OuterRef, Q, Subquery
 
 from .models import Article, ArticleImage
 
@@ -17,6 +17,20 @@ from .models import Article, ArticleImage
 
 class ImageManifestError(ValueError):
     pass
+
+
+def thumbnail_url_expression(article_id_field="pk"):
+    """One indexed scalar projection, never a per-row application query."""
+    return Subquery(ArticleImage.objects.filter(article_id=OuterRef(article_id_field))
+                    .order_by("display_order").values("url")[:1])
+
+
+def safe_image_url(value):
+    try:
+        _public_url(value)
+    except ImageManifestError:
+        return None
+    return value
 
 
 def _public_url(url):

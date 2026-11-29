@@ -16,11 +16,12 @@ article text. Use the existing Supabase project's Storage for delivery files and
 one small PostgreSQL child table for metadata and placement.
 
 Article images use one `ArticleImage` child table and an ordered detail array.
-They have no duplicate single-image columns on `Article`, no summary image field,
-and no effect on the analysis dataset format or source text.
+They have no duplicate single-image columns on `Article` and no effect on the
+analysis dataset format or source text. Summary thumbnails are derived from the
+first registered image as specified in §10.
 
-Current scope is Android Reader body images. Thumbnail creation/selection and
-all article-list photo UI are deferred. Web remains a compatible text client.
+Current scope includes Android Reader body images and the Android discovery
+previews in §10. Web remains a compatible text client.
 No automatic image discovery, live backfill, upload screen, gallery, zoom viewer,
 image proxy, download queue, new AWS service, or general media/asset system is
 part of the application. Source collection and registration are separate operator
@@ -207,17 +208,16 @@ URLs may still be referenced. Clean unused objects separately and deliberately.
 
 Add ordered `images: []` to ordinary article **detail**, alongside its existing
 body and `content_hash`. Each entry contains `url`, `width`, `height`,
-`body_offset`, `caption`, and `alt_text` with the contracts above. No image array,
-cover-image selection or new image query is added to article/search/Saved lists,
-publisher previews, trends, or embedded representative-article summaries in this
-slice. Following a comparison's article ID obtains that article's own full image
+`body_offset`, `caption`, and `alt_text` with the contracts above. Lists never
+receive full image arrays; §10 adds only a derived `thumbnail_url` to article
+summaries and publisher previews. Following a comparison's article ID obtains that article's own full image
 metadata through normal detail. Analysis/comparison payloads remain unchanged.
 
 Reuse existing article visibility/auth rules; no public image-write endpoint or
 separate metadata endpoint is needed. Fetch the ordered children in one bounded
 additional detail query, independent of the number of images. Reads never probe
 Storage/publishers, download bytes, or rebuild article content. Keep existing
-list projections, query counts, representative choice, cursors and ranking.
+other list fields, bounded query counts, representative choice, cursors and ranking.
 
 Old clients ignore `images`. New clients treat an absent/null field from an older
 server as no photos. A malformed optional image entry is skipped without losing
@@ -234,6 +234,14 @@ only text blocks must reproduce the stored body exactly, including whitespace
 and newlines; captions and image placeholders never enter this string. Convert
 backend code-point offsets to Compose UTF-16 indexes using the existing verified
 conversion before slicing, including non-BMP characters.
+
+At a photo boundary, omit leading/trailing whitespace from the displayed text
+fragment only; retain the complete source block and global offsets. Internal
+paragraph breaks and articles without positioned photos keep their existing
+layout. Use a single 12 dp gap before a photo following visible text, instead of
+rendering source blank lines in addition to image spacing. A leading photo gets
+no extra top gap. Text geometry and annotated spans use the displayed fragment's
+original global range, so compact spacing cannot shift finding targets.
 
 The current single `bodyLayout`/`bodyPositionInContent` assumption cannot locate
 text correctly across multiple image-separated blocks. Introduce one shared
@@ -343,4 +351,47 @@ Roll out the additive DB migration before the new backend, then distribute the
 Android build. Apply only reviewed migrations, never image registration as a
 side effect of deployment. Selected/recent-article source collection, upload and registration remain
 separate operator steps with their own backup and protected-data check. Web stays text-only, and
-thumbnail design/selection remains a separate feature decision.
+thumbnail rendering follows §10.
+
+## 10. Discovery thumbnails and publisher previews
+
+Article summaries and publisher recent-article previews expose nullable
+`thumbnail_url`: the first child image in `display_order`, including a genuine
+image whose body position is still unplaced. Use only that article's own image;
+never choose another article/cluster image or change the topic representative
+to obtain a photo. An absent image or invalid optional URL becomes null. No
+image transformations, copied cover columns, schema migration or paid service
+is needed. Reuse the stable public file and existing bounded image cache.
+
+Project the first URL with an indexed scalar subquery in the existing list
+query, including representative articles, Saved and publisher previews. Do not
+hydrate body text or full image arrays, fetch article detail per row, or issue
+one query per thumbnail. Publisher previews return at most five latest eligible
+articles per publisher through the existing bounded window query.
+
+Android Home `주요 뉴스`, News `전체 뉴스`/`정치`/`사회`/`경제`, and an opened
+publisher's article list show an 80×60 dp right-hand thumbnail with 4:3 cropping,
+6 dp corners and a 12 dp text gap. Keep the existing headline/metadata hierarchy.
+No image, invalid URL or load failure leaves a text-only row using the full
+width, without an icon, label, empty tile or independent image action. Reader
+continues fitting whole images at their original ratio.
+
+Home `구독한 언론사` and each publisher block in News `언론사` instead share
+one compact preview layout. From at most five recent articles, reserve the first
+two with photos for cards and show up to three remaining articles as text-only
+headlines above them. Preserve input order within both groups; never repeat an
+article in both groups. Two photo cards sit side by side with equal width and
+16:9 images, then two-line titles. With only one photo, use one compact horizontal
+photo/title row so no vacant second card is allocated. With none, retain up to
+three plain headlines. A photo failure removes its image area while retaining
+the headline and Reader destination. Publisher identity/subscription actions and
+Home's selected-logo behavior remain unchanged.
+
+Search, Saved, trends and Web may decode/ignore the additive URL but their
+current UI does not gain thumbnails in this scope. Older responses without the
+field remain text-only. In-memory list caches carry the optional URL; complete
+offline Saved summaries may derive it from their existing cached detail images.
+Do not put partial thumbnail metadata in the full-detail `images_json` snapshot
+or change the offline completeness rule.
+
+Behavioral checks: [Discovery image tests](../testing/article-list-images.spec.md).

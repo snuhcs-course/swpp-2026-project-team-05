@@ -32,4 +32,24 @@ class ReaderBodyGeometryTest {
         assertEquals(listOf(ReaderBodyBlock.Text(0, body.length)), readerBodyBlocks(body, listOf(photo(null))))
         assertEquals(listOf(ReaderBodyBlock.Text(0, body.length)), readerBodyBlocks(body, emptyList()))
     }
+
+    @Test
+    fun photoBoundaryWhitespaceIsPresentationOnly() {
+        val body = "요약 😀\n\n그대로인 문단.\n\n\n\n\n  \r\n본문의 분석 표현.\n\n마지막 문단."
+        val split = body.indexOf("  ")
+        val offset = body.codePointCount(0, split)
+        val text = readerBodyBlocks(body, listOf(photo(offset)))
+            .filterIsInstance<ReaderBodyBlock.Text>()
+        assertEquals(body, text.joinToString("") { body.substring(it.start, it.end) })
+        assertEquals(listOf("요약 😀\n\n그대로인 문단.", "본문의 분석 표현.\n\n마지막 문단."),
+            text.map { body.substring(it.displayStart, it.displayEnd) })
+        assertEquals(body.indexOf("본문"), text.last().displayStart)
+
+        val whitespace = "\n\n\n"
+        val blank = readerBodyBlocks(whitespace, listOf(photo(whitespace.length)))
+            .filterIsInstance<ReaderBodyBlock.Text>().single()
+        assertFalse(blank.hasVisibleText)
+        assertEquals(whitespace, whitespace.substring(blank.start, blank.end))
+        assertEquals(listOf(ReaderBodyBlock.Text(0, body.length)), readerBodyBlocks(body, listOf(photo(null))))
+    }
 }

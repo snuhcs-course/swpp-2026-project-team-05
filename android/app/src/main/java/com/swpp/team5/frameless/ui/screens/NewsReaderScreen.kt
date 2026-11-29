@@ -348,7 +348,7 @@ private fun NewsReaderContent(
     }
     LaunchedEffect(geometrySnapshot, restoreAnchor) {
         val anchor = restoreAnchor ?: return@LaunchedEffect
-        val expected = bodyBlocks.count { it is ReaderBodyBlock.Text }
+        val expected = bodyBlocks.count { it is ReaderBodyBlock.Text && it.hasVisibleText }
         if (blockGeometry.size < expected) return@LaunchedEffect
         awaitFrame()
         val target = ReaderBodyGeometry(blockGeometry.values.toList()).restore(anchor, article.contentHash)
@@ -591,28 +591,31 @@ private fun NewsReaderContent(
                 Spacer(Modifier.height(12.dp))
                 HorizontalDivider(color = Fl.Line)
                 Spacer(Modifier.height(20.dp))
-                bodyBlocks.forEach { block ->
+                bodyBlocks.forEachIndexed { blockIndex, block ->
                     when (block) {
-                        is ReaderBodyBlock.Text -> key("text", block.start, block.end) {
+                        is ReaderBodyBlock.Text -> if (block.hasVisibleText) key("text", block.start, block.end) {
                             var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
                             var origin by remember { mutableStateOf(Offset.Zero) }
                             FindingText(
-                                text = bodyText.subSequence(block.start, block.end), findings = bodyFindings,
+                                text = bodyText.subSequence(block.displayStart, block.displayEnd), findings = bodyFindings,
                                 fontSize = 16, lineHeight = 29, fontWeight = FontWeight.Normal,
                                 onFinding = openFinding,
                                 modifier = Modifier.onGloballyPositioned {
                                     origin = it.positionInParent()
-                                    layout?.let { result -> blockGeometry[block.start] = ReaderTextGeometry(block.start, block.end, result, origin) }
+                                    layout?.let { result -> blockGeometry[block.start] = ReaderTextGeometry(block.displayStart, block.displayEnd, result, origin) }
                                 },
                                 onTextLayout = { result ->
                                     layout = result
-                                    blockGeometry[block.start] = ReaderTextGeometry(block.start, block.end, result, origin)
+                                    blockGeometry[block.start] = ReaderTextGeometry(block.displayStart, block.displayEnd, result, origin)
                                 }
                             )
                         }
                         is ReaderBodyBlock.Photo -> key("photo", block.index, block.image) {
                             ReaderArticleImage(
                                 image = block.image,
+                                modifier = Modifier.padding(top = if (
+                                    (bodyBlocks.getOrNull(blockIndex - 1) as? ReaderBodyBlock.Text)?.hasVisibleText == true
+                                ) 12.dp else 0.dp),
                                 onRemoved = {
                                     if (restoreAnchor == null) restoreAnchor = bodyGeometry.capture(article.contentHash, scroll.value)
                                     geometryRestoring = restoreAnchor != null

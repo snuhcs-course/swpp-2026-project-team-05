@@ -607,7 +607,8 @@ implemented Following control until its own navigation is redesigned.
 
 - The `언론사` News tab is the primary publisher directory and subscription
   surface. Each publisher block exposes identity, one subscription action, and
-  at most three recent headlines.
+  up to three plain headlines and two photo cards from five recent articles,
+  using the shared layout in [Article images §10](article-images.md#10-discovery-thumbnails-and-publisher-previews).
 - MY exposes a second `구독한 언론사 관리` entry to the same account data.
 - Selecting publisher identity or `더보기` opens that publisher's ordinary
   article list.

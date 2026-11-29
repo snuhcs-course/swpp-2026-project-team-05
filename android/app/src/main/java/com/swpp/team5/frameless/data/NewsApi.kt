@@ -415,7 +415,8 @@ internal class NewsApiClient(baseUrl: String) {
             PublisherArticlePreview(
                 id = article.requireString("id"),
                 title = article.requireString("title"),
-                publishedAt = article.requireString("published_at")
+                publishedAt = article.requireString("published_at"),
+                thumbnailUrl = articleImageUrlOrNull(article.opt("thumbnail_url") as? String)
             )
         }
     )
@@ -433,7 +434,8 @@ internal class NewsApiClient(baseUrl: String) {
         isSaved = root.optBoolean("is_saved", false),
         savedAt = root.optString("saved_at").takeIf {
             root.has("saved_at") && !root.isNull("saved_at") && it.isNotBlank()
-        }
+        },
+        thumbnailUrl = articleImageUrlOrNull(root.opt("thumbnail_url") as? String)
     )
 
     private fun storySummary(root: JSONObject) = StorySummary(

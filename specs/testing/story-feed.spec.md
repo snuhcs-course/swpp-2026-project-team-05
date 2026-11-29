@@ -44,7 +44,8 @@ predictably.
     Tip: extend the case to every section, absence of the old scope control and
     tutorial placement. Component source is not a new device execution result.
 11. The publisher directory shows publisher identity, subscription state, and
-    at most three recent headlines; selecting a publisher opens its exact
+    up to three plain headlines and two photo cards from five recent articles;
+    selecting a publisher opens its exact
     article-level list.  
     Tip: add repository/ViewModel and Compose tests with publishers that have
     zero, one, three, and more than three eligible articles.

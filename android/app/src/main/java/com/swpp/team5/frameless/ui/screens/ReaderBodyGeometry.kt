@@ -12,21 +12,38 @@ import kotlin.math.max
 import kotlin.math.min
 
 internal sealed interface ReaderBodyBlock {
-    data class Text(val start: Int, val end: Int) : ReaderBodyBlock
+    data class Text(
+        val start: Int, val end: Int,
+        val displayStart: Int = start, val displayEnd: Int = end
+    ) : ReaderBodyBlock {
+        val hasVisibleText: Boolean get() = displayStart < displayEnd
+    }
     data class Photo(val index: Int, val image: ArticleImage) : ReaderBodyBlock
 }
 
 /** Source coordinates remain global UTF-16 ranges; images never enter the source string. */
 internal fun readerBodyBlocks(body: String, images: List<ArticleImage>): List<ReaderBodyBlock> = buildList {
     var start = 0
+    fun addText(end: Int, beforePhoto: Boolean) {
+        if (start == end) return
+        var displayStart = start
+        var displayEnd = end
+        if (lastOrNull() is ReaderBodyBlock.Photo) {
+            while (displayStart < displayEnd && body[displayStart].isWhitespace()) displayStart++
+        }
+        if (beforePhoto) {
+            while (displayEnd > displayStart && body[displayEnd - 1].isWhitespace()) displayEnd--
+        }
+        add(ReaderBodyBlock.Text(start, end, displayStart, displayEnd))
+    }
     for ((index, image) in images.withIndex()) {
         val offset = image.bodyOffset?.let { codePointOffsetToUtf16(body, it) } ?: continue
         if (offset < start) continue // decoder rejects conflicting lists; defensive for constructed fixtures
-        if (start < offset) add(ReaderBodyBlock.Text(start, offset))
+        addText(offset, beforePhoto = true)
         add(ReaderBodyBlock.Photo(index, image))
         start = offset
     }
-    if (start < body.length) add(ReaderBodyBlock.Text(start, body.length))
+    addText(body.length, beforePhoto = false)
 }
 
 internal data class ReaderTextGeometry(

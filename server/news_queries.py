@@ -13,7 +13,7 @@ from django.db.models.functions import RowNumber
 from django.utils.dateparse import parse_datetime
 
 from .article_search import apply_article_search, search_excerpt
-from .article_images import article_images_payload
+from .article_images import article_images_payload, safe_image_url, thumbnail_url_expression
 from .economic_lens import economic_payload
 from .event_issues import frame_payload
 from .models import (
@@ -67,6 +67,7 @@ def article_summary_payload(
     *,
     is_saved: bool | None = None,
     saved_at: datetime | None = None,
+    thumbnail_url: str | None = None,
 ) -> dict:
     payload = {
         "id": str(article.id),
@@ -75,6 +76,7 @@ def article_summary_payload(
         "category": article.category,
         "published_at": article.published_at,
         "analysis_state": _analysis_state(article),
+        "thumbnail_url": safe_image_url(thumbnail_url or getattr(article, "thumbnail_url", None)),
         "is_saved": (
             bool(getattr(article, "is_saved", False))
             if is_saved is None else is_saved
@@ -162,13 +164,14 @@ def list_publishers(*, user: UserAccount | None) -> list[dict]:
             is_feed_visible=True,
         )
         .annotate(
+            thumbnail_url=thumbnail_url_expression(),
             publisher_rank=Window(
                 expression=RowNumber(),
                 partition_by=[F("publisher_id")],
                 order_by=[F("published_at").desc(), F("id").desc()],
             )
         )
-        .filter(publisher_rank__lte=3)
+        .filter(publisher_rank__lte=5)
         .only("id", "publisher_id", "title", "published_at")
         .order_by("publisher_id", "-published_at", "-id")
     )
@@ -178,6 +181,7 @@ def list_publishers(*, user: UserAccount | None) -> list[dict]:
             "id": str(article.id),
             "title": article.title,
             "published_at": article.published_at,
+            "thumbnail_url": safe_image_url(article.thumbnail_url),
         })
     payloads = []
     for row in publisher_rows:
@@ -204,7 +208,7 @@ def list_articles(*, user: UserAccount | None, category: str | None,
                     is_feed_visible=True,
                     publisher__is_active=True,
                 )
-                .annotate(is_saved=is_saved)
+                .annotate(is_saved=is_saved, thumbnail_url=thumbnail_url_expression())
                 .select_related("publisher", "story_cluster")
                 .defer("economic_context", "frame_context", "story_cluster__issue_table"))
     if not query:
@@ -454,7 +458,8 @@ def _hydrate_story_positions(visible_positions: list[dict], *, user: UserAccount
     )
     if category:
         coverage = coverage.filter(category=category)
-    coverage_rows = list(coverage.select_related("publisher", "story_cluster").defer(
+    coverage_rows = list(coverage.annotate(thumbnail_url=thumbnail_url_expression())
+                        .select_related("publisher", "story_cluster").defer(
         "body_text", "economic_context", "frame_context", "story_cluster__issue_table",
     ))
     articles_by_story: dict[str, list[Article]] = {}
@@ -526,7 +531,7 @@ def get_article(article_id: UUID, *, user: UserAccount | None = None) -> Article
         id=article_id,
         visibility=ArticleVisibility.VISIBLE,
         publisher__is_active=True,
-    )
+    ).annotate(thumbnail_url=thumbnail_url_expression())
     if user is not None:
         queryset = queryset.annotate(
             is_saved=Exists(

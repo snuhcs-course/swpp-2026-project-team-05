@@ -34,7 +34,8 @@ flows.
 article, with ordered child metadata, positions tied to unchanged body text,
 Supabase Storage delivery and Android Reader geometry/cache support.
 The image-only command, detail API and preserving Room/Reader implementation
-follow that contract. Thumbnail/list photo UI and Web image UI are deferred;
+follow that contract. Section 10 adds derived discovery thumbnails and publisher
+text/photo previews without duplicate cover metadata. Web image UI is deferred;
 selected recent-article collection/registration is separate operator work.
 
 `realtime-trends.md` defines Home's recent-read top-five topics: one

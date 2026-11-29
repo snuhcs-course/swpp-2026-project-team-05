@@ -328,6 +328,23 @@ class NewsApiClientTest {
           "expires_at":"2026-11-30T00:00:00+09:00"}"""
 
     @Test
+    fun summaryThumbnailsAreOptionalAndValidated(): Unit = runBlocking {
+        val url = "https://images.example/first.webp"
+        for (value in listOf(null, "null", "false", "7", "\"http://images.example/a\"", "\"$url?token=secret\"", "\"$url\"")) {
+            val row = articleJson().dropLast(1) + (value?.let { ",\"thumbnail_url\":$it" } ?: "") + "}"
+            responses += Response(200, """{"items":[$row],"next_cursor":null}""")
+            val result = client.articles(null, null, FeedScope.ALL, null, 20).items.single()
+            assertEquals(if (value == "\"$url\"") url else null, result.thumbnailUrl)
+            assertEquals("정책 추진", result.title)
+        }
+        responses += Response(200, """{"items":[{"code":"yna","name":"연합뉴스","recent_articles":[{
+            "id":"a1","title":"정책 추진","published_at":"2026-10-31T12:00:00Z","thumbnail_url":"$url"}]}]}""")
+        assertEquals(url, client.publishers(null).single().recentArticles.single().thumbnailUrl)
+        responses += Response(200, """{"items":[${articleJson().replace("\"title\":\"정책 추진\"", "\"title\":null")}],"next_cursor":null}""")
+        assertThrows(NewsApiException::class.java) { runBlocking { client.articles(null, null, FeedScope.ALL, null, 20) } }
+    }
+
+    @Test
     fun optionalImagesDecodeWithoutWeakeningRequiredArticleFields(): Unit = runBlocking {
         val valid = """{"url":"https://example.supabase.co/storage/v1/object/public/article-images/a.webp","width":1280,"height":853,"body_offset":0,"caption":"사진 제공"}"""
         val bad = listOf("null", "false", "{}", valid.replace("1280", "true"),

@@ -76,8 +76,9 @@ finding, topic, cursor and authenticated mutation contracts.
 
 The [article-image extension](article-images.md) adds an ordered image
 array only to article detail, with at most one extra child query independent of
-image count. Lists/summaries gain no photo metadata or image queries in this
-slice. Room stores the detail snapshot in `images_json`; summary updates must
+image count. Lists/summaries project only the first registered image URL with
+an indexed subquery in the existing query; they never hydrate all image metadata.
+Publisher previews are bounded to five recent articles each. Room stores the detail snapshot in `images_json`; summary updates must
 not erase it. Photo bytes use one shared 24 MiB memory / 80 MiB disk cache, with
 full-article image loading on Reader entry, without delaying text. Image changes
 do not alter article `content_hash`,

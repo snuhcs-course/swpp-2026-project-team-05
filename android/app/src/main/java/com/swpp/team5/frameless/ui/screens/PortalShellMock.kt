@@ -61,6 +61,9 @@ import androidx.compose.ui.unit.sp
 import com.swpp.team5.frameless.BuildConfig
 import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.ui.components.PublisherLogo
+import com.swpp.team5.frameless.ui.components.ArticleRowContent
+import com.swpp.team5.frameless.ui.components.PublisherArticleGroup
+import com.swpp.team5.frameless.ui.components.teaser
 import com.swpp.team5.frameless.ui.components.BrandRow
 import com.swpp.team5.frameless.data.AppSession
 import com.swpp.team5.frameless.data.AppearanceMode
@@ -327,14 +330,18 @@ internal fun PortalHomeScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Box(
-                                modifier = Modifier.size(54.dp),
+                                modifier = Modifier.size(54.dp).border(
+                                    width = 1.5.dp,
+                                    color = if (active) PortalAccent else Color.Transparent,
+                                    shape = RoundedCornerShape(16.dp)
+                                ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 PublisherLogo(publisher, Modifier.size(44.dp))
                             }
                             Text(publisher.name, fontSize = 11.sp,
-                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                color = if (active) Fl.Ink else Fl.Muted,
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (active) PortalAccent else Fl.Muted,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(top = 7.dp))
                         }
@@ -373,9 +380,9 @@ internal fun PortalHomeScreen(
                 }
             }
             subscribedArticles.isEmpty() -> item { EmptyPortalSection("구독한 언론사의 새 기사를 기다리고 있어요") }
-            else -> items(subscribedArticles.take(7), key = { "subscribed:${it.id}" }) { article ->
-                LatestNewsRow(article, 1) {
-                    onArticle(article.id)
+            else -> item {
+                Box(Modifier.padding(horizontal = 18.dp)) {
+                    PublisherArticleGroup(subscribedArticles.map { it.teaser() }, onArticle)
                 }
             }
         }
@@ -462,6 +469,7 @@ private fun LatestNewsRow(article: ArticleSummary, publisherCount: Int, onClick:
             .clickable(onClick = onClick)
             .padding(vertical = 13.dp)
     ) {
+        ArticleRowContent(article.thumbnailUrl) {
         Text(
             article.title,
             fontSize = 14.5.sp,
@@ -473,10 +481,12 @@ private fun LatestNewsRow(article: ArticleSummary, publisherCount: Int, onClick:
         )
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
             Text(article.category.label, fontSize = 10.sp, color = Fl.Muted, fontWeight = FontWeight.Bold)
-            Text(" · ${article.publisher.name}", fontSize = 10.sp, color = Fl.Muted)
+            Text(" · ${article.publisher.name}", fontSize = 10.sp, color = Fl.Muted,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (publisherCount > 1) {
                 Text(" · ${publisherCount}개 언론사", fontSize = 10.sp, color = Fl.Accent, fontWeight = FontWeight.Bold)
             }
+        }
         }
     }
     HorizontalDivider(color = PortalLine, modifier = Modifier.padding(horizontal = 18.dp))

@@ -239,7 +239,8 @@ internal class NewsCache(
         publishedAt = publishedAt,
         analysisState = StoredAnalysisState.fromWire(analysisState),
         isSaved = isSaved,
-        savedAt = savedAt
+        savedAt = savedAt,
+        thumbnailUrl = toDetail()?.images?.firstOrNull()?.url
     )
 
     private fun CachedArticleEntity.toDetail(): ArticleDetail? {

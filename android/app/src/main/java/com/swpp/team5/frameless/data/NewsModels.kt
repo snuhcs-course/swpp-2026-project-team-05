@@ -26,7 +26,8 @@ internal data class PublisherItem(
 internal data class PublisherArticlePreview(
     val id: String,
     val title: String,
-    val publishedAt: String
+    val publishedAt: String,
+    val thumbnailUrl: String? = null
 )
 
 internal enum class FeedScope(val wire: String, val label: String) {
@@ -62,7 +63,8 @@ internal data class ArticleSummary(
     val analysisState: StoredAnalysisState,
     val searchExcerpt: String? = null,
     val isSaved: Boolean = false,
-    val savedAt: String? = null
+    val savedAt: String? = null,
+    val thumbnailUrl: String? = null
 )
 
 internal data class ArticlePage(
@@ -111,13 +113,19 @@ internal data class ReaderTextAnchor(val contentHash: String, val offset: Int, v
 /** Optional metadata may never hide valid text or bypass analysis validation. */
 internal fun articleImageOrNull(url: String?, width: Int?, height: Int?, bodyOffset: Int?,
                                 bodyLength: Int, caption: String?, altText: String?): ArticleImage? {
-    if (url.isNullOrBlank() || url.length > 2048 || width == null || height == null || width <= 0 || height <= 0 ||
+    val validUrl = articleImageUrlOrNull(url) ?: return null
+    if (width == null || height == null || width <= 0 || height <= 0 ||
         (bodyOffset != null && bodyOffset !in 0..bodyLength)) return null
+    if (listOf(caption, altText).any { it?.contains('\u0000') == true }) return null
+    return ArticleImage(validUrl, width, height, bodyOffset, caption, altText)
+}
+
+internal fun articleImageUrlOrNull(url: String?): String? {
+    if (url.isNullOrBlank() || url.length > 2048) return null
     val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return null
     if (uri.scheme != "https" || uri.host.isNullOrBlank() || uri.userInfo != null ||
-        uri.rawQuery != null || uri.rawFragment != null || uri.port !in listOf(-1, 443) ||
-        listOf(caption, altText).any { it?.contains('\u0000') == true }) return null
-    return ArticleImage(url, width, height, bodyOffset, caption, altText)
+        uri.rawQuery != null || uri.rawFragment != null || uri.port !in listOf(-1, 443)) return null
+    return url
 }
 
 internal data class TrendItem(

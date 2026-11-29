@@ -57,7 +57,7 @@ Visual rules:
   explicit appearance mode, regardless of the device's current mode.
 - Keep the feed compact enough to scan several headlines without turning articles into oversized cards.
 - Use dividers and typography for grouping; reserve pills for real actions or compact analysis labels.
-- Do not add generic/fabricated thumbnails, generated summaries, bias meters, truth scores, or decorative gradients. The [article images](../features/article-images.md) extension permits genuine positioned images within Android Reader, separately from unchanged stored text. Thumbnail/list photo UI remains deferred.
+- Do not add generic/fabricated thumbnails, generated summaries, bias meters, truth scores, or decorative gradients. The [article images](../features/article-images.md) extension permits genuine positioned images within Android Reader, separately from unchanged stored text. Discovery thumbnails and publisher text/photo previews follow article-images §10.
 - Keep comparison as a contextual layer inside the Reader rather than turning the feed into a cluster dashboard.
 - Default to the device light/dark setting. MY → 화면 설정 also offers explicit
   `기기 설정 사용 | 라이트 모드 | 다크 모드` choices, stored locally and
@@ -96,9 +96,9 @@ do not enlarge 16/32px favicons to fill those slots. Keep source URLs and native
 asset dimensions in `android/app/src/main/assets/publishers/sources.json`.
 Publisher artwork uses 44dp inside Home's 54dp slot, 40dp in the directory,
 38dp in publisher headers, and 36dp in subscription management. Home reuses the
-same rounded-square white logo tile as subscription management, without a second
-outer border. Selected Home publishers use the existing bold name and selected
-semantics rather than an extra frame around the logo.
+same rounded-square white logo tile as subscription management. Only the selected
+Home publisher has a thin accent outline around its existing slot and a semibold
+accent name. Keep selected semantics; add no check badge, extra label, or size change.
 Keep publisher actions at least 48dp high as artwork becomes more compact.
 
 Clusters, internal analysis state, A-G codes, URL input, and diagnostics are not ordinary-user navigation.
@@ -222,8 +222,9 @@ Root-shell and discovery behavior:
 - Home uses a compact portal rhythm: one search entry, restrained weather and
   market utility blocks, `주요 뉴스` (ALL), then `구독한 언론사`.
   A horizontal row of rounded-square publisher logos selects the articles below it;
-  a bold name and selected semantics identify the outlet without an extra logo
-  border. The first subscription
+  a thin accent outline and semibold accent name identify the selected outlet,
+  together with selected semantics. Other logos have no extra frame, and switching
+  adds no text, badge, or layout shift. The first subscription
   is the default, and switching outlets never opens another page or moves the
   reader's scroll position. Fetch only the selected publisher's article page,
   caching visited first pages for this viewer. The section owns loading,
@@ -338,7 +339,8 @@ Do not show:
   internal API/model names containing `follow` remain implementation details.
 - The directory is publisher-first, not a flat checkbox settings form. Each
   publisher block shows an actual publisher logo, name,
-  one subscription action, and up to three unnumbered
+  one subscription action, and the shared unnumbered text/photo previews from
+  up to five recent articles, with no repeated destinations. Keep plain
   recent article headlines separated by quiet dividers. A stored logo URL
   takes precedence; bundled genuine publisher assets and a neutral identity
   placeholder cover unavailable images. No article image is fabricated.
@@ -421,8 +423,8 @@ are restored when search closes.
   action.
 - The existing compact article row and optional plain-text excerpt are reused.
   Do not add result cards, relevance scores, analysis badges, or unregistered
-  thumbnails. The article-image extension concerns positioned Reader images;
-  list thumbnails are deferred. Search scope, counts, filters and destinations
+  thumbnails. The article-image extension also covers discovery images;
+  search thumbnails remain outside this scope. Search scope, counts, filters and destinations
   remain unchanged.
 - A new normalized query resets the active filter to `All`. Search never rewrites the Web URL
   and never applies a subscription filter.
