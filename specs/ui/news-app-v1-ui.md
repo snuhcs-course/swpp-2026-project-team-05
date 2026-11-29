@@ -21,10 +21,13 @@ The UI must remain straightforward to implement and maintain in native Android. 
 
 FrameLESS-specific behavior stays deliberately small: exact in-article markers, a scroll-synced Android annotation dock, and an on-demand expanded sheet for publisher comparisons. Particle and Ground News may inform product behavior, but their private implementations are not development dependencies. GPL reader projects may be observed visually but their code must not be copied into this repository.
 
-Android Reader text uses natural start alignment and simple line breaking,
+Android Reader text uses natural start alignment and neutral Unicode loose CJK
+line-breaking rules (also used by the base UI typography),
 allowing Korean words to wrap between syllables instead of stretching spaces to
 justify each line. Side insets remain equal. Source text and finding ranges stay
 intact; tap/scroll/coach geometry comes from the actual reflowed text layout.
+The layout locale is neutral (`und`) to avoid OEM Korean word grouping; this
+does not change the app language or the original accessibility text.
 The annotation dock omits the standalone question-mark control and gives that
 width back to its explanation. The coach does not refer to the removed control;
 the remaining category text and comparison action retain their behavior.

@@ -96,7 +96,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.LineBreak
+import com.swpp.team5.frameless.ui.theme.NewsLineBreak
+import com.swpp.team5.frameless.ui.theme.NewsTextLocales
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -820,7 +821,7 @@ private fun FindingText(
         fontWeight = fontWeight,
         color = textColor,
         textAlign = TextAlign.Start,
-        style = TextStyle(lineBreak = LineBreak.Simple),
+        style = TextStyle(lineBreak = NewsLineBreak, localeList = NewsTextLocales),
         onTextLayout = { layout = it; onTextLayout(it) }
     )
 }

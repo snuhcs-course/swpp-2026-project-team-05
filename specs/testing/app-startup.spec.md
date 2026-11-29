@@ -20,3 +20,7 @@ Source: [Branded startup](../features/app-startup.md).
    icon area). Native drawing, not its nominal intrinsic width, determines this
    check. Tested by:
    `StartupAppearanceTest.splashArtworkStaysCompactAndCenteredInsideSystemIconBounds`.
+4. After updating the app, the launcher and app-info icon show the same F brand
+   as Home; adaptive masks and monochrome theming do not clip the letter.
+   Tip: visually inspect the installed icon on the connected launcher; the app's
+   account and stored preferences must survive the package update.

@@ -8,6 +8,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.sp
 import com.swpp.team5.frameless.data.TextRange
+import com.swpp.team5.frameless.ui.theme.NewsLineBreak
+import com.swpp.team5.frameless.ui.theme.NewsTextLocales
+import androidx.compose.ui.text.TextLayoutResult
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -20,6 +23,27 @@ import org.robolectric.annotation.Config
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class ReaderBodyLayoutTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun koreanWordsWrapBetweenSyllablesWithoutChangingSourceOrMarkerOffsets() {
+        val source = "가나다라마 바사아자차카 타파하가나"
+        lateinit var layout: TextLayoutResult
+        compose.setContent {
+            val measurer = rememberTextMeasurer()
+            val style = TextStyle(fontSize = 16.sp, lineBreak = NewsLineBreak, localeList = NewsTextLocales)
+            val width = measurer.measure("가나다라마 바사", style).size.width + 1
+            layout = measurer.measure(source, style, constraints = Constraints(maxWidth = width))
+        }
+        compose.runOnIdle {
+            assertEquals(source, layout.layoutInput.text.text)
+            val marker = TextRange(6, 12)
+            assertTrue(layout.getLineEnd(0, visibleEnd = true) in 7..11)
+            val fragments = ReaderTextGeometry(0, source.length, layout, Offset.Zero).fragments(marker)
+            assertTrue(fragments.size >= 2)
+            fragments.forEach { fragment ->
+                assertTrue(layout.getOffsetForPosition(fragment.bounds.center) in marker.start until marker.end)
+            }
+        }
+    }
 
     @Test
     fun splitMarkersUseRealFragmentsAndSharedGeometryRestoresTextAfterImageReflow() {

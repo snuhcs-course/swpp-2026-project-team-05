@@ -24,7 +24,14 @@ centered FrameLESS mark, following the supplied reference's restrained layout.
 - On Android 12+, the mark gently fades in over 180ms through a native animated
   vector and exits with the existing 140ms native splash fade. Older versions
   keep the static mark and exit fade. No animation adds a minimum loading time.
+  Keep the launch background opaque while only the icon fades out, then remove
+  the launch surface so the logo does not overlap the already-drawn Home UI.
 - No account, news API or database contract changes belong to startup branding.
+- The installed app icon uses the same F outline and gradient palette. Android's
+  adaptive mask determines its outer shape; the white F remains inside the safe
+  area, including circular and themed monochrome icons. The app name stays
+  FrameLESS. There is no separate older three-bar icon on supported Android
+  versions (minimum API 26).
 
 Platform basis: [Android splash screens](https://developer.android.com/develop/ui/views/launch/splash-screen),
 [dark theme](https://developer.android.com/develop/ui/views/theming/darktheme).
