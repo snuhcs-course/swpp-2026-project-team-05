@@ -196,13 +196,19 @@ v1 schema for migration; keep any requested device evidence separate.
 
 - [x] Scope follows the multiple-image/position request and the later discovery-preview extension.
 - [x] Data ownership, exact text/hash preservation and unknown-position policy are explicit.
-- [x] Single-image prototype fields and thumbnail UI were replaced by the reviewed multi-image contract.
+- [x] Single-image prototype fields were replaced by the reviewed multi-image contract; discovery and Saved previews follow `article-list-images.spec.md`.
 - [x] Implement the automated cases and record their exact scope; retain explicit manual-review gaps.
-- [ ] Perform a real-image device pass only when requested and after selected images are registered.
+- [ ] Complete the remaining real-image device matrix: Reader anchors during drag/fling, image failures, large text/accessibility and haptics.
 
-Verification on 2026-11-29: SQLite suite 506 discovered / 12 PostgreSQL-only
+Initial Reader-image verification on 2026-11-29 (PR #123): SQLite suite 506 discovered / 12 PostgreSQL-only
 skips; isolated PostgreSQL image/auth suite 14 passed; Android host suite 225
 passed, lint and APK build passed. The APK was installed on the connected
 SM-S901N. Installation is not a claim that all image-specific physical-device,
 large-text/accessibility, drag/fling or haptic scenarios were manually exercised.
 Live bucket/sample registration is tracked separately from deterministic tests.
+
+The later discovery/Saved preview change (PR #125, tested `c4453a5`, merged
+`590b755`) passed 236 Android host tests, lint and APK build. Home and Politics
+received physical-phone layout spot checks; these do not complete the remaining
+Reader/device matrix. Dated evidence is recorded in
+[`docs/testing-documentation.md`](../../docs/testing-documentation.md).

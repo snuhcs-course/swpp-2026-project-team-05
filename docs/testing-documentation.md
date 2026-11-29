@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Status | Living team document |
-| Current revision | 2026-11-25 |
+| Current revision | 2026-11-29 |
 | Historical baseline | [`archive/iteration-2/testing-documentation-iter2.md`](archive/iteration-2/testing-documentation-iter2.md) |
 
 This page is the maintainable entry point for the testing plan and measured
@@ -62,6 +62,8 @@ backend and Android coverage gates and uploads reports for 14 days.
 | Demo activity | [`demo-activity.spec.md`](../specs/testing/demo-activity.spec.md) | Explicit repeatable seed/cleanup, ordinary-account isolation and rollback; not organic engagement evidence |
 | News loading/cache reuse | [`news-loading-cache.spec.md`](../specs/testing/news-loading-cache.spec.md) | Viewer-scoped reuse, invalidation, independent loading and complete-Saved-only offline fallback |
 | Account security Stage 1 | [`account-security.spec.md`](../specs/testing/account-security.spec.md) | Shared admission limits, DB-role isolation, no-store and Android credential recovery; browser-cookie Stage 2 deferred |
+| Positioned article images | [`article-images.spec.md`](../specs/testing/article-images.spec.md) | Ordered child-image registration, unchanged article text/analysis, shared Reader geometry and preserving Room migration; remaining physical-device matrix is explicit |
+| Discovery and Saved image previews | [`article-list-images.spec.md`](../specs/testing/article-list-images.spec.md) | Derived summary URLs, complete photo pairs, odd-photo headline fallback, stable appended pages and Saved order/right-hand thumbnails |
 
 ### Result recording template
 
@@ -152,6 +154,7 @@ one-to-many, multiple-finding, and mixed single/multi-source structures.
 | 2026-11-06 | `b9d03ef`; APK SHA-256 `04bd3bcbf2dad3281b399f8d7d98f469ce786b98682232efc354afe95d5ab640` | Local macOS; SQLite; Node 24; Android Studio JBR 21 | Canonical backend, Web, and Android commands from `AGENTS.md`; backend and Android coverage gates | Pass: Django 381, Web 27, Android JVM 84; Web lint/build; Android lint/build; all enforced coverage gates | A clean Python environment exposed that the OpenRouter client used `httpx` directly without declaring it; `requirements.txt` now declares it explicitly. Compose views remain a tracked device-test gap. The live API and six-story installed-Reader smoke were not rerun, so the 11/05 integration evidence remains the applicable result. |
 | 2026-11-20 | `ffc093c`; APK SHA-256 `23ce07d220c0c37ca4ff44283b6af85f2e3fe8daa4ba5b4f656f92ecf18694f7` | GitHub Actions; production API/Web; Samsung Galaxy S22 demo device | Final Verify workflow; dataset-aware six-article API smoke; Iteration 4 UAT cycle 1; recorded device walkthrough | Pass: Django 421, Web 37, Android JVM 122; API smoke 6/6. UAT accepted 109/128 executed steps; manual negative-state gaps remain explicit. | [Verify run 44697780855](https://github.com/snuhcs-course/swpp-2026-project-team-05/actions/runs/44697780855); [smoke evidence](evidence/iteration-4-release-api-smoke.json); [demo branch](https://github.com/snuhcs-course/swpp-2026-project-team-05/tree/iteration-4-demo). |
 | 2026-11-25 | Tested code `2157916`, merged as `faba4aa` in PR #116 | GitHub Actions SQLite/PostgreSQL; local JVM/Web checks; deployed API/Web rewrite | Verify; news-loading/cache and security Stage 1 regression suites; additive security migrations; focused HTTP checks | Pass: SQLite 496 discovered, 11 skipped; separate CI PostgreSQL 51; Web 44; Android JVM 205; coverage gates, lint and builds passed | [Verify 45561135353](https://github.com/snuhcs-course/swpp-2026-project-team-05/actions/runs/45561135353); [PR #116 rollout evidence](https://github.com/snuhcs-course/swpp-2026-project-team-05/pull/116). Local PostgreSQL additionally ran the 16 ordinary auth cases (67 total). No device/browser walkthrough or new UAT/AI-quality result is claimed. |
+| 2026-11-29 | Tested code `c4453a5`, merged as `590b755` in PR #125; local APK SHA-256 `394fd8be92256f24721d98a5b71d31c5452a7bf0d00e926ceab3deaacd57e099` | GitHub Actions; local Android Studio JBR; Samsung SM-S901N layout spot checks | Required Verify jobs; local `:app:jacocoDebugUnitTestReport :app:lintDebug :app:assembleDebug`; photo/text grouping, odd-photo fallback, append continuity and Saved-row regressions | Pass: all three required CI jobs; 236 Android JVM tests; local coverage report, lint and APK build | [Verify 46273980461](https://github.com/snuhcs-course/swpp-2026-project-team-05/actions/runs/46273980461); [PR #125](https://github.com/snuhcs-course/swpp-2026-project-team-05/pull/125). Home and Politics received physical-phone layout spot checks only. No browser/emulator, full device matrix, new formal UAT or editorial-quality measurement is claimed. |
 
 The 11/05 APK was downloaded from the named CI run rather than rebuilt locally.
 The 11/06 APK digest belongs only to the local regression build recorded in its
@@ -269,7 +272,7 @@ Wiki updates preserve earlier iteration evidence. Submission packaging and
 uploading belong to the PM; any exported copy must preserve the release identity
 and limitations of its actual source revision.
 
-## 9. Current boundaries after PR #116
+## 9. Current verification boundaries
 
 The 2026-11-25 evidence covers news-cache correctness and Stage 1 account
 security. Production migrations through `0017_backend_only_tables` were applied
@@ -287,3 +290,12 @@ was implemented. Android instrumentation was compiled but not run for this
 change. Physical backup restoration, app-shell authentication transitions and
 the direct guest Web `/saved` return path remain explicit gaps in their test
 specifications. The older HE/UAT and editorial-quality results remain historical.
+
+The 2026-11-29 image work adds migration `0018_article_images` and reviewed
+image registration, without replacing article bodies, hashes or analysis. Its
+automated image/preview oracles and remaining device gaps are linked in §2.
+The optional photos do not change complete-Saved-only offline discovery or
+provide guaranteed offline photo downloads. Web remains a text client in this
+slice. The latest synthetic activity refresh is recorded separately in
+[`demo-activity.spec.md`](../specs/testing/demo-activity.spec.md#operational-refresh--2026-11-29);
+it demonstrates seeded feature behavior, not organic usage or performance.

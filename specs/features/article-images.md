@@ -5,7 +5,7 @@
 | Status | Implemented; selected-article registration is a separate operator step |
 | Date | 2026-11-29 |
 | Owner | Backend and Android maintainers |
-| Scope | Manual body-image registration, additive detail metadata, Android Reader and offline cache |
+| Scope | Manual body-image registration, additive detail/summary metadata, Android Reader, discovery previews and offline cache |
 | Tests | [Article images](../testing/article-images.spec.md) |
 
 ## 1. Scope and delivery boundary

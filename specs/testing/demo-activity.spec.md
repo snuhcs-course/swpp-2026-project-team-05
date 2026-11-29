@@ -64,3 +64,26 @@ analysis-record, Saved and follow counts remained 1,277 / 4 / 12 / 7.
 Public deployed reads returned five ranked topics, an Issue with 18 distinct
 participants, and five-type article reaction counts. Initial rankings use the
 ordinary service and real prior snapshot; no movement history was fabricated.
+
+## Operational refresh — 2026-11-29
+
+At the user's request, the baseline command was reapplied and the latest 20
+eligible articles received a denser, one-off activity supplement using the same
+20 managed accounts and derived viewer namespace. At 14:45 UTC those articles
+had 310 generated view rows within three hours and 224 generated reaction rows
+within 24 hours; the whole managed corpus held 577 views and 403 reactions.
+These are synthetic demo records, not unique topic participants or organic use.
+
+The supplement was an operator helper, not a new flag or changed distribution
+in `seed_demo_activity`. Canonical `--apply --clear` still owns and removes
+these records. A pre-write backup was kept outside the repository, and protected
+before/after fingerprints matched for articles, images, publishers, clusters,
+propositions, findings, comparisons, Saved, subscriptions and ordinary accounts
+and activity. No analysis or ordinary-account record was replaced.
+
+Deployed API spot checks returned five `POPULAR` trend items, a non-null Issue
+and five-type reaction counts for a sampled article. Existing ordinary reactions
+remain included in public totals. Ranking windows expire normally; this was not
+a performance measurement, editorial evaluation or background refresh setup.
+The six deterministic seed regressions also passed again on SQLite; this does
+not count the shared-database spot checks as automated test cases.

@@ -96,6 +96,32 @@ set -a; source .env; set +a
 전체 뉴스 삭제를 사용하지 않습니다. 공개 기사 수는 데이터셋의 visibility/
 feed membership으로 결정하며 30개로 제한하지 않습니다.
 
+### Article images
+
+기사 이미지는 일반 분석 데이터셋과 별도의 manifest로 등록합니다.
+`0018_article_images`의 자식 테이블에 URL·크기·순서·본문 위치만 저장하며,
+기존 기사 본문·해시·분석 오프셋은 바꾸지 않습니다. 파일은 기존 Supabase
+Storage의 공개 `article-images` 버킷에서 전달하고 업로드·삭제는 운영자만 합니다.
+앱에는 Storage 관리 키를 넣지 않습니다.
+
+```sh
+.venv/bin/python manage.py set_article_images /path/to/images.json --dry-run
+.venv/bin/python manage.py set_article_images /path/to/images.json \
+  --backup /path/to/new-image-backup.json
+```
+
+쓰기 전 dry run을 확인하고 새 백업 경로를 지정합니다. 등록은 기사별 전체
+이미지 목록을 원자적으로 교체하며, `images: []`는 해당 기사의 이미지만 지웁니다.
+복원은 생성된 백업 manifest를 같은 명령으로 등록합니다. 코드 배포가 이미지
+수집이나 등록을 자동 실행하지 않습니다.
+
+상세 API는 순서 있는 `images`를 반환하고 목록·주제 대표 기사·언론사 미리보기는
+첫 등록 이미지의 `thumbnail_url`만 조회합니다. 본문이나 이미지 배열을 목록
+행마다 다시 읽지 않습니다. Android는 이 URL을 사용하고 Web은 현재 텍스트
+UI를 유지합니다. 이미지 파일 교체 시 새 URL을 사용하며 영구 오프라인 사진
+다운로드는 지원하지 않습니다. manifest 형식과 위치·복원 규칙은
+[기사 이미지 스펙](../specs/features/article-images.md)을 따릅니다.
+
 ### Legacy gold adapter
 
 `server/fixtures/gold_v5/`에는 30개 source case와 148개 comparison-support

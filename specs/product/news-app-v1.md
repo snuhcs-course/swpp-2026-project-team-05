@@ -251,8 +251,10 @@ analysis or comparison evidence. The tutorial entry is shown only in the
 all-topics `전체 뉴스` section, with replay also available from MY.
 
 The `언론사` section is a publisher directory. Each publisher block shows its
-identity, subscription action, and up to three recent article headlines; the
-publisher opens an article-level list. A guest subscription action keeps the
+identity, subscription action, and previews from up to five recent articles:
+up to three text headlines and a complete two-photo row. A lone photo candidate
+stays as an additional text headline. The publisher opens an article-level list.
+A guest subscription action keeps the
 directory visible and opens a contextual Login/Create-account sheet above it.
 
 Saved is an Android root destination. Selecting it as a guest shows an in-place

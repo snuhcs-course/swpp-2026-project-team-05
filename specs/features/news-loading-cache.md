@@ -38,6 +38,10 @@ finding, topic, cursor and authenticated mutation contracts.
   in the current viewer's session. Switching sections first restores that state,
   then revalidates its first page. A still-fresh, unchanged first page preserves
   the loaded continuation pages.
+  Section snapshots also retain cumulative fetched-page boundaries so appending
+  a page cannot regroup an earlier partial photo/text batch. These boundaries
+  are session UI state, not a new persistent cache or server query. See
+  [discovery image previews](../testing/article-list-images.spec.md).
 - Reader keeps the existing immediate snapshot/Room presentation and Back stack.
   A fresh cached article/analysis pair avoids repeated reads on A → B → A. A body
   refresh must never apply analysis with another `source_content_hash`; an
