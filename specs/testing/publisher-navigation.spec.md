@@ -44,6 +44,9 @@ settings screen instead of sending readers to the publisher article directory.
    state; a second tap on `구독 중` cancels it. A successful action
    stays on the screen. Tested by:
    `PortalNavigationInstrumentedTest.managementTogglesSubscriptionsWithoutLeavingTheList`.
+   Tip: compare directory, publisher detail and management on the phone in both
+   themes. Plus/check text actions have no permanent fill or outline, retain a
+   48 dp minimum touch height and use muted text for confirmed subscriptions.
 5. Saving disables only the affected publisher; others remain actionable.
    Errors appear only on the affected row or that publisher's own detail page.
    Confirmed state remains unchanged on failure. Tested by:

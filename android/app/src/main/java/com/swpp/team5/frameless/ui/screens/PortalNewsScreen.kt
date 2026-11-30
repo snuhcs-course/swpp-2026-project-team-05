@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -393,28 +394,26 @@ private fun PublisherBlock(
 
 @Composable
 internal fun SubscriptionButton(followed: Boolean, onClick: () -> Unit, pending: Boolean, publisherCode: String) {
-    Button(
+    TextButton(
         onClick = onClick,
         enabled = !pending,
-        modifier = Modifier.height(38.dp).widthIn(min = 96.dp).testTag("subscription-button-$publisherCode")
+        modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 92.dp).testTag("subscription-button-$publisherCode")
             .semantics {
                 contentDescription = if (followed) "구독 취소" else "구독"
                 stateDescription = if (followed) "구독 중" else "구독 안 함"
             },
-        shape = RoundedCornerShape(24.dp),
-        contentPadding = PaddingValues(horizontal = 13.dp, vertical = 0.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Fl.Inset,
-            contentColor = if (followed) Fl.Ink2 else Fl.Ink,
-            disabledContainerColor = Fl.Inset,
+        shape = RoundedCornerShape(8.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = if (followed) Fl.Muted else Fl.Ink,
             disabledContentColor = Fl.Muted
         )
     ) {
-        if (pending) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.5.dp, color = Fl.Muted)
+        if (pending) CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 1.5.dp, color = Fl.Muted)
         else Icon(painterResource(if (followed) R.drawable.ic_portal_check else R.drawable.ic_portal_plus),
-            contentDescription = null, modifier = Modifier.size(14.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(if (followed) "구독 중" else "구독", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            contentDescription = null, modifier = Modifier.size(15.dp))
+        Spacer(Modifier.width(5.dp))
+        Text(if (followed) "구독 중" else "구독", fontSize = 13.sp, fontWeight = FontWeight.Medium)
     }
 }
 
