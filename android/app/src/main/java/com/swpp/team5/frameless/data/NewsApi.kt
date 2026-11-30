@@ -605,7 +605,21 @@ private fun parseViewCard(root: JSONObject): ViewCardUi? {
         val count = group.optInt("count")
         if (label.isEmpty() || count <= 0) null else ViewCardGroupUi(label, count)
     }
-    return ViewCardUi(sentence, others)
+    val sides = root.optJSONArray("groups").orEmptyObjects().mapNotNull { side ->
+        val title = side.optString("title").trim()
+        if (title.isEmpty()) return@mapNotNull null
+        val items = side.optJSONArray("items").orEmptyObjects().mapNotNull { item ->
+            val label = item.optString("label").trim()
+            val articles = item.optJSONArray("articles").orEmptyObjects().mapNotNull { article ->
+                val id = article.optString("article_id")
+                val publisher = article.optJSONObject("publisher") ?: return@mapNotNull null
+                if (id.isBlank()) null else ViewCardArticleUi(id, parsePublisher(publisher))
+            }
+            if (label.isEmpty() || articles.isEmpty()) null else ViewCardItemUi(label, articles)
+        }
+        ViewCardSideUi(side.optString("side"), title, items)
+    }
+    return ViewCardUi(sentence, others, sides)
 }
 
 private fun parseEconomicView(view: JSONObject): ApiEconomicView {

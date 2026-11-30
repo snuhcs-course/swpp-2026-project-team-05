@@ -145,7 +145,31 @@ function ViewCardHeader({ card }: { card: ViewCard }) {
     <section className="mb-7 border border-teal-700/40 bg-teal-50/40 px-4 py-3" aria-label="이 기사의 시각">
       <p className="text-[11px] font-black tracking-[0.12em] text-teal-900">이 기사의 시각</p>
       <p className="mt-2 text-sm font-bold leading-6">{card.sentence}</p>
-      {card.others.length > 0 && (
+      {card.groups?.length ? (
+        <div className="mt-3 grid gap-2.5">
+          {card.groups.map((side) => (
+            <div key={side.side}>
+              <p className="text-xs font-black text-teal-900">{side.title}</p>
+              {side.items.length === 0 && <p className="ml-2 mt-0.5 text-xs text-zinc-500">없음</p>}
+              <ul className="mt-1 grid gap-1.5">
+                {side.items.map((item) => (
+                  <li key={item.label} className="ml-1 text-[13px] leading-5">
+                    <span>• {item.label}</span>
+                    <span className="ml-2 inline-flex flex-wrap gap-1.5 align-middle">
+                      {item.articles.map((article) => (
+                        <Link key={article.article_id} to={`/articles/${article.article_id}`}
+                          className="rounded-full border border-zinc-300 bg-white px-2 text-[11px] font-bold hover:border-teal-700">
+                          {article.publisher.name}
+                        </Link>
+                      ))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ) : card.others.length > 0 && (
         <p className="mt-1.5 text-xs leading-5 text-zinc-600">
           <span className="font-bold">다른 언론사</span>{' '}
           {card.others.map((group) => `${group.label} ${group.count}`).join(' · ')}
