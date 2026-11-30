@@ -64,7 +64,7 @@ gradient = "\n".join(
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.8" android:scaleY="0.8" android:pivotX="54" android:pivotY="54">
+    <group android:scaleX="0.75" android:scaleY="0.75" android:pivotX="54" android:pivotY="54">
         <path android:fillColor="#FFFFFF" android:pathData="{paths[1].get('d')}" />
     </group>
 </vector>
