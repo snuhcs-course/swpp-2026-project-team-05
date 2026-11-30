@@ -621,6 +621,17 @@ implemented Following control until its own navigation is redesigned.
   its current-state semantics and at least 48dp interaction target. The row
   itself is not a duplicate switch or action. Do not repeat the subscription
   status as a second line under the publisher name.
+- Subscription management keeps a local `언론사 검색` field above its scrolling
+  list. Match publisher names by trimmed, case-insensitive substring from one
+  character; retain directory order. Blank input shows all publishers. Typing
+  does not request the server, autofocus the keyboard, or mutate subscriptions.
+  Changing the effective query starts the list at its first result; clearing
+  restores the full list. Keep query text through recomposition/auth-sheet use.
+  An unmatched query shows `일치하는 언론사가 없어요`; an empty directory keeps
+  its separate empty-directory message. Filtering must retain code-based
+  subscription callbacks, confirmed state, pending state and inline errors.
+  Already-loaded logos stay stable through filtering; loading must not flash a
+  missing-logo glyph before the image has been resolved.
 - Selecting publisher identity or `더보기` opens that publisher's ordinary
   article list.
 - A signed-in row action replaces the server set atomically and shows a pending

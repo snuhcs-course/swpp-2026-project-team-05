@@ -1397,7 +1397,7 @@ private fun ViewCardItemRow(item: ViewCardItemUi, onOpenArticle: (String) -> Uni
         item.articles.forEach { article ->
             PublisherLogo(
                 article.publisher,
-                Modifier.size(24.dp).border(1.dp, Fl.Line, RoundedCornerShape(12.dp))
+                Modifier.size(24.dp)
                     .clickable { onOpenArticle(article.articleId) }
                     .semantics { role = Role.Button; contentDescription = "${article.publisher.name} 기사 열기" }
             )

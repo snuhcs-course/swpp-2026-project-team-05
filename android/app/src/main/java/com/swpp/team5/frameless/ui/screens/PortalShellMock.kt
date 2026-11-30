@@ -26,14 +26,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -45,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,6 +60,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -63,6 +72,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -352,20 +362,20 @@ internal fun PortalHomeScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Box(
-                                modifier = Modifier.size(54.dp).border(
-                                    width = 1.5.dp,
-                                    color = if (active) PortalAccent else Color.Transparent,
-                                    shape = RoundedCornerShape(16.dp)
-                                ),
+                                modifier = Modifier.size(54.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 PublisherLogo(publisher, Modifier.size(44.dp))
                             }
                             Text(publisher.name, fontSize = 11.sp,
                                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (active) PortalAccent else Fl.Muted,
+                                color = if (active) Fl.Ink else Fl.Muted,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 7.dp))
+                                modifier = Modifier.padding(top = 4.dp))
+                            Box(Modifier.height(4.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                if (active) Box(Modifier.size(12.dp, 1.5.dp)
+                                    .background(Fl.Ink.copy(alpha = 0.65f), RoundedCornerShape(1.dp)))
+                            }
                         }
                     }
                 }
@@ -724,22 +734,28 @@ internal fun PortalFollowedPublishersScreen(
     pendingPublisherCodes: Set<String> = emptySet(),
     errors: Map<String, String> = emptyMap()
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().background(PortalPage).testTag("subscription-management"),
-        contentPadding = PaddingValues(bottom = 24.dp)
-    ) {
-        item {
-            ProfileDetailHeader(
-                title = "구독 관리",
-                subtitle = if (isGuest) "로그인하면 구독 설정을 저장할 수 있어요."
-                    else "관심 언론사를 구독하거나 해지할 수 있어요.",
-                onBack = onBack
-            )
-        }
-        if (publishers.isEmpty()) {
-            item { EmptyPortalSection("표시할 언론사가 없어요") }
-        } else {
-            items(publishers, key = PublisherItem::code) { publisher ->
+    var query by rememberSaveable { mutableStateOf("") }
+    val matchingQuery = query.trim()
+    val matches = remember(publishers, matchingQuery) {
+        publishers.filter { it.name.contains(matchingQuery, ignoreCase = true) }
+    }
+    val resultsState = rememberLazyListState()
+    LaunchedEffect(matchingQuery.lowercase(java.util.Locale.ROOT)) { resultsState.scrollToItem(0) }
+    Column(Modifier.fillMaxSize().background(PortalPage).testTag("subscription-management")) {
+        ProfileDetailHeader(
+            title = "구독 관리",
+            subtitle = if (isGuest) "로그인하면 구독 설정을 저장할 수 있어요."
+                else "관심 언론사를 구독하거나 해지할 수 있어요.",
+            onBack = onBack
+        )
+        PublisherManagementSearch(query) { query = it }
+        LazyColumn(Modifier.weight(1f).testTag("subscription-management-results"),
+            state = resultsState, contentPadding = PaddingValues(bottom = 24.dp)) {
+            if (publishers.isEmpty()) {
+                item { EmptyPortalSection("표시할 언론사가 없어요") }
+            } else if (matches.isEmpty()) {
+                item { EmptyPortalSection("일치하는 언론사가 없어요") }
+            } else items(matches, key = PublisherItem::code) { publisher ->
                 val pending = publisher.code in pendingPublisherCodes
                 Row(
                     modifier = Modifier.fillMaxWidth()
@@ -768,6 +784,37 @@ internal fun PortalFollowedPublishersScreen(
             }
         }
     }
+}
+
+@Composable
+private fun PublisherManagementSearch(query: String, onQuery: (String) -> Unit) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    BasicTextField(
+        value = query, onValueChange = onQuery, singleLine = true,
+        textStyle = androidx.compose.ui.text.TextStyle(color = Fl.Ink, fontSize = 14.sp),
+        cursorBrush = SolidColor(Fl.Ink),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); focus.clearFocus() }),
+        modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 12.dp)
+            .heightIn(min = 48.dp).background(Fl.Inset, RoundedCornerShape(14.dp))
+            .testTag("publisher-management-query").semantics { contentDescription = "언론사 검색" },
+        decorationBox = { input ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_portal_search), contentDescription = null,
+                    tint = Fl.Muted, modifier = Modifier.size(18.dp))
+                Box(Modifier.padding(start = 10.dp).weight(1f)) {
+                    if (query.isEmpty()) Text("언론사 검색", fontSize = 14.sp, color = Fl.Muted)
+                    input()
+                }
+                if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) {
+                    Icon(painterResource(R.drawable.ic_portal_close), contentDescription = "언론사 검색어 지우기",
+                        tint = Fl.Muted, modifier = Modifier.size(18.dp))
+                } else Spacer(Modifier.size(48.dp))
+            }
+        }
+    )
 }
 
 @Composable

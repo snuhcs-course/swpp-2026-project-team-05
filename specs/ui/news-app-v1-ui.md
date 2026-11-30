@@ -109,9 +109,18 @@ do not enlarge 16/32px favicons to fill those slots. Keep source URLs and native
 asset dimensions in `android/app/src/main/assets/publishers/sources.json`.
 Publisher artwork uses 44dp inside Home's 54dp slot, 40dp in the directory,
 38dp in publisher headers, and 36dp in subscription management. Home reuses the
-same rounded-square white logo tile as subscription management. Only the selected
-Home publisher has a thin accent outline around its existing slot and a semibold
-accent name. Keep selected semantics; add no check badge, extra label, or size change.
+same logo presentation as subscription management: the artwork fills its slot
+with its original aspect ratio, without an added white tile or inner padding.
+Use a gentle corner radius proportional to the slot (16%). Cached artwork is
+available on its first frame; loading reserves a transparent slot, and a
+theme-neutral fallback appears only after artwork is confirmed unavailable.
+Filtering retains the existing code-keyed rows rather than rebuilding the list.
+Preserve original brand colors and
+intrinsic artwork backgrounds; do not blanket-zoom/crop marks or add a second
+decorative frame in comparison cards. Only the selected
+Home publisher has a semibold foreground name and a short, quiet underline
+under that name. Keep the logo slot undecorated, selected semantics intact,
+and the same indicator space for every item; add no badge, extra label or size change.
 Keep publisher actions at least 48dp high as artwork becomes more compact.
 
 Clusters, internal analysis state, A-G codes, URL input, and diagnostics are not ordinary-user navigation.
@@ -235,7 +244,7 @@ Root-shell and discovery behavior:
 - Home uses a compact portal rhythm: one search entry, restrained weather and
   market utility blocks, `주요 뉴스` (ALL), then `구독한 언론사`.
   A horizontal row of rounded-square publisher logos selects the articles below it;
-  a thin accent outline and semibold accent name identify the selected outlet,
+  a semibold foreground name with a short subtle underline identifies the selected outlet,
   together with selected semantics. Other logos have no extra frame, and switching
   adds no text, badge, or layout shift. The first subscription
   is the default, and switching outlets never opens another page or moves the
@@ -379,6 +388,11 @@ Do not show:
   that subscription. Changes save individually in place;
   failures keep confirmed state and show an inline error. Guests get the
   contextual authentication sheet before any mutation. Back returns to MY.
+- Subscription management has one quiet, theme-aware `언론사 검색` field under
+  its header. Header and field stay visible above the scrolling results. Do not
+  autofocus on entry. A trailing clear action restores all publishers; the
+  keyboard Search action dismisses the keyboard without a network request.
+  Keep filtering and result-empty states inside this screen.
 - Root navigation icons are vector drawable assets with a consistent 24-unit
   grid and rounded strokes. Selected state changes tint and label emphasis,
   not icon geometry; every root tab retains an accessible 48 dp touch target.
