@@ -32,6 +32,8 @@ centered FrameLESS mark, following the supplied reference's restrained layout.
   area, including circular and themed monochrome icons. The app name stays
   FrameLESS. There is no separate older three-bar icon on supported Android
   versions (minimum API 26).
+  The launcher F has slightly more inset space than before; this foreground-only
+  adjustment keeps the icon's outer size and the in-app/startup badge unchanged.
 
 Platform basis: [Android splash screens](https://developer.android.com/develop/ui/views/launch/splash-screen),
 [dark theme](https://developer.android.com/develop/ui/views/theming/darktheme).
