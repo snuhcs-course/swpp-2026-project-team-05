@@ -122,6 +122,8 @@ each outlet also carry `position` (an object as above, or `null`); an outlet wit
 
 - Reader, under the analysis notice: a "경제 관점" card with the event (사건) and this article's view (이 기사의 시각):
   the position's stance label and summary when it has one, otherwise its views.
+  Under its heading, a secondary line `현재 읽는 기사 · <publisher>` names the outlet being read (the politics/society
+  "이 기사의 시각" card shows the same line), so the card stays identifiable after the article header scrolls away.
 - Title and body: with 표현 분석 on, each view sentence is underlined and its phrase is tinted.
 - Below the body: "다른 언론사는 이 사건을 이렇게 봐요", a table of the other outlets, each row the publisher and its
   stance label with the summary (its views when it has no position); tapping a row opens its article (back returns to
