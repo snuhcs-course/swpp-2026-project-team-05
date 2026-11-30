@@ -139,6 +139,13 @@ function EconomicLensHeader({ lens }: { lens: EconomicLens }) {
   )
 }
 
+/** The publisher's bundled logo (public/publishers, same files as the Android app); its name when there is none. */
+function PublisherIcon({ name, code }: { name: string; code: string }) {
+  const [failed, setFailed] = useState(!/^[a-z0-9_-]+$/.test(code))
+  if (failed) return <span className="px-2 text-[11px] font-bold">{name}</span>
+  return <img src={`/publishers/${code}.png`} alt="" className="h-full w-full object-contain p-0.5" onError={() => setFailed(true)} />
+}
+
 /** What this article focuses on about its event and how the other outlets lean, boxed like the economic lens. */
 function ViewCardHeader({ card }: { card: ViewCard }) {
   return (
@@ -153,16 +160,15 @@ function ViewCardHeader({ card }: { card: ViewCard }) {
               {side.items.length === 0 && <p className="ml-2 mt-0.5 text-xs text-zinc-500">없음</p>}
               <ul className="mt-1 grid gap-1.5">
                 {side.items.map((item) => (
-                  <li key={item.label} className="ml-1 text-[13px] leading-5">
+                  <li key={item.label} className="ml-1 flex flex-wrap items-center gap-1.5 text-[13px] leading-5">
                     <span>• {item.label}</span>
-                    <span className="ml-2 inline-flex flex-wrap gap-1.5 align-middle">
-                      {item.articles.map((article) => (
-                        <Link key={article.article_id} to={`/articles/${article.article_id}`}
-                          className="rounded-full border border-zinc-300 bg-white px-2 text-[11px] font-bold hover:border-teal-700">
-                          {article.publisher.name}
-                        </Link>
-                      ))}
-                    </span>
+                    {item.articles.map((article) => (
+                      <Link key={article.article_id} to={`/articles/${article.article_id}`}
+                        title={article.publisher.name} aria-label={`${article.publisher.name} 기사 열기`}
+                        className="inline-flex h-6 min-w-6 items-center justify-center overflow-hidden rounded-full border border-zinc-300 bg-white hover:border-teal-700">
+                        <PublisherIcon name={article.publisher.name} code={article.publisher.code} />
+                      </Link>
+                    ))}
                   </li>
                 ))}
               </ul>
