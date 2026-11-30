@@ -32,11 +32,11 @@ Keep this fixed order in both the API contract and the Reader:
 
 | API value | Android label | Original vector direction |
 | --- | --- | --- |
-| `RECOMMEND` | 추천해요 | Layered star with a small sparkle |
-| `LIKE` | 좋아요 | Soft, open heart |
-| `MOVED` | 감동이에요 | Warm expression with a small sparkle |
-| `ANGRY` | 화나요 | Restrained angular expression |
-| `SAD` | 슬퍼요 | Downturned expression with a single tear |
+| `RECOMMEND` | 추천해요 | Periwinkle thumbs-up |
+| `LIKE` | 좋아요 | Rounded coral heart |
+| `MOVED` | 감동이에요 | Warm smiling face with a joyful tear |
+| `ANGRY` | 화나요 | Coral face with restrained angled brows |
+| `SAD` | 슬퍼요 | Blue downturned face with a single tear |
 
 A signed-in account has **zero or one reaction per article**. Selecting an
 unselected type creates the reaction; selecting another type replaces it;
@@ -96,11 +96,13 @@ full count, reaction label, and selection state. Public counts stay numeric in
 the API; abbreviation is presentation only.
 
 Create original SVG sources in the repository and matching native Android vector
-drawables. Keep consistent proportions and optical weight, readable light/dark
-colors, and clear selected/pressed states. The reference supplies the five-cell
+drawables. Use a shared 64-unit grid and restrained linear gradients for a
+cohesive softly dimensional set that remains legible at 36dp. Keep consistent
+proportions and optical weight, readable light/dark colors, and clear selected/pressed states. The reference supplies the five-cell
 interaction, not reusable artwork. Do not copy its emoji images or use platform
-emoji glyphs in place of the requested assets. No image-generation model or
-downloaded icon font is needed for these code-native vectors.
+emoji glyphs in place of the requested assets. The generated concept sheet is
+design input only; the app bundles native vectors exported from the editable
+SVGs, with no raster/icon-font dependency or runtime image-generation call.
 
 State rules:
 

@@ -54,7 +54,9 @@ class HomeHeadlineRollingInstrumentedTest {
         compose.onNodeWithText("이슈 3").performClick()
         assertEquals("i3", opened)
         compose.onNodeWithContentDescription("실시간 트렌드 접기").performClick()
-        compose.mainClock.advanceTimeByFrame(); compose.waitForIdle(); compose.mainClock.advanceTimeBy(350); compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame(); compose.waitForIdle()
+        // Settle the 260ms section resize and 360ms headline transition before checking visibility.
+        compose.mainClock.advanceTimeBy(700); compose.waitForIdle()
         compose.onNodeWithText("트렌드 1").assertIsDisplayed()
         compose.onNodeWithText("트렌드 5").assertDoesNotExist()
         compose.onNodeWithText("이슈 3").assertIsDisplayed()

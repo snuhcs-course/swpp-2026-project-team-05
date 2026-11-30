@@ -38,8 +38,10 @@ settings screen instead of sending readers to the publisher article directory.
    and authenticated readers. It never selects the News/publisher directory.
    Back returns to MY and nested settings hide the root bar.
    Tip: check this app-shell route on the connected phone, including guest entry.
-4. The management screen contains publisher logos, names, and subscription
-   switches without article previews or a batch-save action. A successful toggle
+4. The management screen contains publisher logos, names, and the directory's
+   shared plus/check subscription buttons, without switches, duplicate status
+   captions, article previews or a batch-save action. Buttons expose subscribed
+   state; a second tap on `구독 중` cancels it. A successful action
    stays on the screen. Tested by:
    `PortalNavigationInstrumentedTest.managementTogglesSubscriptionsWithoutLeavingTheList`.
 5. Saving disables only the affected publisher; others remain actionable.
