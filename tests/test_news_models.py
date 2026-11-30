@@ -136,7 +136,8 @@ class NewsAnalysisModelTests(SimpleTestCase):
         with self.assertRaises(ValidationError):
             comparison.clean()
 
-    def test_comparison_rejects_target_from_another_cluster(self):
+    def test_comparison_accepts_target_moved_to_another_cluster(self):
+        """An event analysed together keeps its comparisons when a later import moves an article elsewhere."""
         other_target = self._article(
             cluster=self.other_cluster,
             url="https://example.com/other",
@@ -156,5 +157,4 @@ class NewsAnalysisModelTests(SimpleTestCase):
             target_owner=ExpressionOwner.REPORTER,
             comparison_summary="표현 차이",
         )
-        with self.assertRaises(ValidationError):
-            comparison.clean()
+        comparison.clean()

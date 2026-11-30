@@ -519,10 +519,10 @@ class FindingComparison(models.Model):
             raise ValidationError({"expression_finding": "comparison requires a shared proposition"})
         if self.target_article_id == finding.article_id:
             raise ValidationError({"target_article": "target article must differ from source article"})
-        if not finding.article.story_cluster_id or (
-            self.target_article.story_cluster_id != finding.article.story_cluster_id
-        ):
-            raise ValidationError({"target_article": "source and target must share a cluster"})
+        # Source and target were analysed together as one event; a later import may move either article into another
+        # cluster, so the comparison only needs both to be clustered, not to share the cluster.
+        if not finding.article.story_cluster_id or not self.target_article.story_cluster_id:
+            raise ValidationError({"target_article": "source and target must belong to a cluster"})
         selected_text = (
             self.target_article.title if self.target_scope == TextScope.TITLE
             else self.target_article.body_text
