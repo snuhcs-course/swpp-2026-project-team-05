@@ -40,14 +40,20 @@ and subscription return path. Never publish app passwords, codes or ID tokens.
 
 - Django: 535 tests passed, with 14 PostgreSQL-only/environment skips. No live mail
   or provider call was used by the deterministic suite.
-- Android: 269 JVM tests passed with no failures, errors or skips; debug/test APK
+- Android: 271 JVM tests passed with no failures, errors or skips; debug/test APK
   assembly, JaCoCo report and lint passed. Existing lint warnings remain.
+  The data-layer line gate passed at 1828/2264 (80.7%); no threshold changed.
 - Web: 47 tests, lint and production build passed.
 - Attached Galaxy S22: 20 cases passed across authentication appearance, ownership
   input and buttons, previous UI regressions, paired comparison and Reader flow.
   Provider buttons were checked at actual font scales 1.0 and 1.5 in both themes.
   The APK was installed without clearing existing app data. Screen captures were
   inspected separately from semantic assertions.
-- Live setup is separate evidence: the sender Gmail account and Google Cloud
-  project exist. SMTP app-password setup, Kakao console setup and actual provider
-  sign-in remain release gates until completed. Local fixtures do not prove them.
+- All required CI passed on `3d05a22`, including 65 isolated PostgreSQL tests.
+  The feature merged in PR #141. Production migration and configuration evidence
+  is recorded in [`authentication-setup.md`](../../docs/authentication-setup.md).
+  SMTP authentication and production mail-request acceptance passed; inbox
+  delivery, complete signup and actual Google/Kakao device sign-in remain
+  separate checks. Installation of the newly configured APK was deferred by its
+  owner after the device disconnected. Earlier fixture tests do not prove those
+  live flows.
