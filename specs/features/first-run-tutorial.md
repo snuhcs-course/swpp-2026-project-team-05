@@ -25,7 +25,8 @@ was worded differently.
 
 - Shown once per installation, after session restore, before the feed. The
   feed still initializes in the background.
-- One quiet help action in the all-topics `전체 뉴스` section shows it again and
+- One quiet help action in the all-topics `전체 뉴스` section is shown only until
+  the reader coach is completed or skipped. It shows the intro again and
   re-arms the reader coach marks for the next article with findings. It is not
   repeated in `정치`, `사회`, `경제`, or `언론사`. MY also exposes
   `튜토리얼 다시 보기`. On a replay while signed in, `로그인하러 가기` is
@@ -33,8 +34,8 @@ was worded differently.
 - Three pages in a horizontal pager:
   1. *같은 사건, 다른 표현* — two example sentences with the differing phrase
      highlighted, and the stance sentence above.
-  2. *이렇게 읽어요* — three steps (choose an article, tap a highlighted
-     expression, compare with other articles) and a note that signing in
+  2. *이렇게 읽어요* — three steps (choose an article, follow the explanation as
+     you scroll or tap a phrase to select it, tap the dock to compare) and a note that signing in
      enables saving.
   3. *7가지 표현 차이* — the A–G chip labels, each with a one-line summary.
 - `건너뛰기`, `시작하기`, and `로그인하러 가기` all mark onboarding as seen.
@@ -52,8 +53,8 @@ start or consume the coach.
 
 | Step | Spotlight | Primary action |
 | --- | --- | --- |
-| 1 / 3 | First finding (title first, otherwise body; the body scrolls it into view). Copy mentions that turning off `표현 분석` hides highlights. | Tapping the spotlight or `다음` selects that finding in the annotation dock. |
-| 2 / 3 | The fixed annotation dock. Copy points to the `?` button. | `다음` opens the comparison sheet. If the finding has no comparisons the label reads `완료` (2 / 2) and ends the coach. |
+| 1 / 3 | First finding (title first, otherwise body; the body scrolls it into view). Copy explains automatic scroll selection and optional direct phrase selection. | Tapping the spotlight or `다음` selects that finding in the annotation dock. |
+| 2 / 3 | The fixed annotation dock. Copy explains its classification and opening comparison details. | `다음` opens the comparison sheet. If the finding has no comparisons the label reads `완료` (2 / 2) and ends the coach. |
 | 3 / 3 | Inline callout at the top of the comparison sheet: compare the two expressions and their context previews; `이 기사 읽기` = read the full article in the app; `원문 보기` = open the publisher site. | `완료` ends the coach. |
 
 - Outside the spotlight, touches are blocked while a coach mark is visible.
@@ -67,16 +68,13 @@ start or consume the coach.
   coach and mark it seen.
 - If findings disappear while step 1 is visible, the coach ends.
 
-## 4. Label guide (`?` button)
+## 4. Classification continuity
 
-- The annotation dock shows a `?` button beside its natural-language labels, during and
-  after the tutorial.
-- It opens a dialog listing the seven expression-difference categories A–G,
-  using the same names as the chips, each with one baseline → marked example
-  from the judging rubric v0.2. Labels from the current card are marked
-  `현재 기준`.
-- The introduction states that labels describe differences rather than judge
-  right or wrong. Do not add a separate notice box below the examples.
+- The dock and expanded comparison sheet use the same natural-language category
+  labels for the selected finding. The sheet shows every applicable category and
+  identifies the current article's publisher while another outlet is paged.
+- The removed question-mark label-guide action stays removed. The intro's third
+  page still introduces the existing seven categories; the rubric is unchanged.
 
 ## 5. Persistence
 

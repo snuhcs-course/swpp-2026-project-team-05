@@ -393,6 +393,7 @@ internal fun FrameLESSApp(
                                     news.openSearch()
                                 },
                                 onTutorial = tutorial::replay,
+                                showReadingGuide = tutorial.showReadingGuide,
                                 onRefresh = news::refreshNews,
                                 onRetry = news::ensureNewsLoaded,
                                 onLoadMore = news::loadMoreNews,

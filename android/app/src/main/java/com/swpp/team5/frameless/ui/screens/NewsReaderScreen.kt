@@ -721,9 +721,9 @@ private fun NewsReaderContent(
                     CoachMarkOverlay(
                         spotlightsInRoot = spotlights,
                         stepLabel = "1 / 3",
-                        title = "보라색 표현을 눌러보세요",
-                        body = "같은 사건을 다룬 다른 언론사 기사와 비교했을 때 표현이 다른 부분이에요. " +
-                            "오른쪽 위 '표현 분석'을 끄면 표시가 사라져요.",
+                        title = "읽는 위치에 맞춰 바뀌어요",
+                        body = "스크롤하면 가까운 보라색 표현의 설명을 아래에 보여줘요. " +
+                            "원하는 표현을 눌러 직접 선택할 수도 있어요.",
                         primaryLabel = "다음",
                         onPrimary = { openFinding(finding) },
                         secondaryLabel = "건너뛰기",
@@ -740,8 +740,9 @@ private fun NewsReaderContent(
                     CoachMarkOverlay(
                         spotlightsInRoot = listOfNotNull(annotationDockBounds),
                         stepLabel = if (hasComparisons) "2 / 3" else "2 / 2",
-                        title = "어떤 차이인지 확인해요",
-                        body = "라벨은 어떤 종류의 표현 차이인지 알려줘요.",
+                        title = "설명 바에서 비교해요",
+                        body = if (hasComparisons) "라벨은 표현 차이의 종류예요. 이 바를 누르면 다른 보도의 표현을 함께 볼 수 있어요."
+                            else "라벨은 표현 차이의 종류예요. 선택된 표현에 대한 설명을 이곳에서 확인해요.",
                         primaryLabel = if (hasComparisons) "다음" else "완료",
                         onPrimary = {
                             if (hasComparisons) detailOpen = true
@@ -801,7 +802,7 @@ private fun AnalysisNotice(
 }
 
 @Composable
-private fun FindingText(
+internal fun FindingText(
     text: AnnotatedString,
     findings: List<FindingUi>,
     fontSize: Int,
@@ -815,18 +816,32 @@ private fun FindingText(
     onTextLayout: (TextLayoutResult) -> Unit = {}
 ) {
     var layout by remember(text) { mutableStateOf<TextLayoutResult?>(null) }
+    var pressedFindingId by remember(text) { mutableStateOf<String?>(null) }
     val currentLayout = rememberUpdatedState(layout)
+    val pressColor = Fl.InkDiff.copy(alpha = if (Fl.IsDark) 0.46f else 0.24f)
+    val displayedText = remember(text, pressedFindingId, pressColor) {
+        val mark = text.getStringAnnotations("finding", 0, text.length)
+            .firstOrNull { it.item == pressedFindingId }
+        if (mark == null) text else AnnotatedString.Builder(text).apply {
+            addStyle(SpanStyle(background = pressColor), mark.start, mark.end)
+        }.toAnnotatedString()
+    }
     Text(
-        text = text,
+        text = displayedText,
         modifier = modifier.fillMaxWidth().pointerInput(text, findings) {
-            detectTapGestures { position: Offset ->
-                val offset = currentLayout.value?.getOffsetForPosition(position) ?: return@detectTapGestures
-                val id = text.getStringAnnotations(
-                    "finding", offset, (offset + 1).coerceAtMost(text.length)
-                ).firstOrNull()?.item
-                val finding = id?.let { selectedId -> findings.firstOrNull { it.id == selectedId } }
-                if (finding != null) onFinding(finding) else onPlainTextTap()
+            fun findingAt(position: Offset): FindingUi? {
+                val offset = currentLayout.value?.getOffsetForPosition(position) ?: return null
+                val id = text.getStringAnnotations("finding", offset, (offset + 1).coerceAtMost(text.length))
+                    .firstOrNull()?.item
+                return findings.firstOrNull { it.id == id }
             }
+            detectTapGestures(onPress = { position ->
+                pressedFindingId = findingAt(position)?.id
+                try { tryAwaitRelease() } finally { pressedFindingId = null }
+            }, onTap = { position: Offset ->
+                val finding = findingAt(position)
+                if (finding != null) onFinding(finding) else onPlainTextTap()
+            })
         },
         fontFamily = textFontFamily,
         fontSize = fontSize.sp,
@@ -989,7 +1004,7 @@ internal fun AnalysisAnnotationDock(
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 internal fun FindingDetailSheet(
     finding: FindingUi,
     onDismiss: () -> Unit,
@@ -1058,6 +1073,19 @@ internal fun FindingDetailSheet(
                     ) {
                         Icon(painterResource(R.drawable.ic_portal_close), contentDescription = null,
                             tint = Fl.Muted, modifier = Modifier.size(22.dp))
+                    }
+                }
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    finding.categories.map(::categoryLabel).distinct().forEach { label ->
+                        Text(label, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = Fl.InkDiff)
+                    }
+                    if (sourcePublisher.isNotBlank()) {
+                        Text("현재 기사 · $sourcePublisher", fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                            color = Fl.Ink, modifier = Modifier.testTag("comparison-current-publisher"))
                     }
                 }
                 if (comparisonOverview.isNotBlank()) {

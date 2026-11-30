@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -95,7 +96,8 @@ internal fun PortalNewsScreen(
     subscriptionErrors: Map<String, String> = emptyMap(),
     isLoadingPublishers: Boolean = false,
     publisherDirectoryError: String? = null,
-    onPublisherDirectoryRetry: () -> Unit = onRetry
+    onPublisherDirectoryRetry: () -> Unit = onRetry,
+    showReadingGuide: Boolean = true
 ) {
     state.activePublisher?.let { publisher ->
         PublisherPage(
@@ -138,7 +140,7 @@ internal fun PortalNewsScreen(
                 onRetry = onRetry,
                 onLoadMore = onLoadMore,
                 onArticle = onArticle,
-                onTutorial = if (state.newsSection == NewsSection.NEWS) onTutorial else null
+                onTutorial = if (state.newsSection == NewsSection.NEWS && showReadingGuide) onTutorial else null
             )
         }
     }
@@ -287,7 +289,7 @@ private fun AnalysisGuideCard(onClick: () -> Unit) {
         }
         Column(Modifier.padding(start = 11.dp).weight(1f)) {
             Text("FrameLESS로 기사 읽기", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)
-            Text("표현을 누르면 다른 언론사의 보도와 비교할 수 있어요", fontSize = 10.5.sp, color = Fl.Muted)
+            Text("읽는 위치에 맞춰 표현의 설명을 보여줘요", fontSize = 10.5.sp, color = Fl.Muted)
         }
         Icon(painterResource(R.drawable.ic_portal_chevron_right), contentDescription = null,
             tint = Fl.Muted, modifier = Modifier.size(20.dp))
@@ -465,7 +467,8 @@ private fun PublisherPage(
             error != null && articles.isEmpty() -> item { PortalEmpty("기사를 불러오지 못했어요", error, "다시 시도", onRetry) }
             articles.isEmpty() -> item { PortalEmpty("표시할 기사가 없어요", "새 기사가 들어오면 이곳에 표시됩니다") }
             else -> {
-                items(articles, key = ArticleSummary::id) { article ->
+                itemsIndexed(articles, key = { _, article -> article.id }) { index, article ->
+                    if (index > 0) HorizontalDivider(color = Fl.Line, modifier = Modifier.padding(horizontal = 18.dp))
                     Column(
                         Modifier.fillMaxWidth().background(Fl.Card).clickable { onArticle(article.id) }
                             .padding(horizontal = 18.dp, vertical = 15.dp)
@@ -481,7 +484,6 @@ private fun PublisherPage(
                         )
                         }
                     }
-                    HorizontalDivider(color = Fl.Line, modifier = Modifier.padding(horizontal = 18.dp))
                 }
                 if (isLoading) item { PortalInlineLoading() }
                 else if (hasMore) item {
@@ -525,13 +527,13 @@ internal fun GuestSavedScreen(onLogin: () -> Unit, onRegister: () -> Unit, onBro
             )
             Button(
                 onClick = onLogin,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Fl.Ink, contentColor = Fl.Card),
                 shape = RoundedCornerShape(13.dp)
             ) { Text("로그인", fontWeight = FontWeight.Bold) }
             OutlinedButton(
                 onClick = onRegister,
-                modifier = Modifier.fillMaxWidth().height(48.dp).padding(top = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Fl.Ink),
                 shape = RoundedCornerShape(13.dp)
             ) { Text("회원가입", fontWeight = FontWeight.Bold) }
@@ -555,23 +557,31 @@ internal fun ContextualAuthSheet(
     onRegister: () -> Unit
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Fl.Card) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp)) {
-            Text(title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Fl.Ink)
-            Text(detail, fontSize = 12.5.sp, lineHeight = 19.sp, color = Fl.Muted, modifier = Modifier.padding(top = 7.dp))
-            Button(
-                onClick = onLogin,
-                modifier = Modifier.fillMaxWidth().height(48.dp).padding(top = 18.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Fl.Ink, contentColor = Fl.Card),
-                shape = RoundedCornerShape(13.dp)
-            ) { Text("로그인", fontWeight = FontWeight.Bold) }
-            OutlinedButton(
-                onClick = onRegister,
-                modifier = Modifier.fillMaxWidth().height(48.dp).padding(top = 8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Fl.Ink),
-                shape = RoundedCornerShape(13.dp)
-            ) { Text("회원가입", fontWeight = FontWeight.Bold) }
-            Spacer(Modifier.height(18.dp))
-        }
+        ContextualAuthContent(title, detail, onLogin, onRegister)
+    }
+}
+
+@Composable
+internal fun ContextualAuthContent(title: String, detail: String, onLogin: () -> Unit, onRegister: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp)
+        .testTag("contextual-auth-sheet")) {
+        Text(title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Fl.Ink)
+        Text(detail, fontSize = 12.5.sp, lineHeight = 19.sp, color = Fl.Muted, modifier = Modifier.padding(top = 7.dp))
+        Button(
+            onClick = onLogin,
+            modifier = Modifier.fillMaxWidth().padding(top = 18.dp).heightIn(min = 48.dp)
+                .testTag("contextual-auth-login"),
+            colors = ButtonDefaults.buttonColors(containerColor = Fl.Ink, contentColor = Fl.Card),
+            shape = RoundedCornerShape(13.dp)
+        ) { Text("로그인", fontWeight = FontWeight.Bold) }
+        OutlinedButton(
+            onClick = onRegister,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp)
+                .testTag("contextual-auth-register"),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Fl.Ink),
+            shape = RoundedCornerShape(13.dp)
+        ) { Text("회원가입", fontWeight = FontWeight.Bold) }
+        Spacer(Modifier.height(18.dp))
     }
 }
 

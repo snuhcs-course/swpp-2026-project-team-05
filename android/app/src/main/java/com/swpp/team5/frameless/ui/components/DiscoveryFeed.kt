@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -61,9 +61,13 @@ internal fun discoveryFeedBlocks(
 internal fun LazyListScope.discoveryFeedItems(
     blocks: List<DiscoveryFeedBlock>, prefix: String, onArticle: (String) -> Unit
 ) {
-    items(blocks, key = { "$prefix:${it.key}" }, contentType = {
-        if (it is DiscoveryFeedBlock.Headline) "headline" else "photos"
-    }) { block ->
+    itemsIndexed(blocks, key = { _, block -> "$prefix:${block.key}" }, contentType = { _, block ->
+        if (block is DiscoveryFeedBlock.Headline) "headline" else "photos"
+    }) { index, block ->
+        if (block is DiscoveryFeedBlock.Headline && blocks.getOrNull(index - 1) is DiscoveryFeedBlock.Headline) {
+            HorizontalDivider(color = Fl.Line.copy(alpha = 0.7f),
+                modifier = Modifier.padding(horizontal = 18.dp).testTag("discovery-row-divider"))
+        }
         when (block) {
             is DiscoveryFeedBlock.Headline -> DiscoveryHeadline(block.story, onArticle)
             is DiscoveryFeedBlock.Photos -> DiscoveryPhotos(block.stories, onArticle)
@@ -81,7 +85,6 @@ private fun DiscoveryHeadline(story: StorySummary, onArticle: (String) -> Unit) 
             overflow = TextOverflow.Ellipsis)
         DiscoveryByline(story, Modifier.padding(top = 6.dp))
     }
-    HorizontalDivider(color = Fl.Line.copy(alpha = 0.7f), modifier = Modifier.padding(horizontal = 18.dp))
 }
 
 @Composable

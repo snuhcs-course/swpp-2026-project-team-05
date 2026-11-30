@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -85,7 +85,7 @@ internal fun NewsSavedScreen(
                 Text("저장한 기사", fontSize = 18.sp, fontWeight = FontWeight.Bold,
                     color = Fl.Ink, modifier = Modifier.padding(start = 8.dp))
             } else {
-                Text("저장", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)
+                Text("저장", fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, color = Fl.Ink)
             }
         }
         HorizontalDivider(color = Fl.Line)
@@ -134,12 +134,12 @@ internal fun NewsSavedScreen(
                             )
                         }
                     }
-                    items(state.items, key = { it.id }) { article ->
+                    itemsIndexed(state.items, key = { _, article -> article.id }) { index, article ->
+                        if (index > 0) HorizontalDivider(color = Fl.Line, modifier = Modifier.padding(horizontal = 18.dp))
                         SavedArticleRow(
                             article = article,
                             onClick = { onArticle(article.id) }
                         )
-                        HorizontalDivider(color = Fl.Line, modifier = Modifier.padding(horizontal = 18.dp))
                     }
                     if (state.isLoadingMore) {
                         item {

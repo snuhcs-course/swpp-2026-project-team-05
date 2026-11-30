@@ -9,8 +9,8 @@
 
 ## Scope
 
-Android first-launch onboarding, the first-analyzed-article coach marks, and the
-label guide dialog.
+Android first-launch onboarding, the first-analyzed-article coach marks, and
+category-label continuity. The removed question-mark action is not a replay entry.
 
 ### Non-goals
 
@@ -37,18 +37,20 @@ label guide dialog.
   with findings.\
   Tested by: `com.swpp.team5.frameless.ui.viewmodel.TutorialViewModelTest.replayShowsIntroAgainAndRearmsTheReaderCoach`
 - [Component] The replay/help action appears in the all-topics `전체 뉴스` section
-  and MY, but not in `언론사`, `정치`, `사회`, or `경제`.\
-  Tip: add semantics-driven app-shell coverage for the implemented section and
-  MY entries; retained legacy feed-menu tests do not establish this routing.
+  until the Reader coach is completed or skipped, and MY always retains replay.
+  It is absent from `언론사`, `정치`, `사회`, and `경제`.\
+  Tested by: `com.swpp.team5.frameless.ui.screens.AlphaFeedbackInstrumentedTest.newsGuideDisappearsWhenReaderTutorialCompletes`,
+  `com.swpp.team5.frameless.ui.viewmodel.TutorialViewModelTest.readerGuideFollowsCoachCompletionPersistenceAndExplicitReplay`.
+  Tip: retain manual app-shell checks for the MY origin and category exclusions.
 - [Acceptance] Onboarding page 3 lists A–G with the chip label and a one-line
   summary; a signed-in replay hides `로그인하러 가기`.\
   Tip: add a Compose UI test that pages to the third page.
-- [Unit] The label guide lists A–G once, each with a real chip label.\
+- [Unit] The category examples used by onboarding list A–G once, each with a real chip label.\
   Tested by: `com.swpp.team5.frameless.ui.screens.ExpressionLabelGuideTest.guideListsEveryRubricCategoryOnceWithTheChipLabel`
 - [Acceptance] Tapping the spotlighted phrase selects it in the annotation dock; `다음`
   on step 2 opens the comparison sheet with the 3 / 3 callout.\
   Tip: add a Compose instrumented test in `NewsScreensInstrumentedTest` that passes a `ReaderCoachUi` with a fake step holder.
-- [Acceptance] `로그인하러 가기` on onboarding page 2 opens the login screen and
+- [Acceptance] `로그인하러 가기` on onboarding page 3 opens the login screen and
   onboarding does not reappear after closing it.\
   Tip: add an instrumented test around `FrameLESSApp` with fake view models.
 

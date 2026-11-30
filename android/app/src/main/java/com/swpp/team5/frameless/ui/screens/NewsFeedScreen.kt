@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -510,9 +511,9 @@ private fun SearchResultsFeed(
                     }
                 }
             }
-            items(selected.items, key = { "${selected.filter.name}-${it.id}" }) { article ->
+            itemsIndexed(selected.items, key = { _, article -> "${selected.filter.name}-${article.id}" }) { index, article ->
+                if (index > 0) FeedRowDivider()
                 ArticleFeedRow(article = article, onClick = { onArticle(article.id) })
-                FeedRowDivider()
             }
             when {
                 selected.isLoadingMore -> {
@@ -590,14 +591,13 @@ private fun SearchHeader(
             cursorBrush = SolidColor(Fl.Accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
-            modifier = Modifier.weight(1f).height(44.dp)
-                .background(Fl.Inset, RoundedCornerShape(8.dp))
-                .border(1.dp, Fl.Line, RoundedCornerShape(8.dp))
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                .background(Fl.Inset, RoundedCornerShape(14.dp))
                 .focusRequester(focusRequester)
                 .semantics { contentDescription = "기사 검색어" },
             decorationBox = { input ->
                 Row(
-                    Modifier.fillMaxSize().padding(horizontal = 13.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 13.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(painterResource(R.drawable.ic_portal_search), contentDescription = null,
