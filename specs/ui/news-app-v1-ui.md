@@ -359,7 +359,7 @@ Do not show:
 │  언론사                        [검색] │
 │  [전체] [종합·시사] [전문]               │
 │                                      │
-│  연합뉴스                  [ + 구독 ] │
+│  연합뉴스                    + 구독   │
 │  최신 기사 제목 1                     │
 │  최신 기사 제목 2                     │
 │  최신 기사 제목 3                     │
@@ -381,10 +381,14 @@ Do not show:
   publisher's ordinary article page.
 - MY → `구독한 언론사 관리` is a separate `구독 관리` settings screen, never
   a redirect to this directory, including for guests. It shows only publisher
-  identities and the same compact filled subscription buttons as the directory:
-  plus/`구독` or check/`구독 중`, with no outline and an unchanged footprint.
-  Dark mode uses charcoal with light text; light mode uses pale gray with dark
-  text. The current state is exposed accessibly, and tapping `구독 중` cancels
+  identities and the same compact text subscription actions as the directory
+  and publisher detail page: plus/`구독` or check/`구독 중`, with no permanent
+  background, outline or pill. Use a 15 dp icon, 5 dp gap and 13 sp medium text;
+  unsubscribed text uses the primary foreground and confirmed subscriptions use
+  the muted foreground in each theme. Keep a touch target at least 48 dp tall
+  and 92 dp wide; replacing the icon with progress must not shift the content.
+  Standard pressed/focus feedback remains available. The current state is
+  exposed accessibly, and tapping `구독 중` cancels
   that subscription. Changes save individually in place;
   failures keep confirmed state and show an inline error. Guests get the
   contextual authentication sheet before any mutation. Back returns to MY.
