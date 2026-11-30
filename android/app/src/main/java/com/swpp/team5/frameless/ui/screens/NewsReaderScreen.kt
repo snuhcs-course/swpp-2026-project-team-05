@@ -1381,31 +1381,26 @@ private fun ViewCard(card: ViewCardUi, onOpenArticle: (String) -> Unit) {
     }
 }
 
-/** One label of a side and the outlets carrying it; each outlet chip (logo and name) opens its article. */
+/** One label of a side and, right after it on the same line, the logos of the outlets carrying it; a logo opens its
+ *  article (the publisher name is its accessible label). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ViewCardItemRow(item: ViewCardItemUi, onOpenArticle: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp)) {
-        Text("• ${item.label}", fontSize = 13.sp, lineHeight = 19.sp, color = Fl.Ink)
-        FlowRow(
-            Modifier.padding(start = 10.dp, top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            item.articles.forEach { article ->
-                Row(
-                    Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White)
-                        .border(1.dp, Fl.Line, RoundedCornerShape(12.dp))
-                        .clickable { onOpenArticle(article.articleId) }
-                        .semantics { role = Role.Button; contentDescription = "${article.publisher.name} 기사 열기" }
-                        .padding(start = 3.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PublisherLogo(article.publisher, Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(article.publisher.name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink)
-                }
-            }
+    FlowRow(
+        Modifier.fillMaxWidth().padding(start = 4.dp, top = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("• ${item.label}", fontSize = 13.sp, lineHeight = 19.sp, color = Fl.Ink,
+            modifier = Modifier.padding(end = 2.dp))
+        item.articles.forEach { article ->
+            PublisherLogo(
+                article.publisher,
+                Modifier.size(24.dp).border(1.dp, Fl.Line, RoundedCornerShape(12.dp))
+                    .clickable { onOpenArticle(article.articleId) }
+                    .semantics { role = Role.Button; contentDescription = "${article.publisher.name} 기사 열기" }
+            )
         }
     }
 }
