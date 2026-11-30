@@ -578,7 +578,8 @@ def _valid_comparison(row: FindingComparison, source_article: Article) -> bool:
         row.target_article.visibility == ArticleVisibility.VISIBLE
         and row.target_article.publisher.is_active
         and row.target_article_id != source_article.id
-        and row.target_article.story_cluster_id == source_article.story_cluster_id
+        # analysed together as one event; a later import may have moved the target into another cluster
+        and row.target_article.story_cluster_id is not None
         and _exact_span(text, row.target_sentence_start, row.target_sentence_end,
                     row.target_sentence_text)
         and _exact_span(text, row.target_marker_start, row.target_marker_end, row.target_marker_text)
