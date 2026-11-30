@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -574,36 +573,37 @@ internal fun PortalProfileScreen(
         }
         item {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp)
-                    .background(PortalSoft, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 15.dp, vertical = 16.dp),
+                Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 22.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(46.dp).background(PortalSurface, CircleShape)
-                        .border(1.dp, PortalLine, CircleShape),
+                    Modifier.size(44.dp).background(Fl.Inset, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         session?.user?.username?.take(1)?.uppercase() ?: "F",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = PortalAccent
+                        color = Fl.Ink
                     )
                 }
-                Column(Modifier.padding(start = 14.dp)) {
+                Column(Modifier.padding(start = 14.dp).weight(1f)) {
                     Text(
                         session?.user?.username ?: "FrameLESS 게스트",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Fl.Ink
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Fl.Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         session?.user?.email ?: "로그인하면 구독과 저장 목록을 동기화할 수 있어요.",
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
                         color = Fl.Muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = if (session == null) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }
@@ -743,44 +743,18 @@ internal fun PortalFollowedPublishersScreen(
                 val pending = publisher.code in pendingPublisherCodes
                 Row(
                     modifier = Modifier.fillMaxWidth()
-                        .toggleable(
-                            value = publisher.isFollowed,
-                            enabled = !pending,
-                            role = Role.Switch,
-                            onValueChange = { onToggle(publisher, it) }
-                        )
-                        .testTag("subscription-toggle-${publisher.code}")
-                        .padding(horizontal = 20.dp, vertical = 15.dp),
+                        .testTag("subscription-row-${publisher.code}")
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     PublisherLogo(publisher, Modifier.size(36.dp))
-                    Column(Modifier.padding(start = 14.dp).weight(1f)) {
-                        Text(publisher.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink)
-                        Text(
-                            if (publisher.isFollowed) "구독 중" else "구독 안 함",
-                            fontSize = 11.5.sp,
-                            color = Fl.Muted,
-                            modifier = Modifier.padding(top = 3.dp)
-                        )
+                    Column(Modifier.padding(start = 14.dp, end = 12.dp).weight(1f)) {
+                        Text(publisher.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
-                        if (pending) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 1.5.dp,
-                                color = PortalAccent
-                            )
-                        }
-                    }
-                    Switch(
-                        checked = publisher.isFollowed,
-                        onCheckedChange = null,
-                        enabled = !pending,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Fl.OnAccent,
-                            checkedTrackColor = PortalAccent
-                        )
-                    )
+                    SubscriptionButton(publisher.isFollowed,
+                        onClick = { onToggle(publisher, !publisher.isFollowed) },
+                        pending = pending, publisherCode = publisher.code)
                 }
                 errors[publisher.code]?.let { message ->
                     Text(message, color = Fl.Danger, fontSize = 12.sp,

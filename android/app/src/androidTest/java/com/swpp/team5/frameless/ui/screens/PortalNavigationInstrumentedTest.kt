@@ -18,8 +18,11 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -46,6 +49,8 @@ import org.junit.Test
 
 class PortalNavigationInstrumentedTest {
     @get:Rule val compose = createComposeRule()
+    private fun subscriptionState(subscribed: Boolean) = SemanticsMatcher.expectValue(
+        SemanticsProperties.StateDescription, if (subscribed) "구독 중" else "구독 안 함")
 
     @Test
     fun briefingCardsFollowWeatherAndNumericMarketDirectionInBothThemes() {
@@ -276,15 +281,29 @@ class PortalNavigationInstrumentedTest {
 
     @Test
     fun managementTogglesSubscriptionsWithoutLeavingTheList() {
+        val dark = mutableStateOf(false)
         compose.setContent {
             var followed by remember { mutableStateOf(false) }
-            FrameLESSTheme {
+            FrameLESSTheme(darkTheme = dark.value) {
                 PortalFollowedPublishersScreen(listOf(publisher.copy(isFollowed = followed)),
                     onBack = {},
                     onToggle = { _, next -> followed = next })
             }
         }
-        compose.onNodeWithTag("subscription-toggle-yna").assertIsOff().performClick().assertIsOn()
+        for (isDark in listOf(false, true)) {
+            compose.runOnIdle { dark.value = isDark }
+            val button = compose.onNodeWithTag("subscription-button-yna")
+            button.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .assert(subscriptionState(false))
+            val width = button.fetchSemanticsNode().boundsInRoot.width
+            button.performClick().assert(subscriptionState(true))
+            assertEquals(width, button.fetchSemanticsNode().boundsInRoot.width, 0.5f)
+            captureCard("subscription-management", "subscription-management-$isDark.png")
+            button.performClick().assert(subscriptionState(false))
+            assertEquals(width, button.fetchSemanticsNode().boundsInRoot.width, 0.5f)
+        }
+        compose.onNodeWithTag("subscription-row-yna")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
         compose.onNodeWithTag("subscription-management").assertIsDisplayed()
         compose.onAllNodesWithText("변경사항 저장").assertCountEquals(0)
     }
@@ -301,10 +320,10 @@ class PortalNavigationInstrumentedTest {
                     onBack = {}, onToggle = { _, _ -> mutations++ })
             }
         }
-        compose.onNodeWithTag("subscription-toggle-yna").assertIsNotEnabled().assertIsOff()
+        compose.onNodeWithTag("subscription-button-yna").assertIsNotEnabled().assert(subscriptionState(false))
         compose.runOnIdle { saving.value = false }
         compose.onNodeWithTag("subscription-error-yna").assertIsDisplayed()
-        compose.onNodeWithTag("subscription-toggle-yna").assertIsOff()
+        compose.onNodeWithTag("subscription-button-yna").assert(subscriptionState(false))
         compose.runOnIdle { assertEquals(0, mutations) }
     }
 
@@ -318,8 +337,8 @@ class PortalNavigationInstrumentedTest {
                     pendingPublisherCodes = setOf("yna"), errors = mapOf("yna" to "연합뉴스 저장 실패"))
             }
         }
-        compose.onNodeWithTag("subscription-toggle-yna").assertIsNotEnabled()
-        compose.onNodeWithTag("subscription-toggle-mbc").assertIsEnabled().performClick()
+        compose.onNodeWithTag("subscription-button-yna").assertIsNotEnabled()
+        compose.onNodeWithTag("subscription-button-mbc").assertIsEnabled().performClick()
         compose.onNodeWithTag("subscription-error-yna").assertIsDisplayed()
         compose.onNodeWithTag("subscription-error-mbc").assertDoesNotExist()
         compose.runOnIdle { assertEquals("mbc", selected) }

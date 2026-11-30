@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -391,18 +392,22 @@ private fun PublisherBlock(
 }
 
 @Composable
-private fun SubscriptionButton(followed: Boolean, onClick: () -> Unit, pending: Boolean, publisherCode: String) {
-    OutlinedButton(
+internal fun SubscriptionButton(followed: Boolean, onClick: () -> Unit, pending: Boolean, publisherCode: String) {
+    Button(
         onClick = onClick,
         enabled = !pending,
-        modifier = Modifier.height(38.dp).widthIn(min = 88.dp).testTag("subscription-button-$publisherCode")
-            .semantics { contentDescription = if (followed) "구독 취소" else "구독" },
+        modifier = Modifier.height(38.dp).widthIn(min = 96.dp).testTag("subscription-button-$publisherCode")
+            .semantics {
+                contentDescription = if (followed) "구독 취소" else "구독"
+                stateDescription = if (followed) "구독 중" else "구독 안 함"
+            },
         shape = RoundedCornerShape(24.dp),
         contentPadding = PaddingValues(horizontal = 13.dp, vertical = 0.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Fl.Line),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (followed) Fl.Inset else androidx.compose.ui.graphics.Color.Transparent,
-            contentColor = if (followed) Fl.Muted else Fl.Ink
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Fl.Inset,
+            contentColor = if (followed) Fl.Ink2 else Fl.Ink,
+            disabledContainerColor = Fl.Inset,
+            disabledContentColor = Fl.Muted
         )
     ) {
         if (pending) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.5.dp, color = Fl.Muted)

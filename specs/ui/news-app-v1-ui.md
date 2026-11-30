@@ -372,7 +372,11 @@ Do not show:
   publisher's ordinary article page.
 - MY → `구독한 언론사 관리` is a separate `구독 관리` settings screen, never
   a redirect to this directory, including for guests. It shows only publisher
-  identities and subscription switches. Changes save individually in place;
+  identities and the same compact filled subscription buttons as the directory:
+  plus/`구독` or check/`구독 중`, with no outline and an unchanged footprint.
+  Dark mode uses charcoal with light text; light mode uses pale gray with dark
+  text. The current state is exposed accessibly, and tapping `구독 중` cancels
+  that subscription. Changes save individually in place;
   failures keep confirmed state and show an inline error. Guests get the
   contextual authentication sheet before any mutation. Back returns to MY.
 - Root navigation icons are vector drawable assets with a consistent 24-unit
@@ -696,7 +700,8 @@ right rail. Its two navigation levels must use different controls:
 ┌──────────────────────────────────────┐
 │  MY                                  │
 │                                      │
-│  사용자 이름 / 로그인                        │
+│  [프로필] 사용자 이름                 │
+│           이메일 주소                │
 │──────────────────────────────────────│
 │  구독한 언론사 관리                  │
 │  기본 분석 표시                       │
@@ -706,6 +711,11 @@ right rail. Its two navigation levels must use different controls:
 └──────────────────────────────────────┘
 ```
 
+- The identity area is an ordinary open row on the MY page background, aligned
+  with the settings' 18dp outer gutter. Use a quiet circular avatar and a
+  weighted name/email column; do not wrap it in a second inset card. Long names
+  and email addresses truncate within the available width. Guest guidance may
+  use two lines; its contextual login action remains a separate row.
 - Logout clears the local token and personalized state, then continues in the
   public Home or current public Reader. Saved becomes its guest sign-in state;
   subscription state is removed from the active UI.

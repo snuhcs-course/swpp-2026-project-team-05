@@ -613,6 +613,14 @@ implemented Following control until its own navigation is redesigned.
   (a lone photo candidate joins the text headlines instead),
   using the shared layout in [Article images §10](article-images.md#10-discovery-thumbnails-and-publisher-previews).
 - MY exposes a second `구독한 언론사 관리` entry to the same account data.
+  It reuses the publisher directory's rounded subscription button: `+ 구독`
+  when unsubscribed and `✓ 구독 중` when subscribed. Tapping the latter cancels
+  the subscription. Use a quiet filled pill, no outline, and theme colors
+  (charcoal/light text in dark mode; pale gray/dark text in light mode).
+  Keep the button footprint stable across pending/confirmed states, and retain
+  its current-state semantics and at least 48dp interaction target. The row
+  itself is not a duplicate switch or action. Do not repeat the subscription
+  status as a second line under the publisher name.
 - Selecting publisher identity or `더보기` opens that publisher's ordinary
   article list.
 - A signed-in row action replaces the server set atomically and shows a pending
