@@ -2,6 +2,7 @@ package com.swpp.team5.frameless.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -43,6 +44,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +75,10 @@ import com.swpp.team5.frameless.ui.components.teaser
 import com.swpp.team5.frameless.ui.components.discoveryFeedBlocks
 import com.swpp.team5.frameless.ui.components.discoveryFeedItems
 import com.swpp.team5.frameless.ui.components.BrandRow
+import com.swpp.team5.frameless.ui.components.RotatingHeadlines
+import com.swpp.team5.frameless.ui.components.HeadlineRollingEasing
+import com.swpp.team5.frameless.ui.components.rememberHeadlineMotionAllowed
+import com.swpp.team5.frameless.ui.components.trackHeadlineTouch
 import com.swpp.team5.frameless.data.AppSession
 import com.swpp.team5.frameless.data.AppearanceMode
 import com.swpp.team5.frameless.data.ArticleSummary
@@ -168,14 +174,18 @@ internal fun PortalHomeScreen(
     markets: com.swpp.team5.frameless.ui.viewmodel.HomeUtilityState<List<com.swpp.team5.frameless.data.MarketQuote>> = com.swpp.team5.frameless.ui.viewmodel.HomeUtilityState()
 ) {
     val breaking = highlights.page?.breaking?.takeUnless { isOffline }
-    val issue = highlights.page?.issue?.takeUnless { isOffline }
+    val issues = highlights.page?.issues.orEmpty().takeUnless { isOffline }.orEmpty()
     var trendsExpanded by rememberSaveable { mutableStateOf(false) }
-    val trendCount = if (trendsExpanded) 5 else 2
-    val trending = trends.page?.items.orEmpty().take(trendCount)
+    val trending = trends.page?.items.orEmpty().take(5)
+    val motionAllowed = rememberHeadlineMotionAllowed()
+    var touching by remember { mutableStateOf(false) }
+    val visibleKeys by remember(listState) { derivedStateOf { listState.layoutInfo.visibleItemsInfo.map { it.key }.toSet() } }
+    val scrolling by remember(listState) { derivedStateOf { listState.isScrollInProgress } }
+    val canRoll = motionAllowed && !touching && !scrolling && !isRefreshing
     val latest = stories.take(7)
     val latestBlocks = remember(latest) { discoveryFeedBlocks(latest) }
     PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = onRetry,
-        modifier = Modifier.fillMaxSize().testTag("home-feed")) {
+        modifier = Modifier.fillMaxSize().testTag("home-feed").trackHeadlineTouch { touching = it }) {
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().background(PortalPage),
@@ -230,8 +240,9 @@ internal fun PortalHomeScreen(
             }
         }
 
-        if (!isOffline) item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp)) {
+        if (!isOffline) item(key = "home-trends") {
+            Column(Modifier.fillMaxWidth().animateContentSize(tween(260, easing = HeadlineRollingEasing))
+                .padding(horizontal = 18.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("실시간 트렌드", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)
                     Spacer(Modifier.weight(1f))
@@ -272,22 +283,24 @@ internal fun PortalHomeScreen(
                             .semantics { role = Role.Button; contentDescription = "트렌드 다시 시도" }
                             .padding(vertical = 10.dp))
                 } else {
-                    trending.forEachIndexed { index, item ->
+                    if (trendsExpanded) trending.forEachIndexed { index, item ->
                         TrendHeadline(item, displayPosition = index + 1, onArticle = onArticle)
+                    } else RotatingHeadlines(trending, rows = 2,
+                        enabled = canRoll && !trends.loading && "home-trends" in visibleKeys, animate = motionAllowed,
+                        modifier = Modifier.testTag("home-trend-window")) { item, position ->
+                        CompactTrendRow(item, position) { onArticle(item.story.representativeArticle.id) }
                     }
                 }
             }
         }
         item { HomeBriefingStrip(weather = weather.page?.takeUnless { isOffline }?.briefing() ?: WeatherBriefing(),
             markets = marketBriefings(markets.page?.takeUnless { isOffline }.orEmpty())) }
-        if (breaking != null || issue != null) item(key = "home-highlights") {
+        if (breaking != null || issues.isNotEmpty()) item(key = "home-highlights") {
             Column(Modifier.fillMaxWidth().testTag("home-highlights").padding(horizontal = 18.dp, vertical = 4.dp)) {
                 breaking?.let { BreakingNewsRow("속보", it.article) { onArticle(it.article.id) } }
-                if (breaking != null && issue != null) Spacer(Modifier.height(4.dp))
-                issue?.let {
-                    val article = it.story.representativeArticle
-                    BreakingNewsRow("이슈", article) { onArticle(article.id) }
-                }
+                if (breaking != null && issues.isNotEmpty()) Spacer(Modifier.height(4.dp))
+                if (issues.isNotEmpty()) IssueHeadlines(issues, canRoll && !highlights.loading && "home-highlights" in visibleKeys,
+                    motionAllowed, onArticle)
             }
         }
         item(key = "major-news-divider") { Box(Modifier.fillMaxWidth().height(7.dp).background(Fl.Bg)) }
@@ -419,9 +432,9 @@ internal fun TrendHeadline(
         contentKey = { shown -> listOf(shown.story.storyKey, shown.story.representativeArticle.id,
             shown.story.representativeArticle.title, shown.kind, shown.rank, shown.previousRank, shown.movement) },
         transitionSpec = {
-            (fadeIn(tween(160, delayMillis = delay)) +
-                slideInVertically(tween(160, delayMillis = delay)) { it / 8 }) togetherWith
-                fadeOut(tween(90, delayMillis = delay))
+            (fadeIn(tween(220, delayMillis = delay, easing = HeadlineRollingEasing)) +
+                slideInVertically(tween(220, delayMillis = delay, easing = HeadlineRollingEasing)) { it / 10 }) togetherWith
+                fadeOut(tween(140, delayMillis = delay, easing = HeadlineRollingEasing))
         }, label = "trend-headline") { shown ->
         CompactTrendRow(shown, displayPosition) { onArticle(shown.story.representativeArticle.id) }
     }
@@ -472,9 +485,44 @@ private fun CompactTrendRow(
 }
 
 @Composable
+internal fun IssueHeadlines(
+    issues: List<com.swpp.team5.frameless.data.IssueHeadline>,
+    enabled: Boolean, animate: Boolean, onArticle: (String) -> Unit
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.animateContentSize(tween(260, easing = HeadlineRollingEasing))) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                if (expanded || issues.size <= 1) issues.firstOrNull()?.let {
+                    val article = it.story.representativeArticle
+                    BreakingNewsRow("이슈", article) { onArticle(article.id) }
+                } else RotatingHeadlines(issues, rows = 1, enabled = enabled, animate = animate,
+                    modifier = Modifier.testTag("home-issue-window"), rowHeight = 36.dp) { issue, _ ->
+                    val article = issue.story.representativeArticle
+                    BreakingNewsRow("이슈", article) { onArticle(article.id) }
+                }
+            }
+            if (issues.size > 1) Box(Modifier.size(36.dp).clickable { expanded = !expanded }
+                .semantics { role = Role.Button
+                    contentDescription = if (expanded) "이슈 접기" else "이슈 펼치기"
+                    stateDescription = if (expanded) "펼쳐짐" else "접힘"
+                }, contentAlignment = Alignment.Center) {
+                Icon(painterResource(if (expanded) R.drawable.ic_portal_chevron_up else R.drawable.ic_portal_chevron_down),
+                    contentDescription = null, tint = Fl.Muted, modifier = Modifier.size(14.dp))
+            }
+        }
+        if (expanded) issues.drop(1).forEach {
+            val article = it.story.representativeArticle
+            // Keep the headline column aligned while showing the section label once.
+            Box(Modifier.padding(end = 36.dp)) { BreakingNewsRow("", article) { onArticle(article.id) } }
+        }
+    }
+}
+
+@Composable
 private fun BreakingNewsRow(label: String, article: ArticleSummary, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
+        Modifier.fillMaxWidth().height(36.dp).clickable(onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(

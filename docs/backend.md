@@ -48,7 +48,8 @@ set -a; source .env; set +a
 - `PUT|DELETE /api/v1/saved-articles/{id}`
 - `POST /api/v1/articles/{id}/view`, `GET /api/v1/trends`
 - `GET|PUT|DELETE /api/v1/articles/{id}/reactions`
-- `GET /api/v1/home-highlights`
+- `GET /api/v1/home-highlights` — 기존 `issue`와 같은 객체의 상위 0~3개 `issues`를 함께 반환합니다.
+  두 필드는 첫 후보를 공유하며, 5초 롤링은 클라이언트가 받은 목록으로만 처리합니다.
 - `GET /api/v1/weather`, `GET /api/v1/markets`
 
 공개 피드·검색·언론사·기사·분석·트렌드·반응 조회에는 로그인이 필요하지

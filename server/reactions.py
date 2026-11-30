@@ -12,6 +12,7 @@ from .news_queries import article_summary_payload, get_article, hydrate_story_ke
 
 
 BREAKING_KEYWORD = "속보"
+MAX_HOME_ISSUES = 3
 
 
 def is_breaking_title(title: str) -> bool:
@@ -84,19 +85,22 @@ def highlights_payload(*, user):
         "-published_at").values("published_at")[:1]
     grouped = list(clusters.values("article__story_cluster_id").annotate(
         participants=Count("user_id", distinct=True), latest=Subquery(latest),
-    ).order_by("-participants", "-latest", "article__story_cluster_id")[:1])
+    ).order_by("-participants", "-latest", "article__story_cluster_id")[:MAX_HOME_ISSUES])
     ungrouped = list(singles.values("article_id").annotate(
         participants=Count("user_id", distinct=True), latest=Max("article__published_at"),
-    ).order_by("-participants", "-latest", "article_id")[:1])
+    ).order_by("-participants", "-latest", "article_id")[:MAX_HOME_ISSUES])
     candidates = [(f"cluster:{row['article__story_cluster_id']}", row) for row in grouped]
     candidates += [(f"article:{row['article_id']}", row) for row in ungrouped]
-    issue = None
-    if candidates:
-        key, winner = min(candidates, key=lambda pair: (
-            -pair[1]["participants"], -pair[1]["latest"].timestamp(), pair[0]))
-        # Normalized UUID strings stay the same on PostgreSQL and SQLite.
+    ordered = sorted(candidates, key=lambda pair: (
+        -pair[1]["participants"], -pair[1]["latest"].timestamp(), pair[0]))[:MAX_HOME_ISSUES]
+    # Hydrate the small playlist in one batch, keeping normalized UUID keys on
+    # both PostgreSQL and SQLite. The scalar alias keeps old clients compatible.
+    keys = []
+    for key, _ in ordered:
         kind, raw_id = key.split(":", 1)
-        stories = hydrate_story_keys([f"{kind}:{UUID(raw_id)}"], user=user)
-        if stories:
-            issue = {"story": stories[0], "reaction_user_count": winner["participants"]}
-    return {"generated_at": now, "breaking": breaking_payload, "issue": issue}
+        keys.append(f"{kind}:{UUID(raw_id)}")
+    stories = {story["story_key"]: story for story in hydrate_story_keys(keys, user=user)} if keys else {}
+    issues = [{"story": stories[key], "reaction_user_count": row["participants"]}
+              for key, (_, row) in zip(keys, ordered) if key in stories]
+    return {"generated_at": now, "breaking": breaking_payload,
+            "issue": issues[0] if issues else None, "issues": issues}

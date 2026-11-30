@@ -254,7 +254,7 @@ Root-shell and discovery behavior:
 - Live `실시간 트렌드` behavior is defined in
   [Recent-read trends](../features/realtime-trends.md). It is independent of
   `주요 뉴스`: recent-three-hour readership, at most five distinct topics,
-  first two collapsed, and an expand control only when more than two entries
+  a two-row collapsed window rolling every five seconds, and an expand control only when more than two entries
   exist. Keep stable tie ordering, real rank movement,
   and distinct loading/empty/failure states. Sparse popularity is supplemented
   with distinct latest topics whose API rank stays null. Display consecutive
@@ -268,9 +268,12 @@ Root-shell and discovery behavior:
   metadata, not visible Home captions.
 - `속보` and `이슈` rows follow
   [Article reactions and Home highlights](../features/article-reactions-and-home-highlights.md):
-  one unexpired article with `속보` anywhere in its title and one recent-reaction topic,
+  one unexpired article with `속보` anywhere in its title and up to three recent-reaction topics
+  in a compact five-second Issue roller,
   omitting rows with no qualifying item. These replace temporary labels on
   ordinary Home articles; they do not change trends ranks.
+  Both sections expand into static ordered lists; pause and motion behavior follow
+  [Home headline rolling](../features/home-headline-rolling.md).
 - News uses one text-tab row in this fixed order: `전체 뉴스 | 언론사 | 정치 |
   사회 | 경제`. There is no second category row and no `최신/팔로잉`
   selector.

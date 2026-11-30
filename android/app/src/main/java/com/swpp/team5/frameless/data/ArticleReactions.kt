@@ -12,4 +12,7 @@ internal data class ArticleReactions(
 
 internal data class BreakingHeadline(val article: ArticleSummary, val expiresAt: String)
 internal data class IssueHeadline(val story: StorySummary, val reactionUserCount: Long)
-internal data class HomeHighlights(val generatedAt: String, val breaking: BreakingHeadline?, val issue: IssueHeadline?)
+internal data class HomeHighlights(
+    val generatedAt: String, val breaking: BreakingHeadline?, val issue: IssueHeadline?,
+    val issues: List<IssueHeadline> = listOfNotNull(issue)
+)
