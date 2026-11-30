@@ -20,10 +20,15 @@ verification does not use the Web client's generated secret. Keep that unused
 secret out of the app and repository.
 
 On 2026-11-30 the consent screen remained in Testing. The sender account and
-`kimsm34@snu.ac.kr` were registered as test users. General release needs the
-remaining console branding/publication requirements; do not describe this as
-unrestricted public sign-in. A release APK needs its actual signing certificate
-registered separately from the current debug certificate.
+`kimsm34@snu.ac.kr` were registered as test users. Google documents an exception
+for basic Sign in with Google (`openid`, email and profile only): these requests
+do not require allowlisting or the usual seven-day test authorization lifetime.
+This integration requests only basic identity; it does not request Gmail access.
+Workspace/account restrictions can still apply. Verify real device sign-in before
+release, and review console branding/publication for wider distribution. See
+[Google's audience rules](https://support.google.com/cloud/answer/15549945?hl=en).
+A release APK needs its actual signing certificate registered separately from
+the current debug certificate.
 
 ## Gmail verification mail
 
