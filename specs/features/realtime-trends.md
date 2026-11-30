@@ -320,11 +320,11 @@ as live data.
 
 When a refreshed result actually changes a visible headline or movement, use a
 brief fade with a small vertical offset, staggered from the first row downward
-(28ms per position, 160ms entry). Initial display, expand/collapse and unchanged
-content do not start a periodic animation. Keep each row's height fixed, respect
+(28ms per position, 220ms eased entry). Initial display, expand/collapse and unchanged
+content do not replay the refresh transition. Collapsed Home additionally uses
+the local five-second window in [Home headline rolling](home-headline-rolling.md). Keep each row's height fixed, respect
 the platform animation scale, and bind taps to the article rendered by that
-transition rather than a newly replaced outer list item. No new timer or network
-refresh is introduced by this visual behavior.
+transition rather than a newly replaced outer list item. The local rolling timer never introduces a network refresh.
 
 ## 9. Implementation boundary and checks
 

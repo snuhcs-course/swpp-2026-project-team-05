@@ -70,8 +70,8 @@ three-hour ranking.
    remain in force; subscriptions do not alter the shared topic score.
    Tested by: `tests.test_reactions.ReactionTests.test_issue_stable_ties_and_personalization_do_not_change_the_topic_score`,
    `tests.test_reactions.ReactionTests.test_issue_window_eligibility_ties_and_zero`.
-9. Breaking's topic is not repeated in the adjacent Issue row; the next
-   qualifying topic is used or Issue is null. No reactions means null, without
+9. Breaking's topic is excluded from all Issue candidates; the next
+   qualifying topics are used or the list is empty (legacy Issue is null). No reactions means null, without
    latest-news fillers or fabricated scores. Existing trends ranks are unchanged.
    Tested by: `tests.test_reactions.ReactionTests.test_breaking_keyword_boundaries_overlap_and_exact_article`,
    `tests.test_reactions.ReactionTests.test_highlights_empty_errors_and_bounded_queries`;
@@ -204,3 +204,7 @@ Ready before APK installation. Public reaction reads returned all five numeric
 keys, null personal selection, and `private, no-store`; Home returned null
 Breaking and Issue because neither had a qualifying candidate. No reaction or
 fake publication date was inserted into shared data for this check.
+
+The backwards-compatible top-three Issue playlist and local rolling UI follow
+[Home headline rolling tests](home-headline-rolling.spec.md); the scalar `issue`
+assertions above continue to verify the first candidate used by older clients.

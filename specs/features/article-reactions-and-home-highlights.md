@@ -161,13 +161,14 @@ article, do not contribute. An unclustered support-only article is excluded.
 1. Consider topics with at least one qualifying participant.
 2. Order by distinct participant count descending, newest eligible publication
    within the topic descending, then stable story key ascending.
-3. Show **one** topic. Reuse the existing topic-feed representative policy and
+3. Return up to **three** topics in that order; the collapsed Android row rolls
+   through them every five seconds and can expand into a static list. Reuse the existing topic-feed representative policy and
    Reader destination; do not invent a new publisher-preference algorithm.
 4. Article button counts and topic participant count are different measures.
    Home shows the representative headline under `이슈`, without exposing an
    internal score, rank movement, time-window caption, or five reaction counters.
-5. If the selected Breaking article belongs to the same topic, Breaking takes
-   that adjacent headline slot and Issue considers the next qualifying topic.
+5. Exclude the selected Breaking article's topic from all Issue candidates.
+   Issue considers the next qualifying topics.
    A topic may still appear in the independent readership trends list; do not
    change its genuine rank to force different content across every section.
 6. With no qualifying topic, omit the Issue row. Do not fill it with ordinary
@@ -274,6 +275,7 @@ HomeHighlights {
   generated_at: timestamp,
   breaking: { article: ArticleSummary, expires_at: timestamp } | null,
   issue: { story: StorySummary, reaction_user_count: positive integer } | null
+  issues: IssueHeadline[] // up to 3; issue is the first item or null
 }
 ```
 
@@ -349,3 +351,7 @@ The seed deliberately varies readership and reactions, leaving zero-activity
 articles and allowing the ordinary time windows to expire. This is demo data,
 not organic usage or evidence for the verification results recorded before it
 was seeded. See [demo activity checks](../testing/demo-activity.spec.md).
+
+Android rolling cadence, pause/expand behavior and backwards-compatible playlist
+contracts are defined in [Home headline rolling](home-headline-rolling.md). The
+local animation clock does not poll the server or recalculate reaction scores.

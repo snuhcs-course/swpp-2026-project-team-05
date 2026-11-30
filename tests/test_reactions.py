@@ -253,6 +253,39 @@ class ReactionTests(TestCase):
                 with self.subTest(title=title):
                     self.assertIsNone(highlights_payload(user=None)["breaking"])
 
+    def test_issue_playlist_is_bounded_ordered_and_backwards_compatible(self):
+        third = UserAccount.objects.create(username="third", password_hash="unused")
+        high = self.article_for(id=UUID(int=100), published_at=self.now - timedelta(days=1))
+        for user in [self.user, self.other, third]:
+            self.react(article=high, user=user)
+        cluster = StoryCluster.objects.create(internal_label="다른 주제", category="SOCIETY")
+        grouped = self.article_for(story_cluster=cluster)
+        support = self.article_for(story_cluster=cluster, is_feed_visible=False)
+        self.react(article=grouped)
+        self.react(article=support)
+        self.react(article=support, user=self.other)
+        tied = [self.article_for(id=UUID(int=200+i), published_at=self.now-timedelta(days=2)) for i in range(5)]
+        for article in tied:
+            self.react(article=article)
+        breaking = self.article_for(title="속보 새 소식", published_at=self.now)
+        for user in [self.user, self.other, third]:
+            self.react(article=breaking, user=user)
+        with patch("server.reactions.timezone.now", return_value=self.now):
+            payload = highlights_payload(user=None)
+            self.assertEqual([x["reaction_user_count"] for x in payload["issues"]], [3, 2, 1])
+            self.assertEqual([x["story"]["story_key"] for x in payload["issues"]],
+                [f"article:{high.pk}", f"cluster:{cluster.pk}", f"article:{tied[0].pk}"])
+            self.assertEqual(payload["issue"], payload["issues"][0])
+            self.assertEqual(payload["breaking"]["article"]["id"], str(breaking.pk))
+            ArticleReaction.objects.filter(article__in=tied).delete()
+            self.assertEqual(len(highlights_payload(user=None)["issues"]), 2)
+            ArticleReaction.objects.filter(article__story_cluster=cluster).delete()
+            self.assertEqual(len(highlights_payload(user=None)["issues"]), 1)
+            ArticleReaction.objects.all().delete()
+            payload = highlights_payload(user=None)
+            self.assertEqual(payload["issues"], [])
+            self.assertIsNone(payload["issue"])
+
     def test_highlights_empty_errors_and_bounded_queries(self):
         response = self.client.get("/api/v1/home-highlights")
         self.assertEqual(response.status_code, 200)

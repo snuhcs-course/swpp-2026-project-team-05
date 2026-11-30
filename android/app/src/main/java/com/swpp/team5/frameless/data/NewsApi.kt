@@ -212,7 +212,8 @@ internal class NewsApiClient(baseUrl: String) {
             if (count < 1) throw NewsApiException("INVALID_RESPONSE", "홈 소식을 읽지 못했어요.")
             IssueHeadline(storySummary(it.requireObject("story")), count)
         }
-        return HomeHighlights(timestamp(root.requireString("generated_at")), breaking, issue)
+        val issues = decodeHomeIssuePlaylist(root.opt("issues"), issue) { storySummary(it) }
+        return HomeHighlights(timestamp(root.requireString("generated_at")), breaking, issue, issues)
     }
 
     suspend fun trends(token: String?): TrendPage {
@@ -705,3 +706,21 @@ internal fun encodeBodyFormatting(ranges: List<ArticleBodyRange>): String = JSON
         put("kind", range.kind.name); put("start", range.start); put("end", range.end)
     }) }
 }.toString()
+
+/** A malformed optional extension must not break an otherwise valid legacy Home response. */
+internal fun decodeHomeIssuePlaylist(value: Any?, first: IssueHeadline?,
+                                    story: (JSONObject) -> StorySummary): List<IssueHeadline> {
+    val fallback = listOfNotNull(first)
+    return runCatching {
+        val array = value as? JSONArray ?: return fallback
+        if (array.length() > 3) return fallback
+        val issues = (0 until array.length()).map { index ->
+            val item = array.getJSONObject(index)
+            val count = item.opt("reaction_user_count")
+            if (count !is Number || count.toLong() < 1 || count.toDouble() != count.toLong().toDouble()) return fallback
+            IssueHeadline(story(item.getJSONObject("story")), count.toLong())
+        }
+        if (issues.map { it.story.storyKey }.distinct().size != issues.size ||
+            issues.firstOrNull() != first) fallback else issues
+    }.getOrDefault(fallback)
+}

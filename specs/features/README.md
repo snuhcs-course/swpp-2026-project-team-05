@@ -49,6 +49,8 @@ reactions, topic-level recent-24-hour Issue selection, and title-keyword-matched
 two-hour Breaking headlines. It replaces the Home labels' temporary placement,
 keeps readership trends separate, and adds one reaction
 table rather than stored counters or a second ranking subsystem.
+`home-headline-rolling.md` adds local five-second Home rotation and the bounded
+top-three Issue playlist, with static expanded lists and motion pause rules.
 
 `reader-comparison-summary.md` defines the article-level comparison entry;
 `reader-expression-pair.md` defines the paired markers inside comparison pages.

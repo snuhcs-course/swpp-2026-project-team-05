@@ -103,6 +103,17 @@ class NewsApiClientTest {
         val highlights = client.homeHighlights(null)
         assertEquals("a1", highlights.breaking!!.article.id)
         assertNull(highlights.issue)
+        assertEquals(emptyList<IssueHeadline>(), highlights.issues)
+        val story = """{"story_key":"article:a1","representative_article":${articleJson()},
+          "publisher_count":1,"publishers":[{"code":"yna","name":"연합뉴스"}],
+          "latest_published_at":"2026-11-25T09:00:00Z"}"""
+        val first = """{"story":$story,"reaction_user_count":3}"""
+        val second = first.replace("a1", "a2").replace("count\":3", "count\":2")
+        responses += Response(200, """{"generated_at":"2026-11-25T00:00:00Z","breaking":null,
+            "issue":$first,"issues":[$first,$second]}""")
+        val playlist = client.homeHighlights(null)
+        assertEquals(listOf("a1", "a2"), playlist.issues.map { it.story.representativeArticle.id })
+        assertEquals(playlist.issue, playlist.issues.first())
         for (bad in listOf(empty.replace("\"LIKE\":0", "\"LIKE\":-1"), empty.replace("\"ANGRY\":0,", ""), empty.replace("\"a1\"", "\"a2\""))) {
             responses += Response(200, bad)
             assertThrows(NewsApiException::class.java) { runBlocking { client.reactions(null, "a1") } }
