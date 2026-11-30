@@ -8,7 +8,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -18,7 +17,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -27,6 +25,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.data.PublisherItem
+import com.swpp.team5.frameless.ui.theme.Fl
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
@@ -43,9 +42,13 @@ internal fun PublisherLogo(publisher: PublisherItem, modifier: Modifier = Modifi
             if (remote != null) value = remote
         }
     }
+    PublisherLogoArtwork(bitmap, modifier.testTag("publisher-logo-${publisher.code}"))
+}
+
+@Composable
+internal fun PublisherLogoArtwork(bitmap: Bitmap?, modifier: Modifier = Modifier) {
     Box(
-        modifier.clip(RoundedCornerShape(12.dp)).background(Color.White)
-            .testTag("publisher-logo-${publisher.code}"),
+        modifier.clip(RoundedCornerShape(percent = 16)),
         contentAlignment = Alignment.Center
     ) {
         val image = bitmap
@@ -54,15 +57,13 @@ internal fun PublisherLogo(publisher: PublisherItem, modifier: Modifier = Modifi
                 bitmap = image.asImageBitmap(),
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize().padding(3.dp)
+                modifier = Modifier.fillMaxSize()
             )
         } else {
-            Icon(
-                painterResource(R.drawable.ic_portal_news),
-                contentDescription = null,
-                tint = Color(0xFF7B8493),
-                modifier = Modifier.size(25.dp)
-            )
+            Box(Modifier.fillMaxSize().background(Fl.Inset), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_portal_news), contentDescription = null,
+                    tint = Fl.Muted, modifier = Modifier.fillMaxSize(0.62f))
+            }
         }
     }
 }

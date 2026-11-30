@@ -109,7 +109,12 @@ do not enlarge 16/32px favicons to fill those slots. Keep source URLs and native
 asset dimensions in `android/app/src/main/assets/publishers/sources.json`.
 Publisher artwork uses 44dp inside Home's 54dp slot, 40dp in the directory,
 38dp in publisher headers, and 36dp in subscription management. Home reuses the
-same rounded-square white logo tile as subscription management. Only the selected
+same logo presentation as subscription management: the artwork fills its slot
+with its original aspect ratio, without an added white tile or inner padding.
+Use a gentle corner radius proportional to the slot (16%); missing/loading
+artwork alone gets a theme-neutral fallback. Preserve original brand colors and
+intrinsic artwork backgrounds; do not blanket-zoom/crop marks or add a second
+decorative frame in comparison cards. Only the selected
 Home publisher has a thin accent outline around its existing slot and a semibold
 accent name. Keep selected semantics; add no check badge, extra label, or size change.
 Keep publisher actions at least 48dp high as artwork becomes more compact.
@@ -379,6 +384,11 @@ Do not show:
   that subscription. Changes save individually in place;
   failures keep confirmed state and show an inline error. Guests get the
   contextual authentication sheet before any mutation. Back returns to MY.
+- Subscription management has one quiet, theme-aware `언론사 검색` field under
+  its header. Header and field stay visible above the scrolling results. Do not
+  autofocus on entry. A trailing clear action restores all publishers; the
+  keyboard Search action dismisses the keyboard without a network request.
+  Keep filtering and result-empty states inside this screen.
 - Root navigation icons are vector drawable assets with a consistent 24-unit
   grid and rounded strokes. Selected state changes tint and label emphasis,
   not icon geometry; every root tab retains an accessible 48 dp touch target.

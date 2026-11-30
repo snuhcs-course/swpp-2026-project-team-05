@@ -85,6 +85,23 @@ settings screen instead of sending readers to the publisher article directory.
     `PortalNavigationInstrumentedTest.homePublisherLogosChangeTheArticlesBelow`.
     Tip: review the selected tile's thin accent outline and semibold accent name
     in both themes; selection/action tests alone do not establish visual contrast.
+13. Management search filters the already-loaded names immediately from one
+    character, trims only the matching query, ignores case, and preserves order.
+    Blank/cleared input restores the full list; no match shows its own empty
+    state. Query changes start results at the top, while the field remains
+    visible. Filtered callbacks, pending/errors and updated confirmed state
+    remain tied to publisher codes, including guest entry.
+    Tested by: `PublisherManagementSearchTest.filtersNamesClearsAndResetsTheResultList`,
+    `PublisherManagementSearchTest.filteredActionsKeepPublisherIdentityAndConfirmedState`,
+    `PortalNavigationInstrumentedTest.managementSearchFiltersAndClearsOnDevice`.
+14. Loaded logo artwork has no extra white tile or inset padding at small and
+    ordinary sizes. Transparent artwork reveals the containing surface; a
+    non-square logo retains its proportions. Placeholder colors follow the
+    active theme, and publisher destinations/selection stay unchanged.
+    Tested by: `PublisherLogoTest.loadedArtworkHasNoAddedFrameAndPreservesTransparency`,
+    `PublisherLogoTest.nonSquareArtworkKeepsItsWholeImage`.
+    Tip: compare real bundled-logo and missing-logo captures in both themes;
+    synthetic pixel checks do not establish every publisher's visual quality.
 
 ## Edge cases and undefined behavior
 

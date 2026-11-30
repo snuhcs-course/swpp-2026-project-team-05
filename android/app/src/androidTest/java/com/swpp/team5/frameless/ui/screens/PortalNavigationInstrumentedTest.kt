@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -30,6 +31,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -276,6 +280,37 @@ class PortalNavigationInstrumentedTest {
         compose.runOnIdle {
             assertEquals("yna", selectedPublisher)
             assertEquals("a2", selectedArticle)
+        }
+    }
+
+    @Test
+    fun managementSearchFiltersAndClearsOnDevice() {
+        val dark = mutableStateOf(false)
+        var selected: String? = null
+        compose.setContent { FrameLESSTheme(darkTheme = dark.value) {
+            PortalFollowedPublishersScreen(listOf(PublisherItem("jtbc", "JTBC", null), publisher,
+                PublisherItem("missing-logo", "지역신문", null)), onBack = {},
+                onToggle = { publisher, _ -> selected = publisher.code })
+        } }
+        compose.onNodeWithTag("publisher-management-query").assertIsNotFocused()
+        for (isDark in listOf(false, true)) {
+            compose.runOnIdle { dark.value = isDark }
+            val field = compose.onNodeWithTag("publisher-management-query")
+            field.assertIsDisplayed().performClick().performTextInput("jt")
+            compose.onNodeWithTag("subscription-button-jtbc").assertIsDisplayed()
+            compose.onNodeWithTag("subscription-row-yna").assertDoesNotExist()
+            field.performImeAction()
+            field.assertIsNotFocused()
+            compose.onNodeWithTag("subscription-button-jtbc").performClick()
+            compose.runOnIdle { assertEquals("jtbc", selected) }
+            compose.onNodeWithContentDescription("언론사 검색어 지우기").performClick()
+            compose.onNodeWithTag("subscription-row-yna").assertIsDisplayed()
+            compose.onNodeWithTag("subscription-row-missing-logo").assertIsDisplayed()
+            compose.mainClock.advanceTimeBy(700); compose.waitForIdle()
+            captureCard("subscription-management", "publisher-search-$isDark.png")
+            field.performTextReplacement("없는 언론사")
+            compose.onNodeWithText("일치하는 언론사가 없어요").assertIsDisplayed()
+            compose.onNodeWithContentDescription("언론사 검색어 지우기").performClick()
         }
     }
 
