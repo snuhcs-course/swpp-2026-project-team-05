@@ -5,6 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
@@ -475,6 +480,38 @@ class NewsScreensInstrumentedTest {
         assertEquals(topBefore, bodyNode.fetchSemanticsNode().boundsInRoot.top)
         compose.onAllNodesWithText("밑줄 친 표현을 누르면", substring = true)
             .assertCountEquals(0)
+    }
+
+    @Test
+    fun repeatedMarkerTapsAcknowledgeInTheDockWithoutOpeningDetails() {
+        val body = "위원회는 중징계를 결정했다."
+        val marker = "중징계"
+        val comparison = summaryComparison("other", "다른 언론사", "위원회가 징계를 의결했다.", "징계")
+        val finding = summaryFinding("selected", body, marker, listOf(comparison))
+        setSummaryReader(summaryArticle("tap-feedback", body), listOf(finding))
+        val dock = compose.onNodeWithTag("analysis-annotation-dock")
+        val bounds = dock.fetchSemanticsNode().boundsInRoot
+        val initialColor = dock.captureToImage().toPixelMap()[5, 12]
+        val text = compose.onNodeWithText(body)
+        val textBounds = text.fetchSemanticsNode().boundsInRoot
+        val layouts = mutableListOf<TextLayoutResult>()
+        text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val target = layouts.single().getBoundingBox(body.indexOf(marker) + 1).center
+        compose.mainClock.autoAdvance = false
+        repeat(2) {
+            text.performTouchInput { click(target) }
+            compose.mainClock.advanceTimeBy(48)
+            assertFalse("A repeated selection still acknowledges the tap", initialColor == dock.captureToImage().toPixelMap()[5, 12])
+            compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
+            compose.onNodeWithText("“$marker”").assertIsDisplayed()
+            assertEquals(bounds, dock.fetchSemanticsNode().boundsInRoot)
+            assertEquals(textBounds, text.fetchSemanticsNode().boundsInRoot)
+            compose.mainClock.advanceTimeBy(400)
+            assertEquals(initialColor, dock.captureToImage().toPixelMap()[5, 12])
+        }
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("다른 보도 1곳").performClick()
+        compose.onNodeWithText("같은 내용을 다른 기사에서는").assertIsDisplayed()
     }
 
     @Test

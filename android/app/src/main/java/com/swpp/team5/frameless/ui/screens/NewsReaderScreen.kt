@@ -9,6 +9,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -301,9 +304,11 @@ private fun NewsReaderContent(
     var directUserDragActive by remember(article.id) { mutableStateOf(false) }
     var lastAnnotationHapticAt by remember(article.id) { mutableStateOf(0L) }
     val coachFinding = titleFindings.firstOrNull() ?: bodyFindings.firstOrNull()
+    var annotationFeedback by remember(article.id) { mutableStateOf(0) }
     val openFinding: (FindingUi) -> Unit = { finding ->
         userScrollArmed = false
         selected = finding
+        annotationFeedback++
         detailOpen = false
         coach.onFindingOpened()
     }
@@ -670,6 +675,7 @@ private fun NewsReaderContent(
             selected?.let { finding ->
                 AnalysisAnnotationDock(
                     finding = finding,
+                    feedbackKey = annotationFeedback,
                     onOpenDetail = { target ->
                         if (target.comparisons.isNotEmpty()) {
                             selected = target
@@ -928,14 +934,24 @@ private fun List<FindingUi>.nonOverlappingByScope(): List<FindingUi> =
 internal fun AnalysisAnnotationDock(
     finding: FindingUi,
     onOpenDetail: (FindingUi) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    feedbackKey: Int = 0
 ) {
+    val feedback = remember { Animatable(0f) }
+    val feedbackTint = Fl.Accent
+    LaunchedEffect(feedbackKey) {
+        if (feedbackKey > 0) {
+            feedback.snapTo(1f)
+            feedback.animateTo(0f, tween(260))
+        }
+    }
     val content = remember(finding) { analysisPeekContent(finding) }
     val comparisonCount = content.comparisons.size + content.remainingPublisherCount
     val hasComparisons = comparisonCount > 0
     Column(
         modifier.fillMaxWidth().height(118.dp)
             .background(Fl.Card)
+            .drawBehind { drawRect(feedbackTint.copy(alpha = .055f * feedback.value)) }
             .testTag("analysis-annotation-dock")
     ) {
         HorizontalDivider(color = Fl.Line)

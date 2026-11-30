@@ -84,6 +84,12 @@ comparison sheet, target-article navigation, or saving behavior.
   dock without moving the article. That manual choice survives recomposition,
   detail open/close, and idle time; the next actual user scroll may replace it
   when the next actual user scroll reaches another scheduled finding.
+- Repeatedly tapping the already selected expression has the same selection-only
+  behavior. Every deliberate expression tap gives the fixed dock a brief, subtle
+  background response (about 260 ms), including a repeated selection. It never
+  clears/reloads the explanation, moves the article, changes dock height or opens
+  comparison details. Scroll-driven selection and restoration do not pulse.
+  Respect the system animation duration setting; no extra tap haptic is added.
 - Tapping a comparison-backed dock opens the existing `FindingDetailSheet` for
   the active finding. Closing the sheet returns to the same Reader and leaves
   the annotation selected.
