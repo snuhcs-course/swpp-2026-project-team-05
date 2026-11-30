@@ -32,6 +32,11 @@ val backendBaseUrl = providers.gradleProperty("framelessBackendUrl").orNull
 val reportEmail = (providers.gradleProperty("framelessReportEmail").orNull
     ?: localProperties.getProperty("framelessReportEmail")
     ?: "najaga0403@gmail.com").filter { it.isLetterOrDigit() || it in "@._+-" }
+val kakaoNativeKey = (providers.gradleProperty("framelessKakaoNativeKey").orNull
+    ?: localProperties.getProperty("framelessKakaoNativeKey") ?: "").trim()
+require(kakaoNativeKey.isEmpty() || kakaoNativeKey.matches(Regex("[a-fA-F0-9]{32}"))) {
+    "framelessKakaoNativeKey must be a native app key"
+}
 
 // Release signing for store uploads. The keystore and its passwords stay outside the repository; pass the path of a
 // keystore.properties file (storeFile, storePassword, keyAlias, keyPassword) as -PframelessSigning=<path> or put
@@ -58,6 +63,8 @@ android {
         buildConfigField("String", "BACKEND_BASE_URL", "\"${backendBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         // MY → 문제 신고 sends to this address (specs/features/problem-report.md); empty hides the item.
         buildConfigField("String", "REPORT_EMAIL", "\"$reportEmail\"")
+        buildConfigField("String", "KAKAO_NATIVE_KEY", "\"$kakaoNativeKey\"")
+        manifestPlaceholders["kakaoRedirectScheme"] = if (kakaoNativeKey.isEmpty()) "frameless-kakao-disabled" else "kakao$kakaoNativeKey"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -122,6 +129,11 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.2.0")
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation("androidx.security:security-crypto:1.1.0")
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    // 1.2.x requires Kotlin 2.4 metadata; keep the supported Credential Manager API on our Kotlin 2.2 toolchain.
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("com.kakao.sdk:v2-user:2.26.0")
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("io.coil-kt.coil3:coil-compose:3.3.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")

@@ -182,9 +182,10 @@ source; reports/logs must not contain submitted secrets.
 
 - Rate limits reduce guessing/creation abuse; they do not establish resistance
   to a distributed attack below the configured budgets or claim zero timing leaks.
-- Email identity/recovery/deletion remain the existing release gaps. No tests
-  here establish email delivery, verified ownership, single-use recovery tokens
-  or password-reset revocation; those belong to the later feature's oracle.
+- Email ownership, social identities and recovery are separately covered by
+  [`verified-social-auth.spec.md`](verified-social-auth.spec.md). This Stage 1
+  record does not itself establish live mail/provider behavior. Account deletion
+  remains a separate release requirement.
 - No latency/security-audit score, penetration-test pass or device/browser pass
   is claimed by these local checks. Stage 2 tests remain proposed.
 

@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import RequestDataTooBig, ValidationError
+from django.core.validators import validate_email
 from django.db import DatabaseError, IntegrityError, transaction
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
@@ -30,6 +31,7 @@ from .authentication import (
     login_credentials,
 )
 from .auth_throttle import auth_errors, complete_login, reserve_ip
+from . import auth_ownership
 from .weather import WeatherUnavailable, weather_snapshot
 from .markets import MarketsUnavailable, market_snapshot
 from .analysis.staged import llm as staged_llm
@@ -146,6 +148,11 @@ def register(request):
     fields: dict[str, str] = {}
     if not email or len(email) > 254:
         fields["email"] = "254자 이내의 이메일을 입력해 주세요."
+    else:
+        try:
+            validate_email(email)
+        except ValidationError:
+            fields["email"] = "올바른 이메일을 입력해 주세요."
     if not USERNAME_RE.fullmatch(username):
         fields["username"] = "사용자 이름은 한글·영문·숫자·밑줄 3~30자로 입력해 주세요."
     if password != confirmation:
@@ -163,8 +170,15 @@ def register(request):
         return _error("VALIDATION_ERROR", "입력 내용을 확인해 주세요.", 400, fields=fields)
     try:
         with transaction.atomic():
+            challenge = auth_ownership.check_email(payload.get("challenge_id"), payload.get("verification_code"),
+                                                   purpose="SIGNUP", email=email)
+            if challenge is None:
+                return _error("EMAIL_VERIFICATION_REQUIRED", "이메일 인증번호를 확인해 주세요.", 400)
             user = create_account(email=email, username=username, password=password)
+            user.email_verified_at = timezone.now()
+            user.save(update_fields=["email_verified_at"])
             session_payload = _session_payload(user)
+            auth_ownership.consume(challenge)
     except ValidationError as exc:
         normalized_fields = {
             key: messages[0] if isinstance(messages, list) else str(messages)

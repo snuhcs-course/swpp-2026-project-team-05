@@ -7,6 +7,7 @@
 ## Current documents
 
 - [`backend.md`](backend.md): 현재 뉴스 API, 로컬 실행, 배포 경계
+- [`authentication-setup.md`](authentication-setup.md): 이메일·소셜 인증 설정과 배포 순서
 - [`testing-documentation.md`](testing-documentation.md): 현재 테스트 전략과
   날짜·리비전이 명시된 결과
 - 현재 기능·UI·API 계약은 [`specs/`](../specs/README.md), 실행 가능한 검증과

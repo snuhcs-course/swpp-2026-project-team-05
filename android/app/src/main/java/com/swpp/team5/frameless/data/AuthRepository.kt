@@ -14,7 +14,15 @@ internal interface AuthDataSource {
     fun currentSession(): AppSession?
     suspend fun login(identifier: String, password: String): AppSession
     suspend fun register(email: String, username: String, password: String,
-                         confirmation: String): AppSession
+                         confirmation: String, proof: EmailProof): AppSession
+    suspend fun authOptions(): AuthOptions = AuthOptions()
+    suspend fun startEmail(email: String, purpose: String): EmailChallenge = authUnsupported()
+    suspend fun verifyEmail(proof: EmailProof): AuthMethods = authUnsupported()
+    suspend fun authMethods(): AuthMethods = authUnsupported()
+    suspend fun resetPassword(proof: EmailProof, password: String, confirmation: String): Unit = authUnsupported()
+    suspend fun socialChallenge(provider: String, link: Boolean): SocialChallenge = authUnsupported()
+    suspend fun socialLogin(challenge: SocialChallenge, idToken: String): AppSession = authUnsupported()
+    suspend fun linkSocial(challenge: SocialChallenge, idToken: String): AuthMethods = authUnsupported()
     suspend fun restore(): AppSession?
     suspend fun logout()
     fun clear()
@@ -95,10 +103,30 @@ internal class AuthRepository(
     }
 
     override suspend fun register(email: String, username: String, password: String,
-                         confirmation: String): AppSession {
+                         confirmation: String, proof: EmailProof): AppSession {
         requireStore()
-        return persist(service.register(email, username, password, confirmation))
+        return persist(service.register(email, username, password, confirmation, proof))
     }
+
+    override suspend fun authOptions() = service.authOptions()
+    private fun token() = currentSession()?.token ?: throw NewsApiException("AUTH_REQUIRED", "다시 로그인해 주세요.")
+    override suspend fun startEmail(email: String, purpose: String): EmailChallenge {
+        if (purpose == "SIGNUP") requireStore()
+        return service.startEmail(email, purpose, if (purpose == "VERIFY") token() else null)
+    }
+    override suspend fun verifyEmail(proof: EmailProof) = service.verifyEmail(token(), proof)
+    override suspend fun authMethods() = service.authMethods(token())
+    override suspend fun resetPassword(proof: EmailProof, password: String, confirmation: String) =
+        service.resetPassword(proof, password, confirmation)
+    override suspend fun socialChallenge(provider: String, link: Boolean): SocialChallenge {
+        if (!link) requireStore()
+        return service.socialChallenge(provider, if (link) token() else null)
+    }
+    override suspend fun socialLogin(challenge: SocialChallenge, idToken: String): AppSession {
+        requireStore()
+        return persist(service.socialLogin(challenge, idToken))
+    }
+    override suspend fun linkSocial(challenge: SocialChallenge, idToken: String) = service.linkSocial(token(), challenge, idToken)
 
     private suspend fun persist(session: AppSession): AppSession = try {
         save(session)

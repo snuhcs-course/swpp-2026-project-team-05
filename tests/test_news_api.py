@@ -309,6 +309,7 @@ class NewsApiTests(TestCase):
         self.assertEqual(expired.json()["error"]["code"], "AUTH_REQUIRED")
 
     def test_register_normalizes_fields_and_returns_session(self):
+        from tests.auth_fixtures import signup_proof
         response = self.client.post(
             "/api/v1/auth/register",
             data=json.dumps({
@@ -316,6 +317,7 @@ class NewsApiTests(TestCase):
                 "username": "  새사용자_1 ",
                 "password": "not-common-password-456",
                 "password_confirmation": "not-common-password-456",
+                **signup_proof("new.user@example.com"),
             }),
             content_type="application/json",
         )
@@ -327,6 +329,7 @@ class NewsApiTests(TestCase):
         self.assertFalse(payload["user"]["is_developer"])
 
     def test_register_rejects_case_insensitive_duplicate(self):
+        from tests.auth_fixtures import signup_proof
         response = self.client.post(
             "/api/v1/auth/register",
             data=json.dumps({
@@ -334,6 +337,7 @@ class NewsApiTests(TestCase):
                 "username": "new_reader",
                 "password": "not-common-password-456",
                 "password_confirmation": "not-common-password-456",
+                **signup_proof("reader@example.com"),
             }),
             content_type="application/json",
         )

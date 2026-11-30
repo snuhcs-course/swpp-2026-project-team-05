@@ -260,7 +260,7 @@ class NewsRepositoryTest {
         override fun currentSession() = session
         override suspend fun login(identifier: String, password: String) = error("unused")
         override suspend fun register(email: String, username: String, password: String,
-                                      confirmation: String) = error("unused")
+                                      confirmation: String, proof: EmailProof) = error("unused")
         override suspend fun restore() = session
         override suspend fun logout() = Unit
         override fun clear() = Unit
@@ -281,7 +281,7 @@ class NewsRepositoryTest {
         var publisherCalls = 0
         var listCalls = 0
         override suspend fun register(email: String, username: String, password: String,
-                                      confirmation: String) = error("unused")
+                                      confirmation: String, proof: EmailProof) = error("unused")
         override suspend fun login(identifier: String, password: String) = error("unused")
         override suspend fun me(token: String) = error("unused")
         override suspend fun logout(token: String) = Unit

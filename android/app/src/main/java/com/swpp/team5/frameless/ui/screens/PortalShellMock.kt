@@ -555,7 +555,8 @@ internal fun PortalProfileScreen(
     onAnalysis: () -> Unit,
     appearanceMode: AppearanceMode,
     onAppearance: () -> Unit,
-    onReportProblem: (() -> Unit)? = null
+    onReportProblem: (() -> Unit)? = null,
+    onAuthMethods: (() -> Unit)? = null
 ) {
     LazyColumn(Modifier.fillMaxSize().background(PortalPage)) {
         item {
@@ -606,6 +607,8 @@ internal fun PortalProfileScreen(
         }
         if (session == null) {
             item { ProfileAction("로그인 또는 회원가입", "저장·구독 동기화", onLogin, showDivider = false) }
+        } else if (onAuthMethods != null) {
+            item { ProfileAction("로그인 방법", "이메일 인증 · 소셜 계정 연결", onAuthMethods, showDivider = false) }
         }
         item { ProfileSectionLabel("뉴스 설정") }
         item {

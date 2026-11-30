@@ -54,7 +54,15 @@ internal interface NewsService {
     suspend fun trends(token: String?): TrendPage = throw NewsApiException("UNSUPPORTED", "트렌드를 불러오지 못했어요.")
     suspend fun recordView(token: String?, guestId: String?, articleId: String) = Unit
     suspend fun register(email: String, username: String, password: String,
-                         confirmation: String): AppSession
+                         confirmation: String, proof: EmailProof): AppSession
+    suspend fun authOptions(): AuthOptions = AuthOptions()
+    suspend fun startEmail(email: String, purpose: String, token: String?): EmailChallenge = authUnsupported()
+    suspend fun verifyEmail(token: String, proof: EmailProof): AuthMethods = authUnsupported()
+    suspend fun authMethods(token: String): AuthMethods = authUnsupported()
+    suspend fun resetPassword(proof: EmailProof, password: String, confirmation: String): Unit = authUnsupported()
+    suspend fun socialChallenge(provider: String, token: String?): SocialChallenge = authUnsupported()
+    suspend fun socialLogin(challenge: SocialChallenge, idToken: String): AppSession = authUnsupported()
+    suspend fun linkSocial(token: String, challenge: SocialChallenge, idToken: String): AuthMethods = authUnsupported()
     suspend fun login(identifier: String, password: String): AppSession
     suspend fun me(token: String): NewsUser
     suspend fun logout(token: String)
@@ -96,8 +104,16 @@ internal object NewsApi : NewsService {
         client.recordView(token, guestId, articleId)
 
     override suspend fun register(email: String, username: String, password: String,
-                                  confirmation: String): AppSession =
-        client.register(email, username, password, confirmation)
+                                  confirmation: String, proof: EmailProof): AppSession =
+        client.register(email, username, password, confirmation, proof)
+    override suspend fun authOptions() = client.authOptions()
+    override suspend fun startEmail(email: String, purpose: String, token: String?) = client.startEmail(email, purpose, token)
+    override suspend fun verifyEmail(token: String, proof: EmailProof) = client.verifyEmail(token, proof)
+    override suspend fun authMethods(token: String) = client.authMethods(token)
+    override suspend fun resetPassword(proof: EmailProof, password: String, confirmation: String) = client.resetPassword(proof, password, confirmation)
+    override suspend fun socialChallenge(provider: String, token: String?) = client.socialChallenge(provider, token)
+    override suspend fun socialLogin(challenge: SocialChallenge, idToken: String) = client.socialLogin(challenge, idToken)
+    override suspend fun linkSocial(token: String, challenge: SocialChallenge, idToken: String) = client.linkSocial(token, challenge, idToken)
     override suspend fun login(identifier: String, password: String): AppSession =
         client.login(identifier, password)
     override suspend fun me(token: String): NewsUser = client.me(token)
@@ -240,7 +256,7 @@ internal class NewsApiClient(baseUrl: String) {
     }
 
     suspend fun register(email: String, username: String, password: String,
-                         confirmation: String): AppSession = request(
+                         confirmation: String, proof: EmailProof): AppSession = request(
         method = "POST",
         path = "/api/v1/auth/register",
         body = JSONObject()
@@ -248,7 +264,40 @@ internal class NewsApiClient(baseUrl: String) {
             .put("username", username)
             .put("password", password)
             .put("password_confirmation", confirmation)
+            .put("challenge_id", proof.challengeId).put("verification_code", proof.code)
     ).let(::session)
+
+    suspend fun authOptions(): AuthOptions = request("GET", "/api/v1/auth/options").let {
+        AuthOptions(it.getBoolean("email_enabled"), it.nullableString("google_client_id"), it.nullableString("kakao_native_key"))
+    }
+    suspend fun startEmail(email: String, purpose: String, token: String?): EmailChallenge =
+        request("POST", "/api/v1/auth/email/start", token = token,
+            body = JSONObject().put("email", email).put("purpose", purpose)).let {
+            EmailChallenge(it.requireString("challenge_id"), it.requireString("expires_at"), it.getLong("retry_after").coerceIn(1, 3600))
+        }
+    suspend fun verifyEmail(token: String, proof: EmailProof) =
+        request("POST", "/api/v1/auth/email/verify", token = token, body = proofBody(proof)).let(::authMethods)
+    suspend fun authMethods(token: String) = request("GET", "/api/v1/auth/methods", token = token).let(::authMethods)
+    private fun authMethods(root: JSONObject) = AuthMethods(root.nullableString("email"), root.getBoolean("email_verified"),
+        root.getBoolean("has_password"), root.getJSONArray("providers").let { values ->
+            (0 until values.length()).map { values.getString(it) }.toSet()
+        })
+    suspend fun resetPassword(proof: EmailProof, password: String, confirmation: String) {
+        request("POST", "/api/v1/auth/password/reset", body = proofBody(proof).put("password", password)
+            .put("password_confirmation", confirmation), allowEmpty = true)
+    }
+    suspend fun socialChallenge(provider: String, token: String?): SocialChallenge =
+        request("POST", "/api/v1/auth/social/challenge", token = token,
+            body = JSONObject().put("provider", provider).put("action", if (token == null) "LOGIN" else "LINK")).let {
+                SocialChallenge(it.requireString("challenge_id"), it.requireString("nonce"), it.requireString("client_id"))
+            }
+    suspend fun socialLogin(challenge: SocialChallenge, idToken: String) =
+        request("POST", "/api/v1/auth/social", body = socialBody(challenge, idToken)).let(::session)
+    suspend fun linkSocial(token: String, challenge: SocialChallenge, idToken: String) =
+        request("POST", "/api/v1/auth/social", token = token, body = socialBody(challenge, idToken)).let(::authMethods)
+    private fun proofBody(proof: EmailProof) = JSONObject().put("challenge_id", proof.challengeId).put("verification_code", proof.code)
+    private fun socialBody(challenge: SocialChallenge, idToken: String) = JSONObject().put("challenge_id", challenge.id).put("id_token", idToken)
+    private fun JSONObject.nullableString(key: String) = optString(key).takeIf { !isNull(key) && it.isNotBlank() }
 
     suspend fun login(identifier: String, password: String): AppSession = request(
         method = "POST",

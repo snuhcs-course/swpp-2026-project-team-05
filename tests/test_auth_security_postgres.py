@@ -13,11 +13,43 @@ from django.test import Client, TransactionTestCase, override_settings
 from django.utils import timezone
 
 from server.auth_throttle import RateLimited, cleanup_expired, key_hash, reserve
-from server.models import AuthSession, AuthThrottleBucket, UserAccount
+from server.models import AuthChallenge, AuthIdentity, AuthSession, AuthThrottleBucket, UserAccount
 
 
 @skipUnless(connection.vendor == "postgresql", "Requires the isolated PostgreSQL run")
 class AuthConcurrencyTests(TransactionTestCase):
+    def test_signup_code_is_consumed_once_across_workers(self):
+        from tests.auth_fixtures import signup_proof
+        proof = signup_proof("ownership@example.com")
+        body = {"email": "ownership@example.com", "username": "ownership_reader",
+                "password": "ownership-concurrency-456", "password_confirmation": "ownership-concurrency-456", **proof}
+        def signup():
+            return Client().post("/api/v1/auth/register", json.dumps(body), content_type="application/json").status_code
+        statuses = self.concurrent([signup] * 4)
+        self.assertEqual(sorted(statuses), [201, 400, 400, 400])
+        self.assertEqual(UserAccount.objects.count(), 1)
+        self.assertEqual(AuthSession.objects.count(), 1)
+        self.assertIsNotNone(AuthChallenge.objects.get().consumed_at)
+
+    @override_settings(AUTH_GOOGLE_CLIENT_ID="test-client")
+    def test_provider_identity_race_cannot_create_orphan_accounts(self):
+        challenges = [AuthChallenge.objects.create(purpose="SOCIAL", provider="GOOGLE", action="LOGIN",
+            expires_at=timezone.now() + timedelta(minutes=5)) for _ in range(2)]
+        from server.auth_ownership import proof_hash
+        for challenge in challenges:
+            challenge.proof_hash = proof_hash(challenge, "issued-nonce")
+            challenge.save()
+        def login(challenge):
+            return lambda: Client().post("/api/v1/auth/social", json.dumps({"challenge_id": str(challenge.pk),
+                "id_token": "locally-verified-token"}), content_type="application/json").status_code
+        with patch("server.auth_ownership.provider_claims", return_value={"sub": "one-provider-user", "nonce": "issued-nonce"}):
+            statuses = self.concurrent([login(challenge) for challenge in challenges])
+        self.assertIn(200, statuses)
+        self.assertTrue(set(statuses) <= {200, 409})
+        self.assertEqual(UserAccount.objects.count(), 1)
+        self.assertEqual(AuthIdentity.objects.count(), 1)
+        self.assertEqual(AuthSession.objects.count(), statuses.count(200))
+
     def test_managed_tables_are_backend_only_without_breaking_guest_api(self):
         tables = sorted({model._meta.db_table for model in apps.get_app_config("server").get_models()
                          if model._meta.managed} | {"django_migrations"})

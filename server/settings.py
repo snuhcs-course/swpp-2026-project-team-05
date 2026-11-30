@@ -90,6 +90,19 @@ AUTH_REGISTER_WINDOW_SECONDS = positive_env("FRAMELESS_AUTH_REGISTER_WINDOW_SECO
 # Only the Vercel runtime may attest its canonical IP header. Never trust arbitrary XFF.
 AUTH_TRUST_VERCEL_PROXY = os.getenv("VERCEL") == "1"
 
+# Mail credentials are server-only. Never fall back to printing real codes.
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = "smtp.gmail.com"
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 5
+EMAIL_HOST_USER = os.getenv("FRAMELESS_EMAIL_USER", "frameless.team05@gmail.com")
+EMAIL_HOST_PASSWORD = os.getenv("FRAMELESS_EMAIL_PASSWORD", "")
+DEFAULT_FROM_EMAIL = f"FrameLESS <{EMAIL_HOST_USER}>"
+AUTH_EMAIL_ENABLED = bool(EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
+AUTH_GOOGLE_CLIENT_ID = os.getenv("FRAMELESS_GOOGLE_CLIENT_ID", "").strip()
+AUTH_KAKAO_CLIENT_ID = os.getenv("FRAMELESS_KAKAO_NATIVE_KEY", "").strip()
+
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_SSL_REDIRECT = IS_PRODUCTION
 SECURE_HSTS_SECONDS = 3600 if IS_PRODUCTION else 0

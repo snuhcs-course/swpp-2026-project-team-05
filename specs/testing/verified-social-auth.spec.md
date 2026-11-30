@@ -1,0 +1,53 @@
+# Verified email and social authentication tests
+
+Intent: ownership proof must precede a new account/session or provider connection,
+while existing accounts and private data keep their identity. Deterministic tests
+use Django's in-memory mail backend and locally signed provider tokens, never real
+mail recipients or provider credentials.
+
+| Preconditions / action | Required postcondition |
+| --- | --- |
+| Valid signup code and matching form | One ordinary verified account and opaque session. Tested by: `VerifiedEmailTests.test_signup_requires_ownership` |
+| No/wrong code, changed email, expired/reused challenge | No account/session; wrong attempts persist and lock after five. Tested by: `VerifiedEmailTests.test_code_binding_attempts_and_replay`, `VerifiedEmailTests.test_expired_code` |
+| Repeated start/resend, shared worker limits | 60s interval, five/address/hour and IP cap; new code invalidates old. Tested by: `VerifiedEmailTests.test_resend_and_limits` |
+| SMTP missing/throws | 503, no active challenge or account, no code in JSON. Tested by: `VerifiedEmailTests.test_delivery_failure_is_closed` |
+| Legacy account login, then voluntary verification | Password/session/private data remain valid; only proved address gains verification. Tested by: `VerifiedEmailTests.test_legacy_login_and_verification` |
+| Recovery for missing/unverified email | Indistinguishable start shape; no usable reset or credential changes. Tested by: `VerifiedEmailTests.test_reset_does_not_trust_legacy_email` |
+| Valid reset vs changed credential revision/replay | Atomic password replacement + session revocation, stale code rejected. Tested by: `VerifiedEmailTests.test_reset_revokes_sessions_and_is_single_use` |
+| Duplicate signup/create-session failure | No partial account or consumed successful proof after transaction rollback. Tested by: `VerifiedEmailTests.test_signup_rollback` |
+| Valid Google/Kakao token with issued nonce | Ordinary account or same identity's account; only verified email retained. Tested by: `SocialAuthTests.test_provider_login_and_repeat_identity` |
+| Bad signature/algorithm/issuer/audience/expiry/nonce/provider | No account/session/connection. Tested by: `SocialAuthTests.test_invalid_tokens` |
+| Existing email or identity collision | No automatic merge or reassignment. Tested by: `SocialAuthTests.test_collision_and_explicit_link` |
+| Linked challenge finished without its original account/session, or replayed | Rejected with no side effects. Tested by: `SocialAuthTests.test_link_binding_and_replay` |
+| Provider disabled or JWKS unavailable | Safe error, ordinary login still works. Tested by: `SocialAuthTests.test_disabled_and_unavailable` |
+| Browser/Android signup | Code step before account/session; input preserved on failure; secure persistence after success. Tested by: `AuthViewModelTest.signupRequiresCodeAndResendReplacesTheProofWithoutAutomaticSignup`, `AuthViewModelTest.failedMailPreservesSignupWithoutCreatingAnAccountOrBlockingLegacyLogin`, `AuthRepositoryTest.failedSecureWriteRevokesTheNewSessionAndNeverKeepsAPartialLogin`, `LoginPage.test.tsx > does not replay a registration whose response was lost`, `LoginPage.test.tsx > resends only on request, replaces the proof and preserves the destination`. |
+| Android provider UI / cancellation / MY origin | Only configured buttons; cancellation preserves origin, explicit connection uses current account. Tested by: `AuthViewModelTest.legacyVerificationAndSocialLinkingKeepTheExistingSessionAndCancelQuietly`, `AuthOwnershipInstrumentedTest.providerButtonsRemainReadableInBothThemesAndLargeText`, `AuthOwnershipInstrumentedTest.legacyAccountCanVerifyAndConnectWithoutLosingItsAccount`. Tip: real provider login awaits developer-console configuration. |
+| Verification input / appearance | One pasteable six-digit field, preserved on failure; disabled resend during cooldown. Tested by: `AuthOwnershipInstrumentedTest.emailCodeSupportsPasteAndPreservesInputOnFailure`. |
+| Android ownership HTTP transport | Email codes, passwords and provider tokens travel only in POST bodies. VERIFY/LINK use the current bearer; anonymous signup/reset/LOGIN do not inherit one. Responses preserve proof IDs, nonce, nullable email and connected providers. Tested by: `NewsApiClientTest.ownershipProofsUsePostBodiesAndAccountBoundBearerHeaders`. |
+| Android ownership repository | Email verification and provider connection preserve the existing session; social login persists the returned ordinary session. Guest account operations fail before a remote request, and unavailable secure storage blocks creation of a remote social session. Tested by: `AuthRepositoryTest.ownershipOperationsRequireTheCurrentAccountAndPreserveItsSession`, `AuthRepositoryTest.socialLoginPersistsItsSessionAndUnavailableStorageRejectsBeforeNetwork`. |
+
+Concurrency: use isolated PostgreSQL to prove row-lock single consumption and
+unique provider ownership; SQLite tests alone do not establish race safety.
+Tested by: `AuthConcurrencyTests.test_signup_code_is_consumed_once_across_workers`,
+`AuthConcurrencyTests.test_provider_identity_race_cannot_create_orphan_accounts` in
+the existing PostgreSQL CI job. Tip: record that job's result before release.
+
+Live release gates: configured Gmail test delivery to an owner-authorized inbox,
+Google/Kakao login and cancellation on the attached device, legacy login, Saved
+and subscription return path. Never publish app passwords, codes or ID tokens.
+
+## Local verification — 2026-11-30
+
+- Django: 535 tests passed, with 14 PostgreSQL-only/environment skips. No live mail
+  or provider call was used by the deterministic suite.
+- Android: 269 JVM tests passed with no failures, errors or skips; debug/test APK
+  assembly, JaCoCo report and lint passed. Existing lint warnings remain.
+- Web: 47 tests, lint and production build passed.
+- Attached Galaxy S22: 20 cases passed across authentication appearance, ownership
+  input and buttons, previous UI regressions, paired comparison and Reader flow.
+  Provider buttons were checked at actual font scales 1.0 and 1.5 in both themes.
+  The APK was installed without clearing existing app data. Screen captures were
+  inspected separately from semantic assertions.
+- Live setup is separate evidence: the sender Gmail account and Google Cloud
+  project exist. SMTP app-password setup, Kakao console setup and actual provider
+  sign-in remain release gates until completed. Local fixtures do not prove them.

@@ -261,13 +261,19 @@ that exception must never weaken production flags.
 
 ## 4. Follow-up boundary
 
-Email verification, verified-address changes, password change/reset and all-device
+Email verification and social sign-in are now separately authorized in
+[`verified-social-auth.md`](verified-social-auth.md), with Gmail sender
+`frameless.team05@gmail.com` and mandatory verification for new email signups only.
+Existing account login remains compatible. The deferred browser migration above
+remains deferred.
+
+Verified-address changes, password change and all-device
 logout require their own reviewed ownership/recovery flow. Choose the mail sender
 before promising delivery or adding user-facing controls. Recovery must use
 expiring single-use tokens, safe account-existence responses and session revocation
 on password reset; never turn an unverified address into an account-ownership claim.
 Retain the product baseline's other public-release requirements, including account
-deletion. No mail-provider SDK, mail-token table or recovery UI is created here.
+deletion. That follow-up's mail challenges and recovery are specified separately.
 
 ## 5. Implementation and review order
 

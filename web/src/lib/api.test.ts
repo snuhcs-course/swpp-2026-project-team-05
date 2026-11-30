@@ -6,6 +6,20 @@ beforeEach(() => {
 })
 
 describe('authentication retry metadata', () => {
+  it('sends verification proofs in JSON and never in the URL', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify({ challenge_id: 'proof', expires_at: '2099-11-30T00:00:00Z', retry_after: 60 }), { status: 202 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ token: 'new-session' }), { status: 201 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+    await api.startEmail('reader@example.com', 'SIGNUP')
+    const proof = { challenge_id: 'proof', verification_code: '246801' }
+    await api.register('reader@example.com', 'reader', 'private-password', proof)
+    await api.resetPassword(proof, 'updated-password', 'updated-password')
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/auth/register')
+    expect(JSON.parse(fetchMock.mock.calls[1][1]!.body as string)).toMatchObject(proof)
+    expect(fetchMock.mock.calls[2][0]).toBe('/api/v1/auth/password/reset')
+    expect(JSON.parse(fetchMock.mock.calls[2][1]!.body as string)).toMatchObject({ ...proof, password_confirmation: 'updated-password' })
+  })
   it('bounds missing, malformed, negative and extreme delays', () => {
     for (const [value, expected] of [[null, 60], ['bad', 60], ['-1', 1], ['0', 1], ['3601', 3600], ['9999999999999999999999', 60]] as const) {
       expect(boundedRetryAfter(value)).toBe(expected)
