@@ -44,12 +44,12 @@ Existing password login still works.
 
 ## Kakao
 
-The account owner must sign into [Kakao Developers](https://developers.kakao.com/console/app)
-before app creation can continue. Create a FrameLESS app, register the Android
-package above and debug key hash `9kaV8yFq66Dxz51ovTVddpIy2RI=`, enable Kakao Login
-and OpenID Connect, then configure the native app key in both places:
+The [FrameLESS app in Kakao Developers](https://developers.kakao.com/console/app/1673208)
+has app ID `1673208`. Kakao Login and OpenID Connect are enabled. Its native key
+has the Android package above and debug key hash `9kaV8yFq66Dxz51ovTVddpIy2RI=`
+registered. Configure the same native app key in both places:
 
-- Backend: `FRAMELESS_KAKAO_CLIENT_ID`
+- Backend: `FRAMELESS_KAKAO_NATIVE_KEY`
 - Android local/Gradle property: `framelessKakaoNativeKey`
 
 Rebuild the APK after changing the Android key. Its key must match the server's
@@ -71,6 +71,26 @@ Kakao. The SDK redirect scheme is generated from the native key.
    cancellation, explicit account connection and return to Saved/subscriptions on
    the attached phone. Record outcomes without codes, passwords or ID tokens.
 
-On 2026-11-30 the Google audience and sender address were added to Vercel's
-Production environment. SMTP credentials and Kakao configuration were still
-pending; no production migration or authentication deployment had been applied.
+## Deployment evidence — 2026-11-30
+
+- [PR #141](https://github.com/snuhcs-course/swpp-2026-project-team-05/pull/141)
+  merged as `4d66a9e` after all required CI and preview deployment checks passed
+  on `3d05a22`. The isolated PostgreSQL job passed 65 tests.
+- Migration `0020_verified_social_auth` was applied before backend deployment.
+  Existing account, session, Saved, subscription and reaction rows were compared
+  before and after and remained unchanged. Legacy email addresses were not
+  backfilled as verified; the new ownership tables have RLS enabled.
+- Production has the Google audience, sender address and SMTP app-password
+  secret configured. Gmail STARTTLS authentication passed. The production
+  `/auth/options` reports email availability and the configured Google audience;
+  `/auth/email/start` accepted an owner-authorized verification-mail request with
+  HTTP 202 and returned no verification code. This records SMTP/API acceptance,
+  not independent confirmation of inbox delivery or successful signup.
+- Kakao app creation, Login/OIDC activation and Android package/key-hash
+  registration were saved in its console. The matching native key is configured
+  in Vercel Production and ignored Android local properties. The configured
+  debug APK assembled successfully.
+- The newly configured APK has not been installed: the device was disconnected,
+  and its owner deferred phone installation. Real Google/Kakao login,
+  cancellation, explicit linking and the remaining device checks are still open.
+  Earlier fixture-based device tests do not establish provider login success.
