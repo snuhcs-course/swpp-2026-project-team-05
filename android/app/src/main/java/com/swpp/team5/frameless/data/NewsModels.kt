@@ -203,7 +203,16 @@ internal data class ApiEconomicLens(
 )
 /** View card (server/view_card.py): what a politics or society article focuses on, and how the other outlets lean. */
 internal data class ViewCardGroupUi(val label: String, val count: Int)
-internal data class ViewCardUi(val sentence: String, val others: List<ViewCardGroupUi>)
+/** Another outlet's article on the event, opened from the card. */
+internal data class ViewCardArticleUi(val articleId: String, val publisher: PublisherItem)
+internal data class ViewCardItemUi(val label: String, val articles: List<ViewCardArticleUi>)
+/** One side: this article's side, neutral or fact, the other side (or favor / neutral / against). */
+internal data class ViewCardSideUi(val side: String, val title: String, val items: List<ViewCardItemUi>)
+internal data class ViewCardUi(
+    val sentence: String,
+    val others: List<ViewCardGroupUi>,
+    val sides: List<ViewCardSideUi> = emptyList()
+)
 internal data class ApiArticleAnalysis(
     val state: StoredAnalysisState,
     val version: String,

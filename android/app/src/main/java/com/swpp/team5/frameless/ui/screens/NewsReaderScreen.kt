@@ -107,7 +107,12 @@ import com.swpp.team5.frameless.data.ArticleDetail
 import com.swpp.team5.frameless.data.ReaderTextAnchor
 import com.swpp.team5.frameless.data.ComparisonArticleUi
 import com.swpp.team5.frameless.data.EconomicLensUi
+import com.swpp.team5.frameless.data.ViewCardItemUi
 import com.swpp.team5.frameless.data.ViewCardUi
+import com.swpp.team5.frameless.ui.components.PublisherLogo
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.draw.clip
 import com.swpp.team5.frameless.data.EconomicPositionUi
 import com.swpp.team5.frameless.data.EconomicViewUi
 import com.swpp.team5.frameless.data.FindingUi
@@ -604,7 +609,7 @@ private fun NewsReaderContent(
                 }
                 viewCard?.let {
                     Spacer(Modifier.height(12.dp))
-                    ViewCard(it)
+                    ViewCard(it, onOpenArticle = { id -> onOpenRelatedArticle(id, scroll.value, selected?.id) })
                 }
                 Spacer(Modifier.height(12.dp))
                 HorizontalDivider(color = Fl.Line)
@@ -1348,21 +1353,59 @@ private fun EconomicViewRow(view: EconomicViewUi) {
 /** What a politics or society article focuses on and how the other outlets lean (server/view_card.py), boxed like the
  *  economic lens. */
 @Composable
-private fun ViewCard(card: ViewCardUi) {
+private fun ViewCard(card: ViewCardUi, onOpenArticle: (String) -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(EconomicTint, RoundedCornerShape(8.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) {}
+            .semantics { contentDescription = "이 기사의 시각" }
     ) {
         Text("이 기사의 시각", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EconomicInk)
         Spacer(Modifier.height(6.dp))
         Text(card.sentence, fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink)
-        if (card.others.isNotEmpty()) {
+        if (card.sides.isNotEmpty()) {
+            card.sides.forEach { side ->
+                Spacer(Modifier.height(10.dp))
+                Text(side.title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = EconomicInk)
+                if (side.items.isEmpty()) {
+                    Text("없음", fontSize = 12.sp, color = Fl.Muted, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
+                }
+                side.items.forEach { item -> ViewCardItemRow(item, onOpenArticle) }
+            }
+        } else if (card.others.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             Text(
                 "다른 언론사  " + card.others.joinToString(" · ") { "${it.label} ${it.count}" },
                 fontSize = 12.sp, lineHeight = 18.sp, color = Fl.Muted
             )
+        }
+    }
+}
+
+/** One label of a side and the outlets carrying it; each outlet chip (logo and name) opens its article. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ViewCardItemRow(item: ViewCardItemUi, onOpenArticle: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp)) {
+        Text("• ${item.label}", fontSize = 13.sp, lineHeight = 19.sp, color = Fl.Ink)
+        FlowRow(
+            Modifier.padding(start = 10.dp, top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            item.articles.forEach { article ->
+                Row(
+                    Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White)
+                        .border(1.dp, Fl.Line, RoundedCornerShape(12.dp))
+                        .clickable { onOpenArticle(article.articleId) }
+                        .semantics { role = Role.Button; contentDescription = "${article.publisher.name} 기사 열기" }
+                        .padding(start = 3.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PublisherLogo(article.publisher, Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(article.publisher.name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink)
+                }
+            }
         }
     }
 }

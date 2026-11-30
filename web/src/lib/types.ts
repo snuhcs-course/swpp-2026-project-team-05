@@ -175,6 +175,8 @@ export interface FrameLens {
 export interface ViewCard {
   sentence: string
   others: { label: string; count: number }[]
+  /** This article's side, neutral or fact, the other side (or favor / neutral / against), each label with its outlets. */
+  groups?: { side: string; title: string; items: { label: string; articles: OutletRef[] }[] }[]
 }
 
 export interface Analysis {

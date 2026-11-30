@@ -643,7 +643,7 @@ def article_analysis_payload(article: Article) -> dict:
             "findings": [],
             "economic": None,
             "frame": None,
-            "view_card": view_card_payload(article),
+            "view_card": view_card_payload(article, publisher_payload),
         }
 
     comparison_queryset = (FindingComparison.objects
@@ -691,5 +691,5 @@ def article_analysis_payload(article: Article) -> dict:
         "findings": findings,
         "economic": economic_payload(article, publisher_payload),
         "frame": frame_payload(article, publisher_payload),
-        "view_card": view_card_payload(article),
+        "view_card": view_card_payload(article, publisher_payload),
     }
