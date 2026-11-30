@@ -161,8 +161,8 @@ article, do not contribute. An unclustered support-only article is excluded.
 1. Consider topics with at least one qualifying participant.
 2. Order by distinct participant count descending, newest eligible publication
    within the topic descending, then stable story key ascending.
-3. Return up to **three** topics in that order; the collapsed Android row rolls
-   through them every five seconds and can expand into a static list. Reuse the existing topic-feed representative policy and
+3. Return up to **three** topics in that order; the compact Android row rotates
+   through their titles with a fixed `이슈` label and no expand control. Reuse the existing topic-feed representative policy and
    Reader destination; do not invent a new publisher-preference algorithm.
 4. Article button counts and topic participant count are different measures.
    Home shows the representative headline under `이슈`, without exposing an
@@ -352,6 +352,6 @@ articles and allowing the ordinary time windows to expire. This is demo data,
 not organic usage or evidence for the verification results recorded before it
 was seeded. See [demo activity checks](../testing/demo-activity.spec.md).
 
-Android rolling cadence, pause/expand behavior and backwards-compatible playlist
+Android rolling cadence, pause behavior and backwards-compatible playlist
 contracts are defined in [Home headline rolling](home-headline-rolling.md). The
 local animation clock does not poll the server or recalculate reaction scores.

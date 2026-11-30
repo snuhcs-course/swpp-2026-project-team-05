@@ -77,6 +77,8 @@ import com.swpp.team5.frameless.ui.components.discoveryFeedItems
 import com.swpp.team5.frameless.ui.components.BrandRow
 import com.swpp.team5.frameless.ui.components.RotatingHeadlines
 import com.swpp.team5.frameless.ui.components.HeadlineRollingEasing
+import com.swpp.team5.frameless.ui.components.HeadlineMotion
+import com.swpp.team5.frameless.ui.components.IssueHeadlineInitialDelayMillis
 import com.swpp.team5.frameless.ui.components.rememberHeadlineMotionAllowed
 import com.swpp.team5.frameless.ui.components.trackHeadlineTouch
 import com.swpp.team5.frameless.data.AppSession
@@ -489,50 +491,32 @@ internal fun IssueHeadlines(
     issues: List<com.swpp.team5.frameless.data.IssueHeadline>,
     enabled: Boolean, animate: Boolean, onArticle: (String) -> Unit
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.animateContentSize(tween(260, easing = HeadlineRollingEasing))) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                if (expanded || issues.size <= 1) issues.firstOrNull()?.let {
-                    val article = it.story.representativeArticle
-                    BreakingNewsRow("이슈", article) { onArticle(article.id) }
-                } else RotatingHeadlines(issues, rows = 1, enabled = enabled, animate = animate,
-                    modifier = Modifier.testTag("home-issue-window"), rowHeight = 36.dp) { issue, _ ->
-                    val article = issue.story.representativeArticle
-                    BreakingNewsRow("이슈", article) { onArticle(article.id) }
-                }
-            }
-            if (issues.size > 1) Box(Modifier.size(36.dp).clickable { expanded = !expanded }
-                .semantics { role = Role.Button
-                    contentDescription = if (expanded) "이슈 접기" else "이슈 펼치기"
-                    stateDescription = if (expanded) "펼쳐짐" else "접힘"
-                }, contentAlignment = Alignment.Center) {
-                Icon(painterResource(if (expanded) R.drawable.ic_portal_chevron_up else R.drawable.ic_portal_chevron_down),
-                    contentDescription = null, tint = Fl.Muted, modifier = Modifier.size(14.dp))
-            }
-        }
-        if (expanded) issues.drop(1).forEach {
-            val article = it.story.representativeArticle
-            // Keep the headline column aligned while showing the section label once.
-            Box(Modifier.padding(end = 36.dp)) { BreakingNewsRow("", article) { onArticle(article.id) } }
+    if (issues.isEmpty()) return
+    Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
+        HomeHighlightLabel("이슈")
+        RotatingHeadlines(issues, rows = 1, enabled = enabled, animate = animate,
+            modifier = Modifier.weight(1f).testTag("home-issue-window"), rowHeight = 36.dp,
+            initialDelayMillis = IssueHeadlineInitialDelayMillis, motion = HeadlineMotion.Horizontal) { issue, _ ->
+            val article = issue.story.representativeArticle
+            BreakingNewsRow(null, article) { onArticle(article.id) }
         }
     }
 }
 
 @Composable
-private fun BreakingNewsRow(label: String, article: ArticleSummary, onClick: () -> Unit) {
+private fun HomeHighlightLabel(label: String) {
+    Text(label, color = if (label == "속보") Color(0xFFE75A3B) else Color(0xFF4E83C9),
+        fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.width(36.dp))
+}
+
+@Composable
+private fun BreakingNewsRow(label: String?, article: ArticleSummary, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(36.dp).clickable(onClick = onClick).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            label,
-            color = if (label == "속보") Color(0xFFE75A3B) else Color(0xFF4E83C9),
-            fontSize = 11.sp,
-            lineHeight = 16.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.width(36.dp)
-        )
+        if (label != null) HomeHighlightLabel(label)
         Text(
             article.title,
             maxLines = 1,
