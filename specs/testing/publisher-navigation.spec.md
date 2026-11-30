@@ -83,7 +83,7 @@ settings screen instead of sending readers to the publisher article directory.
     `NewsViewModelTest.homePublisherSelectionUsesExactQueriesAndRevalidatesCachedPages`,
     `NewsViewModelTest.lateHomePublisherResponseCannotReplaceTheSelectedOutlet`,
     `PortalNavigationInstrumentedTest.homePublisherLogosChangeTheArticlesBelow`.
-    Tip: review the selected tile's thin accent outline and semibold accent name
+    Tip: review the selected name's short underline and semibold foreground text
     in both themes; selection/action tests alone do not establish visual contrast.
 13. Management search filters the already-loaded names immediately from one
     character, trims only the matching query, ignores case, and preserves order.
@@ -100,6 +100,8 @@ settings screen instead of sending readers to the publisher article directory.
     active theme, and publisher destinations/selection stay unchanged.
     Tested by: `PublisherLogoTest.loadedArtworkHasNoAddedFrameAndPreservesTransparency`,
     `PublisherLogoTest.nonSquareArtworkKeepsItsWholeImage`.
+    Loading must not flash a missing-logo glyph while cached/local artwork is
+    being resolved. Tested by: `PublisherLogoTest.loadingDoesNotShowTheMissingArtworkPlaceholder`.
     Tip: compare real bundled-logo and missing-logo captures in both themes;
     synthetic pixel checks do not establish every publisher's visual quality.
 

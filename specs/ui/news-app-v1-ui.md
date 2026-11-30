@@ -111,12 +111,16 @@ Publisher artwork uses 44dp inside Home's 54dp slot, 40dp in the directory,
 38dp in publisher headers, and 36dp in subscription management. Home reuses the
 same logo presentation as subscription management: the artwork fills its slot
 with its original aspect ratio, without an added white tile or inner padding.
-Use a gentle corner radius proportional to the slot (16%); missing/loading
-artwork alone gets a theme-neutral fallback. Preserve original brand colors and
+Use a gentle corner radius proportional to the slot (16%). Cached artwork is
+available on its first frame; loading reserves a transparent slot, and a
+theme-neutral fallback appears only after artwork is confirmed unavailable.
+Filtering retains the existing code-keyed rows rather than rebuilding the list.
+Preserve original brand colors and
 intrinsic artwork backgrounds; do not blanket-zoom/crop marks or add a second
 decorative frame in comparison cards. Only the selected
-Home publisher has a thin accent outline around its existing slot and a semibold
-accent name. Keep selected semantics; add no check badge, extra label, or size change.
+Home publisher has a semibold foreground name and a short, quiet underline
+under that name. Keep the logo slot undecorated, selected semantics intact,
+and the same indicator space for every item; add no badge, extra label or size change.
 Keep publisher actions at least 48dp high as artwork becomes more compact.
 
 Clusters, internal analysis state, A-G codes, URL input, and diagnostics are not ordinary-user navigation.
@@ -240,7 +244,7 @@ Root-shell and discovery behavior:
 - Home uses a compact portal rhythm: one search entry, restrained weather and
   market utility blocks, `주요 뉴스` (ALL), then `구독한 언론사`.
   A horizontal row of rounded-square publisher logos selects the articles below it;
-  a thin accent outline and semibold accent name identify the selected outlet,
+  a semibold foreground name with a short subtle underline identifies the selected outlet,
   together with selected semantics. Other logos have no extra frame, and switching
   adds no text, badge, or layout shift. The first subscription
   is the default, and switching outlets never opens another page or moves the

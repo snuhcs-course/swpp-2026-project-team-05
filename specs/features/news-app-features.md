@@ -630,6 +630,8 @@ implemented Following control until its own navigation is redesigned.
   An unmatched query shows `일치하는 언론사가 없어요`; an empty directory keeps
   its separate empty-directory message. Filtering must retain code-based
   subscription callbacks, confirmed state, pending state and inline errors.
+  Already-loaded logos stay stable through filtering; loading must not flash a
+  missing-logo glyph before the image has been resolved.
 - Selecting publisher identity or `더보기` opens that publisher's ordinary
   article list.
 - A signed-in row action replaces the server set atomically and shows a pending

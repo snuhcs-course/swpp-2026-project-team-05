@@ -292,7 +292,8 @@ class PortalNavigationInstrumentedTest {
                 PublisherItem("missing-logo", "지역신문", null)), onBack = {},
                 onToggle = { publisher, _ -> selected = publisher.code })
         } }
-        compose.onNodeWithTag("publisher-management-query").assertIsNotFocused()
+        compose.waitForIdle()
+        compose.onNodeWithTag("publisher-management-query").assertIsDisplayed().assertIsNotFocused()
         for (isDark in listOf(false, true)) {
             compose.runOnIdle { dark.value = isDark }
             val field = compose.onNodeWithTag("publisher-management-query")

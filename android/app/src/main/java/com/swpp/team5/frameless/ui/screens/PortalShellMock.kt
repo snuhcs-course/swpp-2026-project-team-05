@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -49,7 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -361,20 +362,20 @@ internal fun PortalHomeScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Box(
-                                modifier = Modifier.size(54.dp).border(
-                                    width = 1.5.dp,
-                                    color = if (active) PortalAccent else Color.Transparent,
-                                    shape = RoundedCornerShape(16.dp)
-                                ),
+                                modifier = Modifier.size(54.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 PublisherLogo(publisher, Modifier.size(44.dp))
                             }
                             Text(publisher.name, fontSize = 11.sp,
                                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (active) PortalAccent else Fl.Muted,
+                                color = if (active) Fl.Ink else Fl.Muted,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 7.dp))
+                                modifier = Modifier.padding(top = 4.dp))
+                            Box(Modifier.height(4.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                if (active) Box(Modifier.size(12.dp, 1.5.dp)
+                                    .background(Fl.Ink.copy(alpha = 0.65f), RoundedCornerShape(1.dp)))
+                            }
                         }
                     }
                 }
@@ -738,6 +739,8 @@ internal fun PortalFollowedPublishersScreen(
     val matches = remember(publishers, matchingQuery) {
         publishers.filter { it.name.contains(matchingQuery, ignoreCase = true) }
     }
+    val resultsState = rememberLazyListState()
+    LaunchedEffect(matchingQuery.lowercase(java.util.Locale.ROOT)) { resultsState.scrollToItem(0) }
     Column(Modifier.fillMaxSize().background(PortalPage).testTag("subscription-management")) {
         ProfileDetailHeader(
             title = "구독 관리",
@@ -746,40 +749,38 @@ internal fun PortalFollowedPublishersScreen(
             onBack = onBack
         )
         PublisherManagementSearch(query) { query = it }
-        key(matchingQuery.lowercase(java.util.Locale.ROOT)) {
-            LazyColumn(Modifier.weight(1f).testTag("subscription-management-results"),
-                contentPadding = PaddingValues(bottom = 24.dp)) {
-                if (publishers.isEmpty()) {
-                    item { EmptyPortalSection("표시할 언론사가 없어요") }
-                } else if (matches.isEmpty()) {
-                    item { EmptyPortalSection("일치하는 언론사가 없어요") }
-                } else items(matches, key = PublisherItem::code) { publisher ->
-                    val pending = publisher.code in pendingPublisherCodes
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                            .testTag("subscription-row-${publisher.code}")
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        PublisherLogo(publisher, Modifier.size(36.dp))
-                        Column(Modifier.padding(start = 14.dp, end = 12.dp).weight(1f)) {
-                            Text(publisher.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        SubscriptionButton(publisher.isFollowed,
-                            onClick = { onToggle(publisher, !publisher.isFollowed) },
-                            pending = pending, publisherCode = publisher.code)
+        LazyColumn(Modifier.weight(1f).testTag("subscription-management-results"),
+            state = resultsState, contentPadding = PaddingValues(bottom = 24.dp)) {
+            if (publishers.isEmpty()) {
+                item { EmptyPortalSection("표시할 언론사가 없어요") }
+            } else if (matches.isEmpty()) {
+                item { EmptyPortalSection("일치하는 언론사가 없어요") }
+            } else items(matches, key = PublisherItem::code) { publisher ->
+                val pending = publisher.code in pendingPublisherCodes
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .testTag("subscription-row-${publisher.code}")
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PublisherLogo(publisher, Modifier.size(36.dp))
+                    Column(Modifier.padding(start = 14.dp, end = 12.dp).weight(1f)) {
+                        Text(publisher.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    errors[publisher.code]?.let { message ->
-                        Text(message, color = Fl.Danger, fontSize = 12.sp,
-                            modifier = Modifier.padding(start = 70.dp, end = 20.dp, bottom = 12.dp)
-                                .testTag("subscription-error-${publisher.code}"))
-                    }
-                    HorizontalDivider(
-                        color = PortalLine.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(start = 76.dp, end = 20.dp)
-                    )
+                    SubscriptionButton(publisher.isFollowed,
+                        onClick = { onToggle(publisher, !publisher.isFollowed) },
+                        pending = pending, publisherCode = publisher.code)
                 }
+                errors[publisher.code]?.let { message ->
+                    Text(message, color = Fl.Danger, fontSize = 12.sp,
+                        modifier = Modifier.padding(start = 70.dp, end = 20.dp, bottom = 12.dp)
+                            .testTag("subscription-error-${publisher.code}"))
+                }
+                HorizontalDivider(
+                    color = PortalLine.copy(alpha = 0.6f),
+                    modifier = Modifier.padding(start = 76.dp, end = 20.dp)
+                )
             }
         }
     }
