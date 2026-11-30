@@ -289,9 +289,9 @@ Root-shell and discovery behavior:
   selector.
 - `전체 뉴스`, `정치`, `사회`, and `경제` use topic rows; `언론사`, search,
   and Saved use article rows.
-- The tutorial entry appears only in the `전체 뉴스` section header. It is not
-  repeated in category or publisher sections. MY may retain `튜토리얼 다시
-  보기`.
+- The News tutorial entry appears only in `전체 뉴스` until the Reader coach is
+  completed or skipped. It is not repeated in category or publisher sections.
+  MY retains `튜토리얼 다시 보기` after completion.
 
 - Fetch by publication time descending with stable cursor pagination. Android
   Home major news and general/category News arrange groups of up to eight as
@@ -711,6 +711,16 @@ right rail. Its two navigation levels must use different controls:
   but may clear the transient comparison marker.
 
 ## 7. MY and account settings
+
+Root News, Saved and MY headings share 25sp extra-bold text. Search entry surfaces
+on Home, article search and subscription management use the same neutral inset
+fill, 14dp rounded corners and at least 48dp height. Keep existing query, focus,
+clear and IME behavior. List dividers belong between items, never below the last
+item in a list or settings group; persistent section rules remain separate.
+
+Guest login prompts give login and registration at least 48dp of actual button
+height, with external spacing and room to grow for larger text. See
+[alpha feedback checks](../testing/alpha-feedback-ui.spec.md).
 
 ### 7.1 MY overview
 

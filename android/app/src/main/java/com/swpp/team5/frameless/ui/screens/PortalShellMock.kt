@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,7 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -221,32 +222,17 @@ internal fun PortalHomeScreen(
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                Box(
-                    Modifier.fillMaxWidth()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color(0xFF6F99E5), Color(0xFFA07BCB), Color(0xFFD679A5))
-                            ),
-                            RoundedCornerShape(22.dp)
-                        )
-                        .padding(1.dp)
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(14.dp)).background(Fl.Inset)
+                        .clickable(onClick = onSearch)
+                        .padding(horizontal = 14.dp)
+                        .semantics { role = Role.Button; contentDescription = "기사 검색 열기" },
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth().height(44.dp)
-                            .background(PortalSurface, RoundedCornerShape(21.dp))
-                            .clickable(onClick = onSearch)
-                            .padding(horizontal = 14.dp)
-                            .semantics { role = Role.Button; contentDescription = "기사 검색 열기" },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "뉴스를 검색해 보세요",
-                            color = Color(0xFF757A85),
-                            fontSize = 13.sp,
-                            modifier = Modifier.weight(1f)
-                        )
-                        SearchGlyph()
-                    }
+                    Text("뉴스를 검색해 보세요", color = Fl.Muted, fontSize = 14.sp,
+                        modifier = Modifier.weight(1f))
+                    SearchGlyph()
                 }
             }
         }
@@ -569,14 +555,15 @@ internal fun PortalProfileScreen(
     onAnalysis: () -> Unit,
     appearanceMode: AppearanceMode,
     onAppearance: () -> Unit,
-    onReportProblem: (() -> Unit)? = null
+    onReportProblem: (() -> Unit)? = null,
+    onAuthMethods: (() -> Unit)? = null
 ) {
     LazyColumn(Modifier.fillMaxSize().background(PortalPage)) {
         item {
             Text(
                 "MY",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.ExtraBold,
                 color = Fl.Ink,
                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)
             )
@@ -619,7 +606,9 @@ internal fun PortalProfileScreen(
             }
         }
         if (session == null) {
-            item { ProfileAction("로그인 또는 회원가입", "저장·구독 동기화", onLogin) }
+            item { ProfileAction("로그인 또는 회원가입", "저장·구독 동기화", onLogin, showDivider = false) }
+        } else if (onAuthMethods != null) {
+            item { ProfileAction("로그인 방법", "이메일 인증 · 소셜 계정 연결", onAuthMethods, showDivider = false) }
         }
         item { ProfileSectionLabel("뉴스 설정") }
         item {
@@ -633,7 +622,8 @@ internal fun PortalProfileScreen(
             ProfileAction(
                 "기본 분석 표시",
                 if (analysisEnabled) "기사에서 분석을 바로 표시해요" else "분석을 접은 상태로 열어요",
-                onAnalysis
+                onAnalysis,
+                showDivider = false
             )
         }
         item { ProfileSectionLabel("앱") }
@@ -648,20 +638,22 @@ internal fun PortalProfileScreen(
                 onAppearance
             )
         }
-        item { ProfileAction("튜토리얼 다시 보기", "FrameLESS 읽는 법", onTutorial) }
+        item { ProfileAction("튜토리얼 다시 보기", "FrameLESS 읽는 법", onTutorial,
+            showDivider = onReportProblem != null || BuildConfig.DEBUG || session != null) }
         onReportProblem?.let { report ->
-            item { ProfileAction("문제 신고", "앱 버전과 기기 정보를 붙여 메일로 보내요", report) }
+            item { ProfileAction("문제 신고", "앱 버전과 기기 정보를 붙여 메일로 보내요", report,
+                showDivider = BuildConfig.DEBUG || session != null) }
         }
         // Crashlytics setup check (specs/features/telemetry.md): debug builds only, never in a release.
         if (BuildConfig.DEBUG) {
             item {
                 ProfileAction("테스트 크래시", "Crashlytics 연결 확인용 · 디버그 빌드에만 보여요", {
                     throw RuntimeException("Test Crash")
-                }, destructive = true)
+                }, destructive = true, showDivider = session != null)
             }
         }
         if (session != null) {
-            item { ProfileAction("로그아웃", null, onLogout, destructive = true) }
+            item { ProfileAction("로그아웃", null, onLogout, destructive = true, showDivider = false) }
         }
         item { Spacer(Modifier.height(30.dp)) }
     }
@@ -689,7 +681,7 @@ internal fun PortalAppearanceSettingsScreen(
                 onBack = onBack
             )
         }
-        items(options, key = { it.first.name }) { (option, copy) ->
+        itemsIndexed(options, key = { _, option -> option.first.name }) { index, (option, copy) ->
             val selected = mode == option
             Row(
                 modifier = Modifier.fillMaxWidth()
@@ -720,7 +712,7 @@ internal fun PortalAppearanceSettingsScreen(
                     if (selected) Box(Modifier.size(12.dp).background(PortalAccent, CircleShape))
                 }
             }
-            HorizontalDivider(color = PortalLine, modifier = Modifier.padding(start = 18.dp))
+            if (index < options.lastIndex) HorizontalDivider(color = PortalLine, modifier = Modifier.padding(start = 18.dp))
         }
     }
 }
@@ -755,7 +747,7 @@ internal fun PortalFollowedPublishersScreen(
                 item { EmptyPortalSection("표시할 언론사가 없어요") }
             } else if (matches.isEmpty()) {
                 item { EmptyPortalSection("일치하는 언론사가 없어요") }
-            } else items(matches, key = PublisherItem::code) { publisher ->
+            } else itemsIndexed(matches, key = { _, publisher -> publisher.code }) { index, publisher ->
                 val pending = publisher.code in pendingPublisherCodes
                 Row(
                     modifier = Modifier.fillMaxWidth()
@@ -777,7 +769,7 @@ internal fun PortalFollowedPublishersScreen(
                         modifier = Modifier.padding(start = 70.dp, end = 20.dp, bottom = 12.dp)
                             .testTag("subscription-error-${publisher.code}"))
                 }
-                HorizontalDivider(
+                if (index < matches.lastIndex) HorizontalDivider(
                     color = PortalLine.copy(alpha = 0.6f),
                     modifier = Modifier.padding(start = 76.dp, end = 20.dp)
                 )
@@ -863,7 +855,6 @@ internal fun PortalAnalysisSettingsScreen(
                     )
                 )
             }
-            HorizontalDivider(color = PortalLine, modifier = Modifier.padding(horizontal = 18.dp))
         }
         item {
             Column(
@@ -944,7 +935,8 @@ private fun ProfileAction(
     title: String,
     detail: String?,
     onClick: () -> Unit,
-    destructive: Boolean = false
+    destructive: Boolean = false,
+    showDivider: Boolean = true
 ) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick)
@@ -958,5 +950,5 @@ private fun ProfileAction(
         if (!destructive) Icon(painterResource(R.drawable.ic_portal_chevron_right),
             contentDescription = null, tint = Fl.Muted, modifier = Modifier.size(20.dp))
     }
-    HorizontalDivider(color = PortalLine, modifier = Modifier.padding(start = 18.dp))
+    if (showDivider) HorizontalDivider(color = PortalLine, modifier = Modifier.padding(start = 18.dp))
 }

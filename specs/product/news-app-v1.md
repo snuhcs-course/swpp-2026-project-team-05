@@ -158,6 +158,7 @@ Keep the existing lightweight account implementation and evolve it with a forwar
 
 - `id`: UUID primary key
 - `email`: trimmed, case-insensitive unique
+- `email_verified_at`: nullable ownership proof time; legacy accounts remain null until verified
 - `username`: trimmed, case-insensitive unique
 - `password_hash`: Django password hasher output
 - `is_developer`: boolean, false for ordinary registrations
@@ -172,7 +173,8 @@ Registration accepts:
 - email;
 - username;
 - password;
-- password confirmation.
+- password confirmation;
+- email challenge ID and six-digit verification code from `/auth/email/start`.
 
 Rules:
 
@@ -182,7 +184,7 @@ Rules:
 - apply Django password validation with a minimum length of 10 and a maximum
   of 128 Unicode code points for new registration passwords;
 - return field-specific validation errors;
-- successful registration returns an authenticated session;
+- new email registration creates an account/session only after a valid, single-use email code;
 - login accepts email or username plus password;
 - invalid login does not reveal whether the account exists.
 
@@ -209,7 +211,12 @@ state. Followed story reads, followed-source mutation, Saved list, Saved mutatio
 `auth/me` require a valid session. A supplied invalid token returns
 `AUTH_REQUIRED` rather than silently becoming a guest request.
 
-Password change, reset, account deletion, and session listing remain outside this vertical slice. They must be added before an external public release.
+Password change, account deletion and session listing remain outside this vertical
+slice. Verified-email password recovery and Android Google/Kakao login are defined
+in [`../features/verified-social-auth.md`](../features/verified-social-auth.md).
+Provider identities retain this account/session model; a missing provider email
+is null and social-only accounts have an unusable local password. Matching email
+alone never links an existing account.
 
 [`../features/account-security.md`](../features/account-security.md) Stage 1 adds
 shared login/registration attempt limits, typed/bounded credentials, no-store
@@ -217,8 +224,9 @@ authentication responses and Android secure-storage/backup recovery. It keeps
 the current bearer contract and requires its security migrations before
 backend rollout. Web currently retains the bearer session in localStorage.
 Browser cookie/CSRF transport was deferred and is not implemented; email
-verification/recovery remains separate follow-up work. Existing accounts and
-passwords remain usable without email verification.
+verification/recovery is specified in the separately approved ownership feature.
+Existing accounts and passwords remain usable without email verification; new
+email signups require it. Production provider and SMTP settings gate availability.
 
 ## 4. User experience contract
 
@@ -516,6 +524,7 @@ All new endpoints use `/api/v1`. Successful payloads are JSON. Errors use:
 - `POST /api/v1/auth/login`
 - `POST /api/v1/auth/logout`
 - `GET /api/v1/auth/me`
+- Ownership and provider endpoints: [`../features/verified-social-auth.md`](../features/verified-social-auth.md#storage-and-api).
 
 Registration and login return:
 

@@ -56,7 +56,7 @@ class ExpressionPairInstrumentedTest {
         var dismissed = false
         compose.setContent {
             FindingDetailSheet(
-                finding = finding,
+                finding = finding.copy(categories = listOf("D", "C")),
                 onDismiss = { dismissed = true },
                 onOpenArticle = { opened = it },
                 sourcePublisher = "연합뉴스"
@@ -64,6 +64,9 @@ class ExpressionPairInstrumentedTest {
         }
 
         compose.onNodeWithText("같은 내용을 다른 기사에서는").assertIsDisplayed()
+        compose.onNodeWithText(categoryLabel("D")).assertIsDisplayed()
+        compose.onNodeWithText(categoryLabel("C")).assertIsDisplayed()
+        compose.onNodeWithText("현재 기사 · 연합뉴스").assertIsDisplayed()
         compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(1)
         compose.onNode(hasText(PAIR_CURRENT_ROLE) and hasText("연합뉴스") and hasText("“$sourceMarker”"))
             .assertIsDisplayed()
@@ -73,6 +76,7 @@ class ExpressionPairInstrumentedTest {
 
         compose.onNodeWithContentDescription("다음 비교 기사").performClick()
         compose.onNodeWithText("2 / 2").assertIsDisplayed()
+        compose.onNodeWithText("현재 기사 · 연합뉴스").assertIsDisplayed()
         compose.onNode(hasText(PAIR_COMPARED_ROLE) and hasText("한겨레") and hasText("“키우는 중이다”"))
             .assertIsDisplayed()
         compose.onNode(hasText(PAIR_CURRENT_ROLE) and hasText("“$sourceMarker”")).assertIsDisplayed()

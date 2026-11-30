@@ -44,6 +44,12 @@ import com.swpp.team5.frameless.ui.screens.PortalProfileScreen
 import com.swpp.team5.frameless.ui.screens.PortalTab
 import com.swpp.team5.frameless.ui.screens.ReaderCoachUi
 import com.swpp.team5.frameless.ui.screens.RegistrationScreen
+import com.swpp.team5.frameless.ui.screens.EmailCodeScreen
+import com.swpp.team5.frameless.ui.screens.PasswordRecoveryScreen
+import com.swpp.team5.frameless.ui.screens.AuthMethodsScreen
+import com.swpp.team5.frameless.ui.viewmodel.AuthPane
+import com.swpp.team5.frameless.data.SocialSignInClient
+import com.swpp.team5.frameless.data.configuredSocialProviders
 import com.swpp.team5.frameless.ui.theme.Fl
 import com.swpp.team5.frameless.ui.theme.FrameLESSTheme
 import com.swpp.team5.frameless.ui.viewmodel.AuthViewModel
@@ -129,11 +135,35 @@ internal fun FrameLESSApp(
                 }
                 if (auth.showLogin) {
                     val dismissAuth = {
-                        authDestination = null
-                        pendingSubscriptionCode = null
-                        auth.closeLogin()
+                        if (!auth.isLoading) {
+                            authDestination = null
+                            pendingSubscriptionCode = null
+                            auth.closeLogin()
+                        }
                     }
-                    if (auth.showRegistration) {
+                    val socialClient = remember(context) { SocialSignInClient(context) }
+                    val providers = configuredSocialProviders(auth.options)
+                    val onSocial: (String) -> Unit = { provider ->
+                        auth.socialSignIn(provider) { challenge -> socialClient.idToken(provider, challenge) }
+                    }
+                    if (auth.pane == AuthPane.CODE) {
+                        BackHandler { auth.backFromCode() }
+                        EmailCodeScreen(auth.challengeEmail, auth.verificationCode, auth.codePurpose,
+                            auth.isLoading, auth.error, auth.resendSeconds,
+                            onCode = { auth.verificationCode = it }, onSubmit = auth::confirmEmail,
+                            onResend = { auth.sendCode() }, onBack = auth::backFromCode,
+                            password = auth.registrationPassword, confirmation = auth.registrationConfirmation,
+                            onPassword = { auth.registrationPassword = it }, onConfirmation = { auth.registrationConfirmation = it })
+                    } else if (auth.pane == AuthPane.RECOVERY) {
+                        BackHandler { auth.openLogin() }
+                        PasswordRecoveryScreen(auth.recoveryEmail, auth.isLoading, auth.error, auth.resendSeconds > 0,
+                            onEmail = { auth.recoveryEmail = it }, onSubmit = { auth.sendCode("RESET") }, onBack = auth::openLogin)
+                    } else if (auth.pane == AuthPane.METHODS) {
+                        BackHandler { dismissAuth() }
+                        AuthMethodsScreen(auth.methods, providers, auth.isLoading, auth.error, auth.notice,
+                            auth.options.emailEnabled, onVerify = { auth.sendCode("VERIFY") }, onSocial = onSocial,
+                            onRetry = auth::openMethods, onBack = dismissAuth)
+                    } else if (auth.showRegistration) {
                         BackHandler { auth.closeRegistration() }
                         RegistrationScreen(
                             email = auth.registrationEmail,
@@ -163,7 +193,12 @@ internal fun FrameLESSApp(
                             onPassword = { auth.password = it },
                             onLogin = auth::login,
                             onRegister = auth::openRegistration,
-                            onDismiss = dismissAuth
+                            onDismiss = dismissAuth,
+                            socialProviders = providers,
+                            onSocial = onSocial,
+                            onRecovery = auth::openRecovery,
+                            notice = auth.notice,
+                            onReloadProviders = if (auth.optionsFailed) auth::loadOptions else null
                         )
                     }
                     return@Box
@@ -393,6 +428,7 @@ internal fun FrameLESSApp(
                                     news.openSearch()
                                 },
                                 onTutorial = tutorial::replay,
+                                showReadingGuide = tutorial.showReadingGuide,
                                 onRefresh = news::refreshNews,
                                 onRetry = news::ensureNewsLoaded,
                                 onLoadMore = news::loadMoreNews,
@@ -437,6 +473,7 @@ internal fun FrameLESSApp(
                                     analysisEnabled = news.reader.analysisEnabled,
                                     followedCount = news.feed.publishers.count { it.isFollowed },
                                     onLogin = auth::openLogin,
+                                    onAuthMethods = auth::openMethods,
                                     onTutorial = tutorial::replay,
                                     onLogout = {
                                         session?.let { current -> news.logout(current.user.id, auth::logout) }

@@ -71,6 +71,7 @@ class UserAccount(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     email = models.EmailField(max_length=254, null=True, blank=True)
+    email_verified_at = models.DateTimeField(null=True, blank=True)
     username = models.CharField(max_length=64, unique=True)
     password_hash = models.CharField(max_length=256)
     is_developer = models.BooleanField(default=False)
@@ -119,6 +120,42 @@ class AuthSession(models.Model):
 
     class Meta:
         db_table = "frameless_auth_session"
+
+
+class AuthIdentity(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(UserAccount, on_delete=models.CASCADE, related_name="identities")
+    provider = models.CharField(max_length=8, choices=[("GOOGLE", "Google"), ("KAKAO", "Kakao")])
+    subject = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "frameless_auth_identity"
+        constraints = [
+            models.UniqueConstraint(fields=["provider", "subject"], name="frameless_identity_subject"),
+            models.UniqueConstraint(fields=["user", "provider"], name="frameless_identity_provider"),
+        ]
+
+
+class AuthChallenge(models.Model):
+    """Short-lived ownership proofs; no raw verification code or provider token."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    purpose = models.CharField(max_length=8)
+    email = models.EmailField(max_length=254, null=True, blank=True)
+    user = models.ForeignKey(UserAccount, null=True, blank=True, on_delete=models.CASCADE)
+    proof_hash = models.CharField(max_length=64)
+    credential_hash = models.CharField(max_length=64, blank=True)
+    provider = models.CharField(max_length=8, blank=True)
+    action = models.CharField(max_length=5, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "frameless_auth_challenge"
+        indexes = [models.Index(fields=["email", "purpose"], name="frameless_challenge_email")]
 
 
 class AnalysisRecord(models.Model):

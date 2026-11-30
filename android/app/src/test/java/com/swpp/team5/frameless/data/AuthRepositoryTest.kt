@@ -15,6 +15,61 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class AuthRepositoryTest {
     @Test
+    fun ownershipOperationsRequireTheCurrentAccountAndPreserveItsSession() = runBlocking {
+        val service = FakeNewsService(session)
+        val repository = repository(service)
+        val proof = EmailProof("proof", "012345")
+        val challenge = service.providerChallenge
+        for (operation in listOf<suspend () -> Unit>(
+            { repository.startEmail("reader@example.com", "VERIFY") },
+            { repository.verifyEmail(proof) }, { repository.authMethods() },
+            { repository.socialChallenge("GOOGLE", true) },
+            { repository.linkSocial(challenge, "provider-token") }
+        )) {
+            assertEquals("AUTH_REQUIRED", (runCatching { operation() }.exceptionOrNull() as NewsApiException).code)
+        }
+        assertEquals(emptyList<String?>(), service.ownershipBearers)
+        assertEquals(AuthOptions(true, "client", null), repository.authOptions())
+        repository.startEmail("reader@example.com", "SIGNUP")
+        repository.startEmail("reader@example.com", "RESET")
+        assertEquals(listOf(null, null), service.ownershipBearers)
+        repository.login("reader", "password")
+        repository.startEmail("reader@example.com", "VERIFY")
+        assertEquals(service.connectedMethods, repository.verifyEmail(proof))
+        assertEquals(service.connectedMethods, repository.authMethods())
+        assertEquals(challenge, repository.socialChallenge("GOOGLE", true))
+        assertEquals(service.connectedMethods, repository.linkSocial(challenge, "provider-token"))
+        assertEquals(List(5) { session.token }, service.ownershipBearers.drop(2))
+        assertEquals(session, repository.currentSession())
+        repository.resetPassword(proof, "new-password", "new-password")
+        assertEquals(proof, service.resetProof)
+        assertEquals(session, repository.currentSession()) // Reset has no implicit replacement session.
+    }
+
+    @Test
+    fun socialLoginPersistsItsSessionAndUnavailableStorageRejectsBeforeNetwork() = runBlocking {
+        val service = FakeNewsService(session)
+        val repository = repository(service)
+        assertEquals(service.providerChallenge, repository.socialChallenge("GOOGLE", false))
+        assertNull(service.ownershipBearers.single())
+        assertEquals(session, repository.socialLogin(service.providerChallenge, "provider-token"))
+        assertEquals(session, repository.currentSession())
+        assertEquals(1, service.socialCalls)
+        val blocked = AuthRepository(RuntimeEnvironment.getApplication(), service,
+            preferencesFactory = { throw SecurityException("unavailable") })
+        val requestsBefore = service.ownershipBearers.size
+        assertEquals("SECURE_STORAGE_UNAVAILABLE", (runCatching {
+            blocked.socialChallenge("GOOGLE", false)
+        }.exceptionOrNull() as NewsApiException).code)
+        assertEquals("SECURE_STORAGE_UNAVAILABLE", (runCatching {
+            blocked.socialLogin(service.providerChallenge, "provider-token")
+        }.exceptionOrNull() as NewsApiException).code)
+        assertEquals(requestsBefore, service.ownershipBearers.size)
+        assertEquals(1, service.socialCalls)
+        assertNull(blocked.currentSession())
+    }
+
+    @Test
     fun unavailableEncryptedStoreStartsAsGuestAndNeverSendsCredentials() = runBlocking {
         val service = FakeNewsService(session)
         var attempts = 0
@@ -24,7 +79,7 @@ class AuthRepositoryTest {
         val error = runCatching { repository.login("reader", "private-password") }.exceptionOrNull()
         assertEquals("SECURE_STORAGE_UNAVAILABLE", (error as NewsApiException).code)
         val signupError = runCatching {
-            repository.register("reader@example.com", "reader", "password", "password")
+            repository.register("reader@example.com", "reader", "password", "password", com.swpp.team5.frameless.data.EmailProof("challenge", "246801"))
         }.exceptionOrNull() as NewsApiException
         assertEquals("SECURE_STORAGE_UNAVAILABLE", signupError.code)
         org.junit.Assert.assertFalse(error.message.contains("private diagnostic"))
@@ -58,7 +113,7 @@ class AuthRepositoryTest {
             val service = FakeNewsService(session)
             val repository = AuthRepository(context, service, broken, preferencesFactory = { clean })
             val error = runCatching {
-                if (registration) repository.register("reader@example.com", "reader", "password", "password")
+                if (registration) repository.register("reader@example.com", "reader", "password", "password", com.swpp.team5.frameless.data.EmailProof("challenge", "246801"))
                 else repository.login("reader", "password")
             }.exceptionOrNull() as NewsApiException
             assertEquals("SECURE_STORAGE_UNAVAILABLE", error.code)
@@ -150,7 +205,7 @@ class AuthRepositoryTest {
         assertEquals(session, repository.login("reader", "password"))
         assertEquals(session, repository.currentSession())
         repository.clear()
-        assertEquals(session, repository.register("reader@example.com", "reader", "password", "password"))
+        assertEquals(session, repository.register("reader@example.com", "reader", "password", "password", com.swpp.team5.frameless.data.EmailProof("challenge", "246801")))
         assertEquals("reader@example.com", repository.currentSession()?.user?.email)
     }
 
@@ -190,13 +245,46 @@ class AuthRepositoryTest {
     }
 
     private class FakeNewsService(var currentSession: AppSession) : NewsService {
+        val providerChallenge = SocialChallenge("provider-proof", "issued-nonce", "client")
+        val connectedMethods = AuthMethods("reader@example.com", true, true, setOf("GOOGLE"))
+        val ownershipBearers = mutableListOf<String?>()
+        var socialCalls = 0
+        var resetProof: EmailProof? = null
+        override suspend fun authOptions() = AuthOptions(true, "client", null)
+        override suspend fun startEmail(email: String, purpose: String, token: String?): EmailChallenge {
+            ownershipBearers += token
+            return EmailChallenge("proof", "2099-11-30T00:00:00Z", 60)
+        }
+        override suspend fun verifyEmail(token: String, proof: EmailProof): AuthMethods {
+            ownershipBearers += token
+            return connectedMethods
+        }
+        override suspend fun authMethods(token: String): AuthMethods {
+            ownershipBearers += token
+            return connectedMethods
+        }
+        override suspend fun resetPassword(proof: EmailProof, password: String, confirmation: String) {
+            resetProof = proof
+        }
+        override suspend fun socialChallenge(provider: String, token: String?): SocialChallenge {
+            ownershipBearers += token
+            return providerChallenge
+        }
+        override suspend fun socialLogin(challenge: SocialChallenge, idToken: String): AppSession {
+            socialCalls++
+            return currentSession
+        }
+        override suspend fun linkSocial(token: String, challenge: SocialChallenge, idToken: String): AuthMethods {
+            ownershipBearers += token
+            return connectedMethods
+        }
         var meFailure: Exception? = null
         var logoutFailure: Exception? = null
         var loginCalls = 0
         var registerCalls = 0
         val revokedTokens = mutableListOf<String>()
         override suspend fun register(email: String, username: String, password: String,
-                                      confirmation: String): AppSession {
+                                      confirmation: String, proof: com.swpp.team5.frameless.data.EmailProof): AppSession {
             registerCalls++
             return currentSession
         }

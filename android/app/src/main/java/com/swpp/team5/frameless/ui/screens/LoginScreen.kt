@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -60,7 +61,12 @@ internal fun LoginScreen(
     onLogin: () -> Unit,
     onRegister: () -> Unit,
     onDismiss: () -> Unit = {},
-    coolingDown: Boolean = false
+    coolingDown: Boolean = false,
+    socialProviders: List<String> = emptyList(),
+    onSocial: (String) -> Unit = {},
+    onRecovery: (() -> Unit)? = null,
+    notice: String? = null,
+    onReloadProviders: (() -> Unit)? = null
 ) {
     AuthFrame(onBack = onDismiss) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -75,6 +81,13 @@ internal fun LoginScreen(
         Text("관심 언론사의 뉴스와 저장한 기사를 한 계정에서 이어 보세요.",
             fontSize = 13.5.sp, lineHeight = 21.sp, color = Fl.Muted)
         Spacer(Modifier.height(30.dp))
+        if (socialProviders.isNotEmpty()) {
+            SocialAuthButtons(socialProviders, loading, onSocial)
+            AuthDivider("또는 이메일로 로그인")
+        }
+        if (onReloadProviders != null) TextButton(onClick = onReloadProviders, enabled = !loading) {
+            Text("다른 로그인 방법 다시 불러오기", fontSize = 12.sp, color = Fl.Muted)
+        }
         OutlinedTextField(
             value = identifier,
             onValueChange = onIdentifier,
@@ -88,6 +101,10 @@ internal fun LoginScreen(
         )
         Spacer(Modifier.height(12.dp))
         PasswordField(password, onPassword, "비밀번호", ImeAction.Done, onLogin, enabled = !loading)
+        if (onRecovery != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onRecovery, enabled = !loading) { Text("비밀번호를 잊었나요?", fontSize = 12.sp, color = Fl.Muted) }
+        }
+        if (notice != null) Text(notice, color = Fl.Ink2, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
         if (error != null) Text(error, color = Fl.Danger, fontSize = 13.sp,
             modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(20.dp))
@@ -175,14 +192,14 @@ internal fun RegistrationScreen(
         if (error != null && fieldErrors.isEmpty()) Text(error, color = Fl.Danger, fontSize = 13.sp,
             modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(20.dp))
-        AuthPrimaryButton(if (loading) "계정 만드는 중…" else "계정 만들기", loading, onSubmit, coolingDown)
+        AuthPrimaryButton(if (loading) "인증메일 보내는 중…" else "이메일 인증하기", loading, onSubmit, coolingDown)
     }
 }
 
 @Composable
-private fun AuthFrame(onBack: () -> Unit, content: @Composable () -> Unit) {
+internal fun AuthFrame(onBack: () -> Unit, content: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(Fl.Bg).dismissKeyboardOnTap()
+        Modifier.fillMaxSize().background(Fl.Bg).imePadding().dismissKeyboardOnTap()
             .edgeSwipeBack(onBack = onBack)
             .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.Top,
@@ -193,7 +210,7 @@ private fun AuthFrame(onBack: () -> Unit, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun PasswordField(value: String, onValue: (String) -> Unit, label: String,
+internal fun PasswordField(value: String, onValue: (String) -> Unit, label: String,
                           imeAction: ImeAction, onDone: () -> Unit, error: String? = null,
                           enabled: Boolean = true) {
     var visible by remember { mutableStateOf(false) }
@@ -223,7 +240,7 @@ private fun PasswordField(value: String, onValue: (String) -> Unit, label: Strin
 }
 
 @Composable
-private fun authFieldColors() = OutlinedTextFieldDefaults.colors(
+internal fun authFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = Fl.Accent,
     unfocusedBorderColor = Fl.Line,
     focusedLabelColor = Fl.Accent,
@@ -234,7 +251,7 @@ private fun authFieldColors() = OutlinedTextFieldDefaults.colors(
 )
 
 @Composable
-private fun AuthPrimaryButton(label: String, loading: Boolean, onClick: () -> Unit, coolingDown: Boolean = false) {
+internal fun AuthPrimaryButton(label: String, loading: Boolean, onClick: () -> Unit, coolingDown: Boolean = false) {
     Button(
         onClick = onClick,
         enabled = !loading && !coolingDown,

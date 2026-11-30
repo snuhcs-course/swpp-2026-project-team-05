@@ -1,0 +1,4 @@
+<!-- Kakao Login speech symbol, used with the official #FEE500 button color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="20dp" android:height="20dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#191919" android:pathData="M12,3C5.925,3 1,6.797 1,11.48c0,3.05 2.086,5.723 5.216,7.217 -0.23,0.838 -0.831,3.037 -0.951,3.508 -0.148,0.58 0.212,0.572 0.448,0.416 0.185,-0.123 2.95,-2.003 4.143,-2.815 0.696,0.104 1.413,0.158 2.144,0.158 6.075,0 11,-3.797 11,-8.483C23,6.797 18.075,3 12,3z" />
+</vector>

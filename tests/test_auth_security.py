@@ -12,6 +12,7 @@ from server import auth_throttle
 from server.authentication import authenticate, create_session, provision_developer
 from server.models import AuthSession, AuthThrottleBucket, UserAccount
 from server.settings import positive_env
+from tests.auth_fixtures import signup_proof
 
 
 class AuthSecurityTests(TestCase):
@@ -30,6 +31,8 @@ class AuthSecurityTests(TestCase):
         body = dict(email="new@example.com", username="new_reader", password="private-test-password-456",
                     password_confirmation="private-test-password-456")
         body.update(changes)
+        if isinstance(body["email"], str):
+            body.update(signup_proof(body["email"]))
         return self.client.post("/api/v1/auth/register", json.dumps(body), content_type="application/json")
 
     @override_settings(AUTH_LOGIN_ACCOUNT_LIMIT=2, AUTH_TRUST_VERCEL_PROXY=False)

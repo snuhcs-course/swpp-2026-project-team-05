@@ -1,0 +1,7 @@
+<!-- Google G brand mark; colors are retained in both themes. See Google Identity branding guidelines. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="20dp" android:height="20dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#4285F4" android:pathData="M21.6,12.23c0,-0.71 -0.06,-1.39 -0.18,-2.05H12v3.88h5.38c-0.23,1.25 -0.94,2.31 -2,3.02v2.51h3.24c1.9,-1.75 2.98,-4.33 2.98,-7.36z" />
+    <path android:fillColor="#34A853" android:pathData="M12,22c2.7,0 4.96,-0.9 6.62,-2.42l-3.24,-2.51c-0.9,0.6 -2.04,0.96 -3.38,0.96 -2.6,0 -4.81,-1.76 -5.6,-4.12H3.06v2.59C4.71,19.76 8.09,22 12,22z" />
+    <path android:fillColor="#FBBC05" android:pathData="M6.4,13.91C6.2,13.31 6.09,12.67 6.09,12s0.11,-1.31 0.31,-1.91V7.5H3.06C2.38,8.85 2,10.38 2,12s0.38,3.15 1.06,4.5l3.34,-2.59z" />
+    <path android:fillColor="#EA4335" android:pathData="M12,5.97c1.47,0 2.79,0.51 3.82,1.51l2.86,-2.87C16.95,2.99 14.69,2 12,2 8.09,2 4.71,4.24 3.06,7.5l3.34,2.59C7.19,7.73 9.4,5.97 12,5.97z" />
+</vector>

@@ -16,6 +16,58 @@ import org.junit.Test
 
 class NewsApiClientTest {
     @Test
+    fun ownershipProofsUsePostBodiesAndAccountBoundBearerHeaders() = runBlocking {
+        val proof = EmailProof("email-proof", "012345")
+        val challenge = SocialChallenge("provider-proof", "issued-nonce", "public-client-id")
+        val methods = """{"email":null,"email_verified":false,"has_password":true,"providers":["GOOGLE"]}"""
+        responses += Response(200, """{"email_enabled":true,"google_client_id":"public-client-id","kakao_native_key":null}""")
+        assertEquals(AuthOptions(true, "public-client-id", null), client.authOptions())
+        assertEquals("GET", requests.last().method)
+        assertNull(requests.last().authorization)
+        for ((purpose, bearer) in listOf("SIGNUP" to null, "RESET" to null, "VERIFY" to "current-session")) {
+            responses += Response(202, """{"challenge_id":"email-proof","expires_at":"2026-11-30T12:10:00Z","retry_after":60}""")
+            assertEquals(EmailChallenge("email-proof", "2026-11-30T12:10:00Z", 60),
+                client.startEmail("reader@example.com", purpose, bearer))
+            assertEquals("/api/v1/auth/email/start", requests.last().path)
+            assertEquals(bearer?.let { "Bearer $it" }, requests.last().authorization)
+            assertEquals(purpose, org.json.JSONObject(requests.last().body).getString("purpose"))
+        }
+        responses += Response(200, methods)
+        assertEquals(setOf("GOOGLE"), client.verifyEmail("current-session", proof).providers)
+        assertEquals("Bearer current-session", requests.last().authorization)
+        assertEquals("012345", org.json.JSONObject(requests.last().body).getString("verification_code"))
+        responses += Response(200, methods)
+        val available = client.authMethods("current-session")
+        assertEquals(AuthMethods(null, false, true, setOf("GOOGLE")), available)
+        assertEquals("/api/v1/auth/methods", requests.last().path)
+        assertEquals("GET", requests.last().method)
+        responses += Response(204, "")
+        client.resetPassword(proof, "new-private-password", "new-private-password")
+        assertNull(requests.last().authorization)
+        val reset = org.json.JSONObject(requests.last().body)
+        assertEquals("email-proof", reset.getString("challenge_id"))
+        assertEquals("new-private-password", reset.getString("password_confirmation"))
+        for (bearer in listOf(null, "current-session")) {
+            responses += Response(200, """{"challenge_id":"provider-proof","nonce":"issued-nonce","client_id":"public-client-id"}""")
+            assertEquals(challenge, client.socialChallenge("GOOGLE", bearer))
+            val request = requests.last()
+            assertEquals(bearer?.let { "Bearer $it" }, request.authorization)
+            assertEquals(if (bearer == null) "LOGIN" else "LINK", org.json.JSONObject(request.body).getString("action"))
+        }
+        responses += Response(200, sessionJson())
+        assertEquals("reader", client.socialLogin(challenge, "provider-token").username)
+        assertNull(requests.last().authorization)
+        responses += Response(200, methods)
+        assertEquals(available, client.linkSocial("current-session", challenge, "provider-token"))
+        assertEquals("Bearer current-session", requests.last().authorization)
+        val body = org.json.JSONObject(requests.last().body)
+        assertEquals(setOf("challenge_id", "id_token"), body.keys().asSequence().toSet())
+        assertEquals("provider-token", body.getString("id_token"))
+        assertTrue(requests.filter { it.method != "GET" }.all { it.method == "POST" })
+        assertTrue(requests.all { !it.path.contains('?') && !it.path.contains("012345") && !it.path.contains("provider-token") })
+    }
+
+    @Test
     fun utilityReadsArePublicAndKeepProviderTimestampsAndNumericDirection() = runBlocking {
         responses += Response(200, """{"city":"서울","temperature":-1.5,"minimum":-3.2,"maximum":5.6,"condition":"SNOW","observed_at":"2026-11-30T00:00:00+09:00"}""")
         assertEquals("SNOW", client.weather().condition)
@@ -146,13 +198,15 @@ class NewsApiClientTest {
     @Test
     fun authenticationRequestsParseSessionsAndUserMetadata() = runBlocking {
         responses += Response(201, sessionJson())
-        val registered = client.register("reader@example.com", "reader", "password", "password")
+        val registered = client.register("reader@example.com", "reader", "password", "password", com.swpp.team5.frameless.data.EmailProof("challenge", "246801"))
         assertEquals("reader", registered.username)
         assertEquals("reader@example.com", registered.user.email)
         assertFalse(registered.user.isDeveloper)
         assertEquals("POST", requests[0].method)
         assertEquals("/api/v1/auth/register", requests[0].path)
         assertTrue(requests[0].body.contains("password_confirmation"))
+        assertEquals("challenge", org.json.JSONObject(requests[0].body).getString("challenge_id"))
+        assertEquals("246801", org.json.JSONObject(requests[0].body).getString("verification_code"))
 
         responses += Response(200, sessionJson(developer = true))
         val loggedIn = client.login("reader", "password")
@@ -281,7 +335,7 @@ class NewsApiClientTest {
         responses += Response(409, """{"error":{"code":"VALIDATION_ERROR",
           "message":"입력 내용을 확인해 주세요.","fields":{"email":"이미 사용 중입니다."}}}""")
         val structured = assertThrows(NewsApiException::class.java) {
-            runBlocking { client.register("reader@example.com", "reader", "password", "password") }
+            runBlocking { client.register("reader@example.com", "reader", "password", "password", com.swpp.team5.frameless.data.EmailProof("challenge", "246801")) }
         }
         assertEquals("VALIDATION_ERROR", structured.code)
         assertEquals("이미 사용 중입니다.", structured.fields["email"])

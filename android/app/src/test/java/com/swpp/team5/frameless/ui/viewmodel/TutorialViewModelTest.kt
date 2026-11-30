@@ -17,6 +17,26 @@ class TutorialViewModelTest {
     ) : TutorialStore
 
     @Test
+    fun readerGuideFollowsCoachCompletionPersistenceAndExplicitReplay() {
+        val store = FakeTutorialStore(introSeen = true)
+        val viewModel = TutorialViewModel(store)
+        assertTrue(viewModel.showReadingGuide)
+        viewModel.onReaderEligible()
+        viewModel.finishReaderCoach()
+        assertFalse(viewModel.showReadingGuide)
+        val restored = TutorialViewModel(store)
+        assertFalse(restored.showReadingGuide)
+        restored.replay()
+        assertTrue(restored.showReadingGuide)
+        restored.finishIntro()
+        assertTrue(restored.showReadingGuide)
+        restored.onReaderEligible()
+        restored.onFindingOpened()
+        restored.onAnnotationNext(hasComparisons = false)
+        assertFalse(restored.showReadingGuide)
+    }
+
+    @Test
     fun freshInstallShowsIntroAndFinishingItPersists() {
         val store = FakeTutorialStore()
         val viewModel = TutorialViewModel(store)

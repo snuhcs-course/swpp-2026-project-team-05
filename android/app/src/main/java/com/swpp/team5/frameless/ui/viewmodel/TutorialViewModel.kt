@@ -27,6 +27,8 @@ internal class TutorialViewModel(
         private set
     var readerStep by mutableStateOf<ReaderCoachStep?>(null)
         private set
+    var showReadingGuide by mutableStateOf(!store.readerCoachSeen)
+        private set
 
     fun finishIntro() {
         if (showIntro) telemetry.record(TelemetryEvent.TUTORIAL_INTRO_DONE, emptyMap())
@@ -34,11 +36,12 @@ internal class TutorialViewModel(
         showIntro = false
     }
 
-    /** 피드의 ? 버튼. 소개 화면을 다시 띄우고, 다음에 표현이 있는 기사를 열면 코치마크도 다시 보여준다. */
+    /** MY 또는 아직 완료하지 않은 뉴스 안내에서 소개와 기사 코치마크를 다시 연다. */
     fun replay() {
         telemetry.record(TelemetryEvent.TUTORIAL_REPLAY, emptyMap())
         readerStep = null
         store.readerCoachSeen = false
+        showReadingGuide = true
         showIntro = true
     }
 
@@ -62,6 +65,7 @@ internal class TutorialViewModel(
     fun finishReaderCoach() {
         if (readerStep == null) return
         store.readerCoachSeen = true
+        showReadingGuide = false
         readerStep = null
     }
 }

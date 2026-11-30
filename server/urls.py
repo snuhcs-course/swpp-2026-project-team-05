@@ -3,7 +3,7 @@
 from django.urls import path
 
 from .views import analysis_detail, analyses, analyze, health, login, me
-from . import api_v1
+from . import api_v1, auth_api
 
 
 urlpatterns = [
@@ -17,6 +17,13 @@ urlpatterns = [
     path("api/v1/auth/login", api_v1.login),
     path("api/v1/auth/logout", api_v1.logout),
     path("api/v1/auth/me", api_v1.me),
+    path("api/v1/auth/options", auth_api.options),
+    path("api/v1/auth/methods", auth_api.methods),
+    path("api/v1/auth/email/start", auth_api.email_start),
+    path("api/v1/auth/email/verify", auth_api.email_verify),
+    path("api/v1/auth/password/reset", auth_api.password_reset),
+    path("api/v1/auth/social/challenge", auth_api.social_challenge),
+    path("api/v1/auth/social", auth_api.social),
     path("api/v1/publishers", api_v1.publishers),
     path("api/v1/me/followed-publishers", api_v1.followed_publishers),
     path("api/v1/stories", api_v1.stories),

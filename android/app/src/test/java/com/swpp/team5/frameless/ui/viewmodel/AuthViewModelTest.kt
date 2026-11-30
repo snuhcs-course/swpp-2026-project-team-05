@@ -89,6 +89,10 @@ class AuthViewModelTest {
         vm.registrationEmail = "reader@example.com"; vm.registrationUsername = "reader"
         vm.registrationPassword = "private-password"; vm.registrationConfirmation = "private-password"
         vm.register(); mainLooper.idle()
+        assertEquals(AuthPane.CODE, vm.pane)
+        assertEquals(0, repository.registerCalls)
+        vm.verificationCode = "246801"
+        vm.confirmEmail(); mainLooper.idle()
         assertTrue(vm.registrationCoolingDown)
         assertEquals("reader@example.com", vm.registrationEmail)
         vm.register()
@@ -154,6 +158,11 @@ class AuthViewModelTest {
         viewModel.registrationConfirmation = "password"
         viewModel.register()
         mainLooper.idle()
+        assertEquals(AuthPane.CODE, viewModel.pane)
+        assertEquals(0, repository.registerCalls)
+        viewModel.verificationCode = "246801"
+        viewModel.confirmEmail()
+        mainLooper.idle()
         assertEquals("이미 사용 중입니다.", viewModel.fieldErrors["email"])
         assertTrue(viewModel.showRegistration)
 
@@ -208,7 +217,7 @@ class AuthViewModelTest {
         viewModel.password = "password"
         viewModel.login()
         mainLooper.idle()
-        assertEquals("요청을 처리하지 못했어요.", viewModel.error)
+        assertEquals("요청을 처리하지 못했어요. 다시 시도해 주세요.", viewModel.error)
 
         repository.loginFailure = null
         viewModel.login()
@@ -226,7 +235,116 @@ class AuthViewModelTest {
         assertTrue(viewModel.fieldErrors.isEmpty())
     }
 
+    @Test fun signupRequiresCodeAndResendReplacesTheProofWithoutAutomaticSignup() {
+        var now = 0L
+        val repository = FakeAuthDataSource()
+        val vm = AuthViewModel(repository) { now }
+        vm.openRegistration()
+        vm.registrationEmail = "reader@example.com"; vm.registrationUsername = "reader"
+        vm.registrationPassword = "private-password"; vm.registrationConfirmation = "private-password"
+        vm.register(); mainLooper.idle()
+        assertEquals(AuthPane.CODE, vm.pane)
+        assertEquals(0, repository.registerCalls)
+        vm.verificationCode = "123"
+        vm.confirmEmail(); mainLooper.idle()
+        assertEquals(0, repository.registerCalls)
+        vm.backFromCode(); vm.register(); mainLooper.idle()
+        assertEquals(1, repository.mailCalls)
+        assertEquals(AuthPane.CODE, vm.pane)
+        now = 60_000
+        mainLooper.idleFor(60, java.util.concurrent.TimeUnit.SECONDS)
+        assertEquals(1, repository.mailCalls)
+        vm.sendCode(); mainLooper.idle()
+        assertEquals(2, repository.mailCalls)
+        assertEquals("", vm.verificationCode)
+        vm.verificationCode = "135790"
+        vm.confirmEmail(); mainLooper.idle()
+        assertEquals(com.swpp.team5.frameless.data.EmailProof("challenge-2", "135790"), repository.lastProof)
+        assertEquals(session, vm.session)
+        assertEquals("", vm.registrationPassword)
+        assertEquals("", vm.verificationCode)
+    }
+
+    @Test fun failedMailPreservesSignupWithoutCreatingAnAccountOrBlockingLegacyLogin() {
+        val repository = FakeAuthDataSource().apply { mailFailure = NewsApiException("RATE_LIMITED", "wait", retryAfterSeconds = 60) }
+        val vm = AuthViewModel(repository) { 0L }
+        vm.openRegistration()
+        vm.registrationEmail = "reader@example.com"; vm.registrationUsername = "reader"
+        vm.registrationPassword = "private-password"; vm.registrationConfirmation = "private-password"
+        vm.register(); mainLooper.idle()
+        assertEquals(AuthPane.REGISTRATION, vm.pane)
+        assertEquals(0, repository.registerCalls)
+        assertEquals("private-password", vm.registrationPassword)
+        assertFalse(vm.loginCoolingDown)
+        vm.closeRegistration(); vm.identifier = "reader"; vm.password = "legacy-password"
+        vm.login(); mainLooper.idle()
+        assertEquals(session, vm.session)
+    }
+
+    @Test fun legacyVerificationAndSocialLinkingKeepTheExistingSessionAndCancelQuietly() {
+        val repository = FakeAuthDataSource().apply { current = session }
+        val vm = AuthViewModel(repository)
+        mainLooper.idle()
+        vm.openMethods(); mainLooper.idle()
+        vm.socialSignIn("KAKAO") { throw com.swpp.team5.frameless.data.SocialSignInCancelled() }
+        mainLooper.idle()
+        assertEquals(AuthPane.METHODS, vm.pane)
+        assertNull(vm.error)
+        assertEquals(0, repository.linkCalls)
+        vm.socialSignIn("KAKAO") { "one-use-provider-token" }; mainLooper.idle()
+        assertEquals(1, repository.linkCalls)
+        assertEquals(session, vm.session)
+        assertEquals(setOf("GOOGLE", "KAKAO"), vm.methods?.providers)
+        vm.sendCode("VERIFY"); mainLooper.idle()
+        vm.verificationCode = "246801"; vm.confirmEmail(); mainLooper.idle()
+        assertEquals(true, vm.methods?.emailVerified)
+        assertEquals(session, vm.session)
+        assertEquals(AuthPane.METHODS, vm.pane)
+        assertEquals(0, repository.loginCalls)
+    }
+
+    @Test fun passwordRecoveryReturnsToLoginAndClearsSecretsWithoutAutomaticLogin() {
+        val repository = FakeAuthDataSource()
+        val vm = AuthViewModel(repository)
+        vm.openRecovery(); vm.recoveryEmail = "reader@example.com"
+        vm.sendCode("RESET"); mainLooper.idle()
+        vm.verificationCode = "246801"; vm.registrationPassword = "updated-password"
+        vm.registrationConfirmation = "updated-password"
+        vm.confirmEmail(); mainLooper.idle()
+        assertEquals(1, repository.resetCalls)
+        assertEquals(0, repository.loginCalls)
+        assertNull(vm.session)
+        assertEquals(AuthPane.LOGIN, vm.pane)
+        assertEquals("", vm.registrationPassword)
+        assertEquals("", vm.verificationCode)
+        assertTrue(vm.notice.orEmpty().contains("변경"))
+    }
+
     private inner class FakeAuthDataSource : AuthDataSource {
+        override suspend fun authOptions() = com.swpp.team5.frameless.data.AuthOptions(emailEnabled = true)
+        var mailCalls = 0
+        var mailFailure: Exception? = null
+        var lastProof: com.swpp.team5.frameless.data.EmailProof? = null
+        var linkCalls = 0
+        var resetCalls = 0
+        private var verified = false
+        override suspend fun startEmail(email: String, purpose: String): com.swpp.team5.frameless.data.EmailChallenge {
+            mailCalls++
+            mailFailure?.let { throw it }
+            return com.swpp.team5.frameless.data.EmailChallenge("challenge-$mailCalls", "2099-11-30T00:00:00Z", 60)
+        }
+        override suspend fun authMethods() = com.swpp.team5.frameless.data.AuthMethods("reader@example.com", verified, true, setOf("GOOGLE"))
+        override suspend fun verifyEmail(proof: com.swpp.team5.frameless.data.EmailProof): com.swpp.team5.frameless.data.AuthMethods {
+            lastProof = proof; verified = true; return authMethods()
+        }
+        override suspend fun socialChallenge(provider: String, link: Boolean) = com.swpp.team5.frameless.data.SocialChallenge("social", "nonce", "client")
+        override suspend fun socialLogin(challenge: com.swpp.team5.frameless.data.SocialChallenge, idToken: String): AppSession {
+            loginCalls++; return session
+        }
+        override suspend fun linkSocial(challenge: com.swpp.team5.frameless.data.SocialChallenge, idToken: String): com.swpp.team5.frameless.data.AuthMethods {
+            linkCalls++; return authMethods().copy(providers = setOf("GOOGLE", "KAKAO"))
+        }
+        override suspend fun resetPassword(proof: com.swpp.team5.frameless.data.EmailProof, password: String, confirmation: String) { resetCalls++; lastProof = proof }
         var current: AppSession? = null
         var loginFailure: Exception? = null
         var registerFailure: Exception? = null
@@ -246,8 +364,9 @@ class AuthViewModelTest {
             return session
         }
         override suspend fun register(email: String, username: String, password: String,
-                                      confirmation: String): AppSession {
+                                      confirmation: String, proof: com.swpp.team5.frameless.data.EmailProof): AppSession {
             registerCalls++
+            lastProof = proof
             registerFailure?.let { throw it }
             current = session
             return session

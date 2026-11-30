@@ -64,6 +64,12 @@ selection, and routing into the existing Android comparison flow.
 
 ### Navigation and regression
 
+- [Regression] Repeated expression taps select only and visibly acknowledge the
+  tap in the dock. Content, article position and 118dp bounds remain stable; the
+  comparison sheet appears only after a dock action. The feedback settles back
+  to the original surface and is repeatable.\
+  Tested by: `NewsScreensInstrumentedTest.repeatedMarkerTapsAcknowledgeInTheDockWithoutOpeningDetails`.
+
 - [Component] The dock opens the existing full comparison sheet; closing it
   returns to the same populated dock, and `이 기사 읽기` still routes to the
   grounded target article.\
@@ -92,3 +98,11 @@ selection, and routing into the existing Android comparison flow.
 - [x] Persistent content, fixed dock size, Android-only scope, and preservation
   of the existing comparison flow were confirmed before implementation.
 - [x] Implemented assertions name executable tests; gaps remain explicit.
+
+## Repeated-selection verification — 2026-11-30
+
+`NewsScreensInstrumentedTest.repeatedMarkerTapsAcknowledgeInTheDockWithoutOpeningDetails`
+passed on the attached Galaxy S22. It observes a repeatable surface response after
+each tap, the original surface after settling, unchanged article/dock bounds and
+content, and no comparison sheet until the dock is pressed. Existing scroll-sync,
+comparison paging and source-only behavior passed in the same 20-case device run.

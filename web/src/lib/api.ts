@@ -49,6 +49,9 @@ export interface ArticleQuery {
   cursor?: string
 }
 
+export interface EmailProof { challenge_id: string; verification_code: string }
+export interface EmailChallenge { challenge_id: string; expires_at: string; retry_after: number }
+
 export function articleQueryString({ category, scope = 'ALL', publishers = [], query, cursor }: ArticleQuery) {
   const params = new URLSearchParams({ limit: '20' })
   if (category) params.set('category', category)
@@ -85,6 +88,9 @@ async function request<T>(
       INVALID_CURSOR: 'The feed has changed. Please refresh and try again.',
       RATE_LIMITED: 'Too many attempts. Please try again shortly.',
       AUTH_UNAVAILABLE: 'Account services are temporarily unavailable. Please try again.',
+      MAIL_UNAVAILABLE: 'Email verification is temporarily unavailable. Please try again later.',
+      EMAIL_VERIFICATION_REQUIRED: 'Please check the verification code sent to your email.',
+      INVALID_PROOF: 'The code is incorrect or has expired. Please check it or request a new one.',
     }
     throw new ApiError(
       (response.status === 429 ? englishMessage.RATE_LIMITED : errorCode && englishMessage[errorCode]) ?? 'We could not complete the request.',
@@ -106,11 +112,22 @@ export const api = {
     })
   },
 
-  register(email: string, username: string, password: string) {
+  register(email: string, username: string, password: string, proof: EmailProof) {
     return request<Session>('/api/v1/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ email, username, password, password_confirmation: password }),
+      body: JSON.stringify({ email, username, password, password_confirmation: password, ...proof }),
     })
+  },
+
+  startEmail(email: string, purpose: 'SIGNUP' | 'RESET') {
+    return request<EmailChallenge>('/api/v1/auth/email/start', {
+      method: 'POST', body: JSON.stringify({ email, purpose }),
+    })
+  },
+
+  resetPassword(proof: EmailProof, password: string, confirmation: string) {
+    return request<void>('/api/v1/auth/password/reset', { method: 'POST',
+      body: JSON.stringify({ ...proof, password, password_confirmation: confirmation }) })
   },
 
   logout(token: string) {

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError } from '../lib/api'
+import { api, ApiError } from '../lib/api'
 import { LoginPage } from './LoginPage'
 
 const auth = vi.hoisted(() => ({ session: null, login: vi.fn(), register: vi.fn() }))
@@ -20,7 +20,7 @@ function fillLogin() {
 }
 
 describe('account form retry handling', () => {
-  beforeEach(() => { vi.clearAllMocks(); vi.useFakeTimers() })
+  beforeEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); vi.useFakeTimers() })
   afterEach(() => { cleanup(); vi.useRealTimers() })
 
   it('preserves fields and origin, separates forms, and unlocks without replaying credentials', async () => {
@@ -53,6 +53,7 @@ describe('account form retry handling', () => {
   })
 
   it('does not replay a registration whose response was lost', async () => {
+    vi.spyOn(api, 'startEmail').mockResolvedValue({ challenge_id: 'signup-proof', expires_at: '2099-11-30T00:00:00Z', retry_after: 60 })
     auth.register.mockRejectedValue(new TypeError('network'))
     show()
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
@@ -60,9 +61,36 @@ describe('account form retry handling', () => {
     fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'reader' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'private-password' } })
     await act(async () => { fireEvent.submit(form()) })
+    expect(auth.register).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Verification code'), { target: { value: '246801' } })
+    await act(async () => { fireEvent.submit(screen.getByLabelText('Verification code').closest('form')!) })
     await act(async () => { vi.advanceTimersByTime(60_000) })
     expect(auth.register).toHaveBeenCalledTimes(1)
-    expect(screen.getByLabelText('Email')).toHaveValue('reader@example.com')
-    expect(within(form()).getByRole('button')).toBeEnabled()
+    expect(screen.getByText('reader@example.com')).toBeInTheDocument()
+    expect(screen.getByLabelText('Verification code')).toHaveValue('246801')
+    expect(auth.register).toHaveBeenCalledWith('reader@example.com', 'reader', 'private-password',
+      { challenge_id: 'signup-proof', verification_code: '246801' })
+    expect(screen.getByRole('button', { name: /Verify and create account/ })).toBeEnabled()
+  })
+
+  it('resends only on request, replaces the proof and preserves the destination', async () => {
+    const start = vi.spyOn(api, 'startEmail')
+      .mockResolvedValueOnce({ challenge_id: 'first', expires_at: '2099-11-30T00:00:00Z', retry_after: 2 })
+      .mockResolvedValueOnce({ challenge_id: 'second', expires_at: '2099-11-30T00:00:00Z', retry_after: 2 })
+    auth.register.mockResolvedValue(undefined)
+    show(); fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'reader@example.com' } })
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'reader' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'private-password' } })
+    await act(async () => { fireEvent.submit(form()) })
+    expect(screen.getByRole('button', { name: 'Resend in 2s' })).toBeDisabled()
+    await act(async () => { vi.advanceTimersByTime(2000) })
+    expect(start).toHaveBeenCalledTimes(1)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Resend code' })) })
+    fireEvent.change(screen.getByLabelText('Verification code'), { target: { value: '135790' } })
+    await act(async () => { fireEvent.submit(screen.getByLabelText('Verification code').closest('form')!) })
+    expect(auth.register).toHaveBeenCalledWith('reader@example.com', 'reader', 'private-password',
+      { challenge_id: 'second', verification_code: '135790' })
+    expect(screen.getByText('Saved destination')).toBeInTheDocument()
   })
 })
