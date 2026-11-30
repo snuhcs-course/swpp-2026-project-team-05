@@ -135,6 +135,7 @@ dependencies {
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.junit)
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     // AI-assisted tests parse real JSON on the host JVM instead of Android's placeholder org.json classes.
     testImplementation("org.json:json:20240303")
     testImplementation("org.robolectric:robolectric:4.17")

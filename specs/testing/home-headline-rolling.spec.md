@@ -2,20 +2,25 @@
 
 Source: [Home headline rolling](../features/home-headline-rolling.md).
 
-- Five-second boundary, full fresh dwell after resume, cancellation without
+- Three-second initial trend boundary, staggered 5.5-second initial Issue delay,
+  five-second repeat cadence, full fresh dwell after resume, cancellation without
   catch-up, and no timer for zero/one-window content.
-  Tested by: `HeadlineRotationTest.fiveSecondCadencePausesAndNeverCatchesUp`,
-  `HeadlineRotationTest.sparseWindowsStayStaticAndDisposalCancelsTicks`.
+  Tested by: `HeadlineRotationTest.initialDelayAndFiveSecondCadenceNeverCatchUp`,
+  `HeadlineRotationTest.sparseWindowsStayStaticAndDisposalCancelsTicks`,
+  `HeadlineRotationTest.staggeredStartKeepsTheFiveSecondCadence`.
 - Window position numbers remain canonical through wrap; taps during the
   transition route to the displayed article. Snapshot replacement starts from
   its first entry without retaining a removed target.
   Tested by: `HeadlineRollingTest.canonicalPositionsAndTargetsSurviveWrapAndReplacement`,
   `HeadlineRollingTest.snapshotReplacementStartsAtTheFirstEntryWithAFullDwell`.
-- Expanding renders all entries in order and stops rolling; collapsing starts
-  from the first entry and waits five seconds. Scroll/touch, offscreen, paused
+- Expanding trends renders all their entries in order and stops their rolling;
+  collapsing starts from the first entry and waits three seconds. Issues remain
+  one compact row without expand/collapse controls; their label is fixed during
+  horizontal title transitions, and each title opens its own article.
+  Scroll/touch, offscreen, paused
   lifecycle, TalkBack and disabled animation pause the local timer.
-  Tested by: `HeadlineRollingTest.expansionAndInteractionKeepHeadlinesStable`,
-  `HomeHeadlineRollingInstrumentedTest.rollsBothSectionsAndExpansionStopsRotation`.
+  Tested by: `HeadlineRollingTest.issueLabelStaysFixedAndTouchDoesNotStealClicks`,
+  `HomeHeadlineRollingInstrumentedTest.staggersSectionsAndOnlyTrendsExpand`.
   Tip: verify actual background/offscreen/reduced-motion behavior on the phone;
   controlled component cases do not prove every system accessibility configuration.
 - Source selection is still topic-level, with positive 24-hour participation,

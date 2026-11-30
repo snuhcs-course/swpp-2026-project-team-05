@@ -69,14 +69,14 @@ class HeadlineRollingTest {
         compose.runOnIdle { items.value = listOf("x", "y", "z") }
         compose.mainClock.advanceTimeByFrame(); compose.waitForIdle(); compose.mainClock.advanceTimeBy(350); compose.waitForIdle()
         compose.onNodeWithText("1:x").assertIsDisplayed()
-        compose.mainClock.advanceTimeBy(4_000); compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(2_000); compose.waitForIdle()
         compose.onNodeWithText("1:x").assertIsDisplayed()
         compose.mainClock.advanceTimeBy(1_500); compose.waitForIdle()
         compose.onNodeWithText("2:y").assertIsDisplayed()
         compose.onNodeWithText("2:b").assertDoesNotExist()
     }
 
-    @Test fun expansionAndInteractionKeepHeadlinesStable() {
+    @Test fun issueLabelStaysFixedAndTouchDoesNotStealClicks() {
         var touching by mutableStateOf(false)
         var opened: String? = null
         val issues = (1..3).map { i ->
@@ -88,10 +88,13 @@ class HeadlineRollingTest {
         compose.setContent {
             FrameLESSTheme {
                 Box(Modifier.testTag("touch-surface").trackHeadlineTouch { touching = it }) {
-                    IssueHeadlines(issues, enabled = !touching, animate = false) { opened = it }
+                    IssueHeadlines(issues, enabled = !touching, animate = true) { opened = it }
                 }
             }
         }
+        val labelBounds = compose.onNodeWithText("이슈").fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithContentDescription("이슈 펼치기").assertDoesNotExist()
+        compose.onNodeWithContentDescription("이슈 접기").assertDoesNotExist()
         compose.onNodeWithText("이슈 1").assertIsDisplayed()
         compose.onNodeWithTag("touch-surface").performTouchInput { down(center) }
         compose.mainClock.advanceTimeBy(6_000); compose.waitForIdle()
@@ -99,19 +102,18 @@ class HeadlineRollingTest {
         compose.onNodeWithTag("touch-surface").performTouchInput { up() }
         assertEquals("i1", opened) // observation did not steal the original click
         compose.mainClock.advanceTimeByFrame(); compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(4_000); compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(2_000); compose.waitForIdle()
         compose.onNodeWithText("이슈 1").assertIsDisplayed()
-        compose.mainClock.advanceTimeBy(1_500); compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(3_600); compose.waitForIdle()
+        compose.onAllNodesWithText("이슈").assertCountEquals(1)
+        assertEquals(labelBounds, compose.onNodeWithText("이슈").fetchSemanticsNode().boundsInRoot)
+        compose.mainClock.advanceTimeBy(400); compose.waitForIdle()
         compose.onNodeWithText("이슈 2").assertIsDisplayed()
-        compose.onNodeWithContentDescription("이슈 펼치기").performClick()
-        compose.mainClock.advanceTimeByFrame(); compose.waitForIdle(); compose.mainClock.advanceTimeBy(350); compose.waitForIdle()
-        (1..3).forEach { compose.onNodeWithText("이슈 $it").assertIsDisplayed() }
-        compose.mainClock.advanceTimeBy(20_000); compose.waitForIdle()
+        compose.onNodeWithText("이슈 1").assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(5_000); compose.waitForIdle()
         compose.onNodeWithText("이슈 3").assertIsDisplayed().performClick()
         assertEquals("i3", opened)
-        compose.onNodeWithContentDescription("이슈 접기").performClick()
-        compose.mainClock.advanceTimeByFrame(); compose.waitForIdle(); compose.mainClock.advanceTimeBy(350); compose.waitForIdle()
-        compose.onNodeWithText("이슈 1").assertIsDisplayed()
-        compose.onNodeWithText("이슈 3").assertDoesNotExist()
+        compose.onNodeWithText("이슈 2").assertDoesNotExist()
+        assertEquals(labelBounds, compose.onNodeWithText("이슈").fetchSemanticsNode().boundsInRoot)
     }
 }

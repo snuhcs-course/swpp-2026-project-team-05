@@ -1,6 +1,6 @@
 # Android Home headline rolling
 
-Confirmed behavior (2026-11-30): both collapsed readership trends and reaction
+Confirmed behavior (2026-11-30): collapsed readership trends and compact reaction
 Issues rotate every five seconds. Issues cycle through the top three qualifying
 reaction topics; Breaking stays separate. This extends the existing Home design.
 
@@ -10,18 +10,26 @@ reaction topics; Breaking stays separate. This extends the existing Home design.
   and stop rolling. Collapsing/re-entering starts at the first entry.
 - Issue's compact 36dp row rotates through at most three qualifying topics using the
   existing recent-24-hour distinct-user score, tie order and representative
-  policy. Keep the small blue Issue label. A trailing chevron expands the actual
-  candidates into a static list; collapsing restarts at the first entry. With
-  one candidate no rolling/expand control is needed; with zero omit the row.
-- Each step slides upward by one row with a light crossfade over 360ms with a gentle ease-in/out curve, clipped
-  inside a fixed-height window. Initial content does not fly in. Expanding/collapsing eases the section height over 260ms; expanded lists
+  policy. Keep the small blue `이슈` label fixed outside the animated title.
+  The title opens its displayed article. There is no Issue expand/collapse
+  control or additional list. With one candidate the title stays static;
+  with zero omit the row.
+- Trends slide upward by one row with a light crossfade over 360ms. Issue titles
+  use a separate restrained horizontal fade-through: the outgoing title moves
+  6dp left while fading out, and the next moves 8dp into place from the right.
+  The blue label never participates in the transition. Both use gentle easing
+  within fixed-height clipped windows. To avoid a synchronized start, trends
+  first advance after three seconds and Issues after 5.5 seconds; each then
+  advances every five seconds. A pause/resume restarts that section's initial
+  wait. Independent visibility/data changes can shift their relative phase.
+  Initial content does not fly in. Trend expansion/collapse eases the section height over 260ms; expanded trends
   keep a restrained 220ms refreshed-row transition. No extra carousel copy/dots,
   permanently flashing label, network refresh, sound or haptic is added.
 - Roll only while Home is RESUMED, the section intersects the visible viewport,
   data is usable, the user is not touching/scrolling/refreshing, and the section
-  is collapsed. Pause for TalkBack touch exploration or disabled system animation.
-  Expansion provides a stable alternative with all entries accessible.
-- Pausing retains the current entry; resuming waits a fresh five seconds without
+  is not expanded (trends only). Pause for TalkBack touch exploration or disabled
+  system animation; the current Issue remains static in those modes.
+- Pausing retains the current entry; resuming waits the full initial interval without
   catch-up. A changed fetched snapshot resets to its first entry and gets a full
   interval. Equal snapshots/recomposition do not restart the interval. Leaving
   Home disposes its timer. Empty/single-window content never starts a timer.

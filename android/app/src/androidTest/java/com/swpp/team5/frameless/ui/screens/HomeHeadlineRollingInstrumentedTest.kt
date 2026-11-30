@@ -17,7 +17,7 @@ class HomeHeadlineRollingInstrumentedTest {
         val a = ArticleSummary(id, p, title, NewsCategory.SOCIETY, "2026-11-30T00:00:00Z", StoredAnalysisState.READY)
         return StorySummary("story-$id", a, 1, listOf(p), a.publishedAt)
     }
-    @Test fun rollsBothSectionsAndExpansionStopsRotation() {
+    @Test fun staggersSectionsAndOnlyTrendsExpand() {
         val trends = (1..5).map { TrendItem("POPULAR", it, null, null, story("t$it", "트렌드 $it")) }
         val issues = (1..3).map { IssueHeadline(story("i$it", "이슈 $it"), (4-it).toLong()) }
         var opened: String? = null
@@ -32,25 +32,32 @@ class HomeHeadlineRollingInstrumentedTest {
         }
         compose.onNodeWithText("트렌드 1").assertIsDisplayed()
         compose.onNodeWithText("이슈 1").assertIsDisplayed()
-        compose.mainClock.advanceTimeBy(5_600); compose.waitForIdle()
+        val labelBounds = compose.onNodeWithText("이슈").fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithContentDescription("이슈 펼치기").assertDoesNotExist()
+        compose.mainClock.advanceTimeBy(3_600); compose.waitForIdle()
         compose.onNodeWithText("트렌드 3").assertIsDisplayed()
+        compose.onNodeWithText("이슈 1").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(2_000); compose.waitForIdle()
+        compose.onAllNodesWithText("이슈").assertCountEquals(1)
+        assertEquals(labelBounds, compose.onNodeWithText("이슈").fetchSemanticsNode().boundsInRoot)
+        compose.mainClock.advanceTimeBy(500); compose.waitForIdle()
         compose.onNodeWithText("이슈 2").assertIsDisplayed()
         compose.onNodeWithContentDescription("실시간 트렌드 펼치기").performClick()
-        compose.onNodeWithContentDescription("이슈 펼치기").performClick()
         compose.mainClock.advanceTimeByFrame(); compose.waitForIdle()
-        compose.mainClock.advanceTimeBy(10_500); compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(8_100); compose.waitForIdle()
         (1..5).forEach { compose.onNodeWithText("트렌드 $it").assertIsDisplayed() }
-        (1..3).forEach { compose.onNodeWithText("이슈 $it").assertIsDisplayed() }
+        compose.onNodeWithText("이슈 1").assertDoesNotExist()
+        compose.onNodeWithText("이슈 2").assertDoesNotExist()
+        compose.onNodeWithText("이슈 3").assertIsDisplayed()
         compose.onNodeWithText("트렌드 5").performClick()
         assertEquals("t5", opened)
         compose.onNodeWithText("이슈 3").performClick()
         assertEquals("i3", opened)
         compose.onNodeWithContentDescription("실시간 트렌드 접기").performClick()
-        compose.onNodeWithContentDescription("이슈 접기").performClick()
         compose.mainClock.advanceTimeByFrame(); compose.waitForIdle(); compose.mainClock.advanceTimeBy(350); compose.waitForIdle()
         compose.onNodeWithText("트렌드 1").assertIsDisplayed()
         compose.onNodeWithText("트렌드 5").assertDoesNotExist()
-        compose.onNodeWithText("이슈 1").assertIsDisplayed()
-        compose.onNodeWithText("이슈 3").assertDoesNotExist()
+        compose.onNodeWithText("이슈 3").assertIsDisplayed()
+        compose.onNodeWithContentDescription("이슈 접기").assertDoesNotExist()
     }
 }

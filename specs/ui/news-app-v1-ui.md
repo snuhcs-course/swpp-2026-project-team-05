@@ -272,7 +272,8 @@ Root-shell and discovery behavior:
   in a compact five-second Issue roller,
   omitting rows with no qualifying item. These replace temporary labels on
   ordinary Home articles; they do not change trends ranks.
-  Both sections expand into static ordered lists; pause and motion behavior follow
+  Only trends expand into a static ordered list. Issue keeps its label fixed
+  and swaps a single article title without an expand control. Pause and motion behavior follow
   [Home headline rolling](../features/home-headline-rolling.md).
 - News uses one text-tab row in this fixed order: `전체 뉴스 | 언론사 | 정치 |
   사회 | 경제`. There is no second category row and no `최신/팔로잉`

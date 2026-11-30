@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,14 +36,18 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 internal const val HeadlineDwellMillis = 5_000L
+internal const val HeadlineInitialDelayMillis = 3_000L
+internal const val IssueHeadlineInitialDelayMillis = 5_500L
 internal const val HeadlineStepMillis = 360
 internal val HeadlineRollingEasing = CubicBezierEasing(0.22f, 0f, 0.24f, 1f)
+internal enum class HeadlineMotion { Vertical, Horizontal }
 
 /** One sleeping UI timer; stopping never accumulates missed steps. */
 internal class HeadlineRotation(
     private val scope: CoroutineScope,
     private val itemCount: Int,
-    private val visibleRows: Int
+    private val visibleRows: Int,
+    private val initialDelayMillis: Long = HeadlineInitialDelayMillis
 ) {
     var position by mutableIntStateOf(0)
         private set
@@ -56,9 +61,11 @@ internal class HeadlineRotation(
         job = null
         if (!value || itemCount <= visibleRows) return
         job = scope.launch {
+            var waitMillis = initialDelayMillis
             while (isActive) {
-                delay(HeadlineDwellMillis)
+                delay(waitMillis)
                 position = (position + 1) % itemCount
+                waitMillis = HeadlineDwellMillis
             }
         }
     }
@@ -74,29 +81,40 @@ internal fun <T> headlineWindow(items: List<T>, start: Int, rows: Int): List<Pos
 @Composable
 internal fun <T> RotatingHeadlines(
     items: List<T>, rows: Int, enabled: Boolean, animate: Boolean,
-    modifier: Modifier = Modifier, rowHeight: Dp = 40.dp, content: @Composable (T, Int) -> Unit
+    modifier: Modifier = Modifier, rowHeight: Dp = 40.dp,
+    initialDelayMillis: Long = HeadlineInitialDelayMillis,
+    motion: HeadlineMotion = HeadlineMotion.Vertical, content: @Composable (T, Int) -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    val rotation = remember(items, rows) { HeadlineRotation(scope, items.size, rows) }
+    val rotation = remember(items, rows, initialDelayMillis) { HeadlineRotation(scope, items.size, rows, initialDelayMillis) }
     DisposableEffect(rotation, enabled) {
         rotation.setEnabled(enabled)
         onDispose { rotation.setEnabled(false) }
     }
-    HeadlineWindow(items, rotation.position, rows, animate, modifier, rowHeight, content)
+    HeadlineWindow(items, rotation.position, rows, animate, modifier, rowHeight, motion, content)
 }
 
 /** Clip both frames and bind each frame's clicks to its own immutable content. */
 @Composable
 internal fun <T> HeadlineWindow(
     items: List<T>, start: Int, rows: Int, animate: Boolean,
-    modifier: Modifier = Modifier, rowHeight: Dp = 40.dp, content: @Composable (T, Int) -> Unit
+    modifier: Modifier = Modifier, rowHeight: Dp = 40.dp,
+    motion: HeadlineMotion = HeadlineMotion.Vertical, content: @Composable (T, Int) -> Unit
 ) {
     val window = headlineWindow(items, start, rows)
     if (window.isEmpty()) return
+    val density = LocalDensity.current
     AnimatedContent(window,
         modifier.fillMaxWidth().height(rowHeight * window.size).clipToBounds(),
         transitionSpec = {
-            if (animate) {
+            if (animate && motion == HeadlineMotion.Horizontal) {
+                (slideInHorizontally(tween(300, delayMillis = 60, easing = HeadlineRollingEasing)) {
+                    with(density) { 8.dp.roundToPx() }
+                } + fadeIn(tween(220, delayMillis = 120, easing = HeadlineRollingEasing))) togetherWith
+                    (slideOutHorizontally(tween(180, easing = HeadlineRollingEasing)) {
+                        with(density) { -6.dp.roundToPx() }
+                    } + fadeOut(tween(140, easing = HeadlineRollingEasing)))
+            } else if (animate) {
                 (slideInVertically(tween(HeadlineStepMillis, easing = HeadlineRollingEasing)) { it / window.size } +
                     fadeIn(tween(HeadlineStepMillis, easing = HeadlineRollingEasing))) togetherWith
                     (slideOutVertically(tween(HeadlineStepMillis, easing = HeadlineRollingEasing)) { -it / window.size } +
