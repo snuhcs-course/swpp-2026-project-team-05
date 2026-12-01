@@ -56,14 +56,14 @@ class AuthEntryInstrumentedTest {
     @Test fun guestEntriesShareProvidersAndReturnToTheirOrigin() {
         start()
         compose.onNodeWithContentDescription("저장 탭").performClick()
-        compose.onNodeWithText("회원가입", exact = true).performClick()
+        compose.onNodeWithText("회원가입", substring = false).performClick()
         providers()
         back()
         compose.onNodeWithText("저장한 기사를 한곳에서").assertIsDisplayed()
         compose.runOnIdle { assertNull(auth.pane) }
 
-        compose.onNodeWithText("로그인", exact = true).performClick()
-        compose.onNodeWithText("회원가입", exact = true).performScrollTo().performClick()
+        compose.onNodeWithText("로그인", substring = false).performClick()
+        compose.onNodeWithText("회원가입", substring = false).performScrollTo().performClick()
         providers()
         back()
         compose.runOnIdle { assertEquals(AuthPane.LOGIN, auth.pane) }
@@ -72,14 +72,14 @@ class AuthEntryInstrumentedTest {
 
         compose.onNodeWithContentDescription("MY 탭").performClick()
         compose.onNodeWithText("로그인 또는 회원가입").performScrollTo().performClick()
-        compose.onNodeWithText("회원가입", exact = true).performScrollTo().performClick()
+        compose.onNodeWithText("회원가입", substring = false).performScrollTo().performClick()
         providers(); back(); back()
         compose.onNodeWithText("로그인 또는 회원가입").assertIsDisplayed()
 
         compose.runOnUiThread { tutorial.replay() }
-        repeat(2) { compose.onNodeWithText("다음", exact = true).performClick(); compose.waitForIdle() }
+        repeat(2) { compose.onNodeWithText("다음", substring = false).performClick(); compose.waitForIdle() }
         compose.onNodeWithText("로그인하러 가기").performClick()
-        compose.onNodeWithText("회원가입", exact = true).performScrollTo().performClick()
+        compose.onNodeWithText("회원가입", substring = false).performScrollTo().performClick()
         providers(); back(); back()
         compose.onNodeWithText("로그인 또는 회원가입").assertIsDisplayed()
 
@@ -95,11 +95,11 @@ class AuthEntryInstrumentedTest {
     @Test fun savedSignupReturnsToSavedAfterEmailVerification() {
         start()
         compose.onNodeWithContentDescription("저장 탭").performClick()
-        compose.onNodeWithText("회원가입", exact = true).performClick()
+        compose.onNodeWithText("회원가입", substring = false).performClick()
         providers()
         // Switching methods must retain the Saved destination and its back stack.
         compose.onNodeWithTag("auth-switch-login").performScrollTo().performClick()
-        compose.onNodeWithText("회원가입", exact = true).performScrollTo().performClick()
+        compose.onNodeWithText("회원가입", substring = false).performScrollTo().performClick()
         completeEmailSignup()
         compose.runOnIdle {
             assertEquals(NewsRoute.SAVED, news.route)
@@ -112,7 +112,7 @@ class AuthEntryInstrumentedTest {
 
     private fun subscriptionSignup() {
         compose.onNodeWithContentDescription("뉴스 탭").performClick()
-        compose.onNodeWithText("언론사", exact = true).performClick()
+        compose.onNodeWithText("언론사", substring = false).performClick()
         compose.onNodeWithTag("subscription-button-test").performScrollTo().performClick()
         compose.onNodeWithTag("contextual-auth-register").performClick()
         providers()

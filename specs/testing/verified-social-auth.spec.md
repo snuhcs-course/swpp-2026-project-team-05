@@ -62,3 +62,20 @@ and subscription return path. Never publish app passwords, codes or ID tokens.
   separate checks. Installation of the newly configured APK was deferred by its
   owner after the device disconnected. Earlier fixture tests do not prove those
   live flows.
+
+## Local verification — 2026-12-01
+
+- Unified entry: 273 Android JVM tests passed with no failures, errors or skips;
+  JaCoCo gates and lint passed. JVM tests used `-PframelessKakaoNativeKey=` to
+  keep provider SDK initialization out of the offline Robolectric environment.
+- Configured debug and instrumentation APKs assembled successfully. The attached
+  Galaxy S22 passed all 13 cases in `AuthOwnershipInstrumentedTest`,
+  `AuthEntryInstrumentedTest` and `AuthAppearanceInstrumentedTest`. This includes
+  actual root navigation, email-code completion with in-memory services, pending
+  subscription cancellation and exactly-once resumption. No provider or mail
+  service was called by these tests.
+- Signup captures were inspected in light/dark at 1.0× and 1.5× text. The configured
+  APK was installed with existing app data retained. Actual Google/Kakao sign-in
+  and inbox delivery remain separate live checks.
+- CI also compiles the instrumentation APK, so device-test source cannot silently
+  become uncompilable while JVM tests and the ordinary debug APK still pass.
