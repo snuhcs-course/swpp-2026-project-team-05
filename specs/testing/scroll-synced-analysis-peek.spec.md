@@ -74,11 +74,11 @@ selection, and routing into the existing Android comparison flow.
   returns to the same populated dock, and `이 기사 읽기` still routes to the
   grounded target article.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
-- [Regression] Direct marker taps and the article-level `비교 포인트` route to
-  the same finding/detail state. A manual marker remains selected until a later
-  user scroll makes another scheduled marker eligible.\
-  Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`,
-  `com.swpp.team5.frameless.ui.screens.ReaderComparisonSummaryTest.tappingAPointOpensTheSameDetailStateAsTheDockAction`
+- [Regression] Direct marker taps select the dock; the dock opens the existing
+  detail sheet. The former top comparison preview is absent. A manual marker
+  remains selected until a later user scroll makes another marker eligible.\
+  Tested by: `NewsScreensInstrumentedTest.readerAnnotationOpensFullComparisonDetail`,
+  `NewsScreensInstrumentedTest.readerDockKeepsComparisonNavigationWithoutTopPoints`
 - [Accessibility] The dock comparison action, active marker, and
   fixed-height behavior remain usable with system font scaling.\
   Tip: add large-font and merged-semantics device assertions.
@@ -91,7 +91,7 @@ selection, and routing into the existing Android comparison flow.
 | Stability | immediate change during scroll; long gap; haptic throttle | feature §4 |
 | Data shape | source-only; one/two/three publishers | feature §3 |
 | Layout | initial/updated dock has identical height | feature §3 |
-| Navigation | dock; comparison point; target Reader | feature §5 |
+| Navigation | marker; dock; target Reader | feature §5 |
 
 ## Human review checkpoint
 

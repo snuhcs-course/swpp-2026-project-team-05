@@ -22,9 +22,9 @@ first-article coach marks, and label-guide dialog. It remains separate from the
 Following-sources feature and has no Web or server-side tutorial state.
 
 `scroll-synced-analysis-peek.md` defines the Android-only reading aid that
-selects a body finding immediately as the reading position changes. It preserves the existing
-article-level comparison entry and comparison sheet and adds no backend or
-analysis contract.
+selects a finding immediately as the reading position changes. It preserves the
+existing comparison sheet and adds no backend or analysis contract. The former
+top comparison preview has been removed; markers and the dock remain the entry.
 
 `story-feed.md` defines server-side topic grouping for Android Home and News
 discovery while preserving article-level search, publisher, Saved, and Reader
@@ -53,7 +53,8 @@ table rather than stored counters or a second ranking subsystem.
 top-three Issue playlist, with a static expanded trend list, fixed Issue label
 and motion pause rules.
 
-`reader-comparison-summary.md` defines the article-level comparison entry;
+`reader-comparison-summary.md` records removal of the former top comparison
+preview. The annotation dock remains in `scroll-synced-analysis-peek.md`;
 `reader-expression-pair.md` defines the paired markers inside comparison pages.
 `economic-lens.md` and `event-issue-view.md` own the reviewed analysis-context
 contracts. `telemetry.md` records Firebase's conditional setup, event vocabulary,

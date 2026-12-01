@@ -20,8 +20,8 @@ the Reader and keeps one finding in it while the user reads.
 read article → annotation follows the reading position → existing comparison sheet → target Reader
 ```
 
-Direct marker taps and the article-level `비교 포인트` section remain alternate
-entries into the same finding and comparison flow.
+Direct marker taps select the dock explanation; the dock opens the existing
+comparison sheet. The former top `비교 포인트` preview is removed.
 
 ## 2. Scope and non-goals
 
@@ -94,7 +94,8 @@ comparison sheet, target-article navigation, or saving behavior.
   the active finding. Closing the sheet returns to the same Reader and leaves
   the annotation selected.
 - Existing publisher paging, `이 기사 읽기`, original links, comparison Reader
-  back-stack, article saving, and the top `비교 포인트` entry are unchanged.
+  back-stack and article saving are unchanged. The top `비교 포인트` preview
+  is removed without adding another comparison entry.
 - The standalone label-guide question mark is omitted; comparison routing is unchanged.
 - Android Back leaves the Reader when only the persistent dock is visible; the
   dock is not treated as a dismissible modal.

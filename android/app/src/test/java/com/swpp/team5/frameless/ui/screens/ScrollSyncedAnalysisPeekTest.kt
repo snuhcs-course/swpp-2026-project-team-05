@@ -91,7 +91,9 @@ class ScrollSyncedAnalysisPeekTest {
     @Test
     fun peekContentKeepsTwoPublisherDiverseExactMarkersAndCountsTheRest() {
         val finding = finding(listOf(
-            page("a1", "a", "연합뉴스", "확대했다"),
+            page("a1", "a", "연합뉴스", "확대했다").let { page ->
+                page.copy(evidence = listOf(page.evidence.single().copy(markerText = " ")) + page.evidence)
+            },
             page("a2", "a", "연합뉴스", "늘렸다"),
             page("b", "b", "MBC", "넓히고 있다"),
             page("blank", "c", "KBS", " "),

@@ -1,6 +1,7 @@
 package com.swpp.team5.frameless.ui.screens
 
 import android.view.HapticFeedbackConstants
+import com.swpp.team5.frameless.data.ComparisonArticleUi
 import com.swpp.team5.frameless.data.FindingUi
 import kotlin.math.abs
 
@@ -93,6 +94,10 @@ internal fun selectScrollSyncedPeekCandidate(
         .minWithOrNull(compareBy<PeekScrollTarget>({ abs(it.scrollY - scrollY) }, { it.marker.readingOrder }))
         ?.marker?.findingId
 }
+
+/** The dock uses the first non-blank stored expression from each compared article. */
+internal fun firstEvidenceMarker(page: ComparisonArticleUi): String? =
+    page.evidence.firstOrNull { it.markerText.isNotBlank() }?.markerText
 
 internal fun analysisPeekContent(finding: FindingUi): AnalysisPeekContent {
     val publisherRows = finding.comparisons.asSequence()

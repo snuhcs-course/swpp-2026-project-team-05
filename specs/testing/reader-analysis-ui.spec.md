@@ -5,7 +5,7 @@
 | Status | Implemented; intent reviewed from HE feedback |
 | Owner | Reader feature owner |
 | Source requirements | [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §§6.1–6.5 |
-| Last reviewed | 2026-11-16 |
+| Last reviewed | 2026-12-01 |
 
 ## Scope
 
@@ -61,6 +61,12 @@ precedes an expanded comparison sheet, while direct marker taps remain available
 
 ### Android progressive disclosure
 
+- [Regression] The former top comparison-points preview is absent, including
+  after delayed analysis and marker-toggle changes. The ordinary header stays
+  in place; the dock remains the entry to the existing comparison sheet.\
+  Tested by: `NewsScreensInstrumentedTest.readerOmitsTopComparisonPointsWithOrWithoutComparisons`,
+  `NewsScreensInstrumentedTest.readerHeaderStaysInPlaceWhenAnalysisArrivesAndToggles`,
+  `NewsScreensInstrumentedTest.readerDockKeepsComparisonNavigationWithoutTopPoints`.
 - [Component] Turning verified marker styling on or off does not insert ordinary
   instructional content or move the article text; status notices remain reserved
   for loading, partial, unavailable, failed, and empty-result states.\

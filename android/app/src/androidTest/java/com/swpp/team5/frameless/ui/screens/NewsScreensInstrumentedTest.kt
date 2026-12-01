@@ -7,10 +7,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
@@ -867,50 +869,80 @@ class NewsScreensInstrumentedTest {
     }
 
     @Test
-    fun comparisonPointsSectionIsHiddenWithoutAValidComparison() {
-        val body = "윤리위는 의장에게 징계를 내렸다. 위원들은 거세게 반발했다."
-        val sourceOnly = summaryFinding("source-only", body, "징계", emptyList())
-        val blankTarget = summaryComparison("kbs", "KBS", "위원들이 반발했다.", "반발했다").let { page ->
-            page.copy(evidence = page.evidence.map { it.copy(markerText = "  ") })
+    fun readerOmitsTopComparisonPointsWithOrWithoutComparisons() {
+        val body = "윤리위는 의장에게 징계를 내렸다. 결정은 신속했다."
+        val first = summaryFinding("f1", body, "징계", listOf(
+            summaryComparison("kbs", "KBS", "윤리위가 중징계를 결정했다.", "중징계")
+        ))
+        val other = summaryFinding("f2", body, "신속했다", listOf(
+            summaryComparison("mbc", "MBC", "결정은 졸속이었다.", "졸속이었다")
+        ))
+        val article = summaryArticle("article-no-top-points", body)
+        val state = mutableStateOf(ArticleReaderState(articleId = article.id, article = article))
+        compose.setContent {
+            NewsReaderScreen(
+                state = state.value,
+                onBack = {}, onRetry = {}, onAnalysisEnabled = {},
+                onToggleSaved = { _, _ -> }, savedPending = false, saveError = null
+            )
         }
-        val noTargetMarker = summaryFinding("no-target-marker", body, "거세게", listOf(blankTarget))
-        setSummaryReader(summaryArticle("article-no-points", body), listOf(sourceOnly, noTargetMarker))
 
-        compose.onNodeWithText(body).assertIsDisplayed()
-        compose.onAllNodesWithText("비교 포인트").assertCountEquals(0)
-        compose.onAllNodesWithText("표현 비교 보기", substring = true).assertCountEquals(0)
-    }
-
-    @Test
-    fun comparisonPointsSectionShowsPublisherMarkersOnceWithoutOverviewOrLabels() {
-        val body = "윤리위는 의장에게 징계를 내렸다. 부의장에게도 징계를 내렸다. 결정은 신속했다."
-        val kbs = summaryComparison("kbs", "KBS", "윤리위가 중징계를 결정했다.", "중징계")
-        val overview = "A5 기사는 징계라고 쓰고 B2 기사는 중징계라고 써요."
-        val first = summaryFinding("f1", body, "징계", listOf(kbs), overview)
-        val secondStart = body.indexOf("징계", body.indexOf("징계") + 1)
-        val duplicate = summaryFinding("f2", body, "징계", listOf(kbs), overview).copy(
-            markerRange = TextRange(secondStart, secondStart + 2),
-            sentenceRange = TextRange(secondStart, secondStart + 2)
-        )
-        val other = summaryFinding("f3", body, "신속했다",
-            listOf(summaryComparison("mbc", "MBC", "결정은 졸속이었다.", "졸속이었다")), overview)
-        setSummaryReader(summaryArticle("article-points", body), listOf(first, duplicate, other))
-
-        compose.onNodeWithText("비교 포인트").assertIsDisplayed()
-        compose.onAllNodesWithText("연합뉴스  “징계”", substring = true).assertCountEquals(1)
-        compose.onAllNodesWithText("KBS  “중징계”", substring = true).assertCountEquals(1)
-        compose.onAllNodesWithText("MBC  “졸속이었다”", substring = true).assertCountEquals(1)
-        compose.onAllNodesWithText("표현 비교 보기", substring = true).assertCountEquals(2)
-        compose.onAllNodesWithText(overview).assertCountEquals(0)
-        compose.onAllNodesWithText(first.explanation).assertCountEquals(1)
-        listOf("A", "B", "C", "D", "E", "F", "G").forEach { code ->
-            compose.onAllNodesWithText(code).assertCountEquals(0)
-            compose.onAllNodesWithText(categoryLabel(code)).assertCountEquals(0)
+        for (findings in listOf(listOf(first, other), listOf(first.copy(comparisons = emptyList())), emptyList())) {
+            compose.runOnIdle {
+                state.value = state.value.copy(
+                    analysis = ArticleAnalysisUi(StoredAnalysisState.READY, "reviewed-v1", findings)
+                )
+            }
+            compose.onNodeWithText(article.title).assertIsDisplayed()
+            compose.onNodeWithText(body).assertIsDisplayed()
+            compose.onAllNodesWithText("비교 포인트").assertCountEquals(0)
+            compose.onAllNodesWithText("표현 비교 보기", substring = true).assertCountEquals(0)
+            compose.onAllNodesWithText("연합뉴스  “징계”", substring = true).assertCountEquals(0)
+            if (findings.isEmpty()) {
+                compose.onNodeWithTag("analysis-annotation-dock").assertDoesNotExist()
+            } else {
+                compose.onNodeWithTag("analysis-annotation-dock").assertIsDisplayed().assertHeightIsEqualTo(118.dp)
+                compose.onNodeWithText(first.explanation).assertIsDisplayed()
+            }
         }
     }
 
     @Test
-    fun comparisonPointOpensTheExistingComparisonDetail() {
+    fun readerHeaderStaysInPlaceWhenAnalysisArrivesAndToggles() {
+        val body = "윤리위는 의장에게 징계를 내렸다."
+        val article = summaryArticle("article-delayed-analysis", body)
+        val finding = summaryFinding("f1", body, "징계", listOf(
+            summaryComparison("kbs", "KBS", "윤리위가 중징계를 결정했다.", "중징계")
+        ))
+        val state = mutableStateOf(ArticleReaderState(
+            articleId = article.id, article = article, isAnalysisLoading = true
+        ))
+        compose.setContent {
+            NewsReaderScreen(
+                state = state.value,
+                onBack = {}, onRetry = {},
+                onAnalysisEnabled = { enabled -> state.value = state.value.copy(analysisEnabled = enabled) },
+                onToggleSaved = { _, _ -> }, savedPending = false, saveError = null
+            )
+        }
+        val titleTop = compose.onNodeWithText(article.title).fetchSemanticsNode().boundsInRoot.top
+        compose.runOnIdle {
+            state.value = state.value.copy(
+                isAnalysisLoading = false,
+                analysis = ArticleAnalysisUi(StoredAnalysisState.READY, "reviewed-v1", listOf(finding))
+            )
+        }
+        assertEquals(titleTop, compose.onNodeWithText(article.title).fetchSemanticsNode().boundsInRoot.top, 0.5f)
+        repeat(2) {
+            compose.onNodeWithContentDescription("표현 분석 표시").performClick()
+            assertEquals(titleTop, compose.onNodeWithText(article.title).fetchSemanticsNode().boundsInRoot.top, 0.5f)
+            compose.onAllNodesWithText("비교 포인트").assertCountEquals(0)
+            compose.onAllNodesWithText("표현 비교 보기", substring = true).assertCountEquals(0)
+        }
+    }
+
+    @Test
+    fun readerDockKeepsComparisonNavigationWithoutTopPoints() {
         val body = "윤리위는 의장에게 징계를 내렸다."
         val finding = summaryFinding("f1", body, "징계", listOf(
             summaryComparison("kbs", "KBS", "윤리위가 중징계를 결정했다.", "중징계"),
@@ -919,7 +951,7 @@ class NewsScreensInstrumentedTest {
         var opened: ComparisonArticleUi? = null
         setSummaryReader(summaryArticle("article-route", body), listOf(finding)) { opened = it }
 
-        compose.onNodeWithText("표현 비교 보기", substring = true).performClick()
+        compose.onNodeWithText("다른 보도 2곳", substring = true).performClick()
         compose.onNodeWithText("같은 내용을 다른 기사에서는").assertIsDisplayed()
         compose.onNodeWithContentDescription("비교 상세 닫기").assertIsDisplayed()
         compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(1)
@@ -929,9 +961,9 @@ class NewsScreensInstrumentedTest {
 
         compose.onNodeWithContentDescription("비교 상세 닫기").performClick()
         compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
-        compose.onNodeWithText("비교 포인트").assertIsDisplayed()
+        compose.onAllNodesWithText("비교 포인트").assertCountEquals(0)
 
-        compose.onNodeWithText("표현 비교 보기", substring = true).performClick()
+        compose.onNodeWithText("다른 보도 2곳", substring = true).performClick()
         compose.onNodeWithText("이 기사 읽기").performClick()
         compose.waitUntil { opened != null }
         assertEquals("kbs", opened?.articleId)

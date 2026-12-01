@@ -312,16 +312,6 @@ private fun NewsReaderContent(
         detailOpen = false
         coach.onFindingOpened()
     }
-    // Reader "비교 포인트" entry (specs/features/reader-comparison-summary.md). Article-level like the
-    // economic lens, so the marker toggle never inserts or removes it.
-    val points = remember(analysis, article.publisher.name) {
-        comparisonPoints(article.publisher.name, analysis?.findings.orEmpty())
-    }
-    val applySelection: (FindingSelection) -> Unit = { next ->
-        userScrollArmed = false
-        selected = next.finding
-        detailOpen = next.detailOpen
-    }
     val onReaderUserScroll = rememberUpdatedState {
         userScrollArmed = true
     }
@@ -578,11 +568,6 @@ private fun NewsReaderContent(
                     Spacer(Modifier.height(16.dp))
                 }
                 Caption("${article.publisher.name} · ${formatNewsTimestamp(article.publishedAt)} · ${article.category.label}")
-                ComparisonPointsSection(
-                    points = points,
-                    onOpen = { applySelection(comparisonPointSelection(it)) },
-                    modifier = Modifier.padding(top = 10.dp)
-                )
                 Spacer(Modifier.height(10.dp))
                 FindingText(
                     text = titleText,
