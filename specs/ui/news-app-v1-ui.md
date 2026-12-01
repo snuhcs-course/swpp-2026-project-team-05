@@ -592,7 +592,9 @@ Do not describe the article as neutral.
   existing comparison sheet directly. A source-only dock has no comparison
   action and never opens an empty sheet.
 - With analysis off or zero displayable findings, do not reserve the dock.
-- The article-level `비교 포인트` entry remains available and unchanged.
+- The former article-level `비교 포인트` preview is removed. Metadata leads
+  directly into the title with its normal spacing; do not reserve a replacement
+  card or list. Comparisons remain available through markers and the dock.
 - Show natural-language feature labels rather than raw A–G codes.
 
 ### 6.2 Source-only finding
