@@ -14,6 +14,8 @@ import com.swpp.team5.frameless.data.FeedScope
 import com.swpp.team5.frameless.data.NewsApiException
 import com.swpp.team5.frameless.data.NewsCategory
 import com.swpp.team5.frameless.data.NewsDataSource
+import com.swpp.team5.frameless.data.orderedPublishers
+import com.swpp.team5.frameless.data.PublisherListFilter
 import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.data.StorySummary
 import com.swpp.team5.frameless.data.StoryPage
@@ -361,7 +363,7 @@ internal class NewsViewModel(
         val currentArticleId = reader.articleId
         val currentFocus = reader.comparisonFocus
         feed = feed.copy(
-            publishers = feed.publishers.map { it.copy(isFollowed = false) },
+            publishers = feed.publishers.map { it.copy(isFollowed = false, followOrder = null) },
             items = feed.items.map { it.copy(isSaved = false) },
             searchSections = feed.searchSections.mapValues { (_, section) ->
                 section.copy(items = section.items.map { it.copy(isSaved = false) })
@@ -370,7 +372,7 @@ internal class NewsViewModel(
         reader = reader.copy(article = reader.article?.copy(isSaved = false))
         saved = SavedArticlesState()
         discovery = discovery.copy(
-            activePublisher = discovery.activePublisher?.copy(isFollowed = false),
+            activePublisher = discovery.activePublisher?.copy(isFollowed = false, followOrder = null),
             publisherArticles = discovery.publisherArticles.map { it.copy(isSaved = false) },
             homeStories = emptyList(),
             homeNextCursor = null,
@@ -531,8 +533,11 @@ internal class NewsViewModel(
         }
     }
 
-    private fun applyConfirmedSubscriptions(codes: Set<String>) {
-        fun publisher(value: PublisherItem) = value.copy(isFollowed = value.code in codes)
+    private fun applyConfirmedSubscriptions(codes: List<String>) {
+        val order = codes.withIndex().associate { it.value to it.index }
+        fun publisher(value: PublisherItem) = value.copy(
+            isFollowed = value.code in order, followOrder = order[value.code]
+        )
         fun story(value: StorySummary) = value.copy(
             representativeArticle = value.representativeArticle.copy(publisher = publisher(value.representativeArticle.publisher)),
             publishers = value.publishers.map(::publisher)
@@ -627,7 +632,7 @@ internal class NewsViewModel(
 
     private fun loadSubscribedHome(force: Boolean = false) {
         if (force) homePublisherCache.clear()
-        val followed = feed.publishers.filter { it.isFollowed }
+        val followed = feed.publishers.orderedPublishers(PublisherListFilter.SUBSCRIBED)
         val selected = followed.firstOrNull { it.code == discovery.selectedHomePublisherCode }
             ?: followed.firstOrNull()
         if (selected == null) {

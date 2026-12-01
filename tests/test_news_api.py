@@ -373,6 +373,58 @@ class NewsApiTests(TestCase):
         )
         self.assertEqual(self.client.get("/api/v1/auth/me", **self.auth).status_code, 401)
 
+    def test_publisher_name_order_and_private_follow_positions(self):
+        from server.news_queries import list_publishers
+        for code, name, order in [("kookmin", "국민일보", 99), ("donga", "동아일보", 0),
+                                  ("abc", "abc", 0), ("abc2", "ABC", 99)]:
+            publisher = Publisher.objects.create(code=code, name_ko=name, domain=f"{code}.example", display_order=order)
+            self._article(publisher=publisher, title=name, body="본문", published_at=timezone.now(), url=f"https://{code}.example/a")
+        UserPublisherFollow.objects.create(user=self.user, publisher=self.mbc)
+        UserPublisherFollow.objects.create(user=self.user, publisher=self.yna)
+        with CaptureQueriesContext(connection) as queries:
+            rows = list_publishers(user=self.user)
+        self.assertEqual(len(queries), 2)
+        self.assertTrue(all('"body_text"' not in query["sql"] for query in queries))
+        self.assertEqual([row["code"] for row in rows], ["kookmin", "donga", "yna", "abc", "abc2", "mbc"])
+        by_code = {row["code"]: row for row in rows}
+        self.assertEqual(by_code["mbc"]["follow_order"], 0)
+        self.assertEqual(by_code["yna"]["follow_order"], 1)
+        self.assertIsNone(by_code["abc"]["follow_order"])
+        self.assertEqual(by_code["abc"]["name"], "abc")
+        other = UserAccount.objects.create(email="other-order@example.com", username="other_order", password_hash="unused")
+        UserPublisherFollow.objects.create(user=other, publisher=self.yna)
+        for viewer in (None, other):
+            private_rows = {row["code"]: row for row in list_publishers(user=viewer)}
+            self.assertIsNone(private_rows["mbc"]["follow_order"])
+            self.assertFalse(private_rows["mbc"]["is_followed"])
+        self.assertEqual(private_rows["yna"]["follow_order"], 0)
+
+    def test_subscription_order_survives_replacement_and_refollow(self):
+        def replace(codes):
+            response = self.client.put("/api/v1/me/followed-publishers",
+                data=json.dumps({"publisher_codes": codes}), content_type="application/json", **self.auth)
+            self.assertEqual(response.status_code, 200)
+            return response.json()["publisher_codes"]
+        self.assertEqual(replace(["mbc"]), ["mbc"])
+        original = UserPublisherFollow.objects.get(user=self.user, publisher=self.mbc).followed_at
+        self.assertEqual(replace(["yna", "mbc"]), ["mbc", "yna"])
+        self.assertEqual(replace(["yna", "mbc", "yna"]), ["mbc", "yna"])
+        self.assertEqual(UserPublisherFollow.objects.get(user=self.user, publisher=self.mbc).followed_at, original)
+        self.assertEqual(replace(["yna"]), ["yna"])
+        self.assertEqual(replace(["mbc", "yna"]), ["yna", "mbc"])
+        rows = self.client.get("/api/v1/publishers", **self.auth).json()["items"]
+        self.assertEqual([row["code"] for row in sorted(rows, key=lambda row: row["follow_order"])], ["yna", "mbc"])
+
+    def test_subscription_timestamp_ties_use_name_order(self):
+        from server.news_queries import list_publishers
+        from server.publisher_follows import replace_followed_publishers
+        UserPublisherFollow.objects.create(user=self.user, publisher=self.mbc)
+        UserPublisherFollow.objects.create(user=self.user, publisher=self.yna)
+        UserPublisherFollow.objects.filter(user=self.user).update(followed_at=timezone.now())
+        self.assertEqual(replace_followed_publishers(user=self.user, codes=["mbc", "yna"]), ["yna", "mbc"])
+        rows = sorted(list_publishers(user=self.user), key=lambda row: row["follow_order"])
+        self.assertEqual([row["code"] for row in rows], ["yna", "mbc"])
+
     def test_publishers_are_ordered_active_and_follow_aware(self):
         Publisher.objects.create(
             code="hidden", name_ko="숨김", domain="hidden.example", is_active=False,

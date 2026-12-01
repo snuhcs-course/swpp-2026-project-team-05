@@ -8,10 +8,11 @@ from datetime import datetime
 from uuid import UUID
 
 from django.core import signing
-from django.db.models import BooleanField, Exists, F, Max, OuterRef, Prefetch, Q, Value, Window
+from django.db.models import BooleanField, DateTimeField, Exists, F, Max, OuterRef, Prefetch, Q, Subquery, Value, Window
 from django.db.models.functions import RowNumber
 from django.utils.dateparse import parse_datetime
 
+from .publisher_ordering import publisher_name_key
 from .article_search import apply_article_search, search_excerpt
 from .article_body_formatting import body_formatting_payload
 from .article_images import article_images_payload, safe_image_url, thumbnail_url_expression
@@ -144,9 +145,10 @@ def decode_cursor(value: str, *, context: str, search_active: bool) -> tuple[int
 
 
 def list_publishers(*, user: UserAccount | None) -> list[dict]:
-    followed = (
-        Exists(UserPublisherFollow.objects.filter(user=user, publisher_id=OuterRef("pk")))
-        if user is not None else Value(False, output_field=BooleanField())
+    followed_at = (
+        Subquery(UserPublisherFollow.objects.filter(user=user, publisher_id=OuterRef("pk"))
+                 .values("followed_at")[:1])
+        if user is not None else Value(None, output_field=DateTimeField())
     )
     rows = (Publisher.objects
             .filter(
@@ -154,10 +156,14 @@ def list_publishers(*, user: UserAccount | None) -> list[dict]:
                 articles__visibility=ArticleVisibility.VISIBLE,
                 articles__is_feed_visible=True,
             )
-            .annotate(is_followed=followed)
-            .distinct()
-            .order_by("display_order", "name_ko", "code"))
-    publisher_rows = list(rows)
+            .annotate(viewer_followed_at=followed_at)
+            .distinct())
+    publisher_rows = sorted(rows, key=publisher_name_key)
+    followed_rows = sorted(
+        (row for row in publisher_rows if row.viewer_followed_at is not None),
+        key=lambda row: (row.viewer_followed_at, publisher_name_key(row)),
+    )
+    follow_order = {row.id: index for index, row in enumerate(followed_rows)}
     recent_rows = (
         Article.objects
         .filter(
@@ -188,7 +194,8 @@ def list_publishers(*, user: UserAccount | None) -> list[dict]:
     payloads = []
     for row in publisher_rows:
         payload = publisher_payload(row)
-        payload["is_followed"] = bool(row.is_followed)
+        payload["is_followed"] = row.viewer_followed_at is not None
+        payload["follow_order"] = follow_order.get(row.id)
         payload["recent_articles"] = recent_by_publisher.get(row.id, [])
         payloads.append(payload)
     return payloads

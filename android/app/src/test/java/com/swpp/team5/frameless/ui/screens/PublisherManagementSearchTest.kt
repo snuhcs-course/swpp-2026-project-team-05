@@ -37,15 +37,15 @@ class PublisherManagementSearchTest {
         compose.onNodeWithTag("subscription-button-jtbc").assertIsDisplayed()
         compose.onNodeWithTag("subscription-row-yna").assertDoesNotExist()
         field.performTextReplacement("뉴")
-        compose.onNodeWithTag("subscription-row-yna").assertIsDisplayed() // first match, not the old scroll position
+        compose.onNodeWithTag("subscription-row-p0").assertIsDisplayed() // first 가나다 match, not the old scroll position
         compose.onNodeWithTag("subscription-row-jtbc").assertDoesNotExist()
         field.performTextReplacement("없는 언론사")
         compose.onNodeWithText("일치하는 언론사가 없어요").assertIsDisplayed()
         compose.onNodeWithContentDescription("언론사 검색어 지우기").performClick()
-        compose.onNodeWithTag("subscription-row-jtbc").assertIsDisplayed()
+        compose.onNodeWithTag("subscription-row-p0").assertIsDisplayed()
         compose.onNodeWithText("일치하는 언론사가 없어요").assertDoesNotExist()
         field.performTextReplacement("   ")
-        compose.onNodeWithTag("subscription-row-jtbc").assertIsDisplayed()
+        compose.onNodeWithTag("subscription-row-p0").assertIsDisplayed()
     }
 
     @Test fun filteredActionsKeepPublisherIdentityAndConfirmedState() {

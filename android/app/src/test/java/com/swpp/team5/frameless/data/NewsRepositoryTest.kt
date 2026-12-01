@@ -160,7 +160,7 @@ class NewsRepositoryTest {
 
         assertEquals(listOf(publisher), repository.publishers())
         assertEquals(0, service.followReplacementCalls)
-        assertEquals(setOf("yna"), repository.replaceFollowedPublishers(setOf("yna")))
+        assertEquals(listOf("yna"), repository.replaceFollowedPublishers(setOf("yna")))
         assertEquals(1, service.followReplacementCalls)
         assertEquals(
             "next",
@@ -292,10 +292,10 @@ class NewsRepositoryTest {
         }
         override suspend fun replaceFollowedPublishers(
             token: String, publisherCodes: Set<String>
-        ): Set<String> {
+        ): List<String> {
             lastToken = token
             followReplacementCalls += 1
-            return publisherCodes
+            return publisherCodes.toList()
         }
         override suspend fun articles(token: String?, category: NewsCategory?,
                                       scope: FeedScope, cursor: String?, limit: Int,

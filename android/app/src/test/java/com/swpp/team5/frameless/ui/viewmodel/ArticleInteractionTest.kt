@@ -138,7 +138,7 @@ class ArticleInteractionTest {
         }
         override suspend fun homeHighlights(): HomeHighlights { homeReads++; return highlights() }
         override suspend fun publishers(refresh: Boolean) = emptyList<PublisherItem>()
-        override suspend fun replaceFollowedPublishers(publisherCodes: Set<String>) = publisherCodes
+        override suspend fun replaceFollowedPublishers(publisherCodes: Set<String>) = publisherCodes.toList()
         override suspend fun articles(category: NewsCategory?, scope: FeedScope, cursor: String?, query: String?, refresh: Boolean) = error("unused")
         override suspend fun article(articleId: String, refresh: Boolean): ArticleDetail = error("unused")
         override suspend fun analysis(article: ArticleDetail, refresh: Boolean): ArticleAnalysisUi = error("unused")

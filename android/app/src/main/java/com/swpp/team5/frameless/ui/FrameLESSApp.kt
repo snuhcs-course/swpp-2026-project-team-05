@@ -1,5 +1,8 @@
 package com.swpp.team5.frameless.ui
 
+import com.swpp.team5.frameless.data.orderedPublishers
+import com.swpp.team5.frameless.data.PublisherListFilter
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -354,7 +357,7 @@ internal fun FrameLESSApp(
                                 HomePresence(news::ensureHomeLoaded)
                                 PortalHomeScreen(
                                 stories = news.discovery.homeStories,
-                                subscribedPublishers = news.feed.publishers.filter { it.isFollowed },
+                                subscribedPublishers = news.feed.publishers.orderedPublishers(PublisherListFilter.SUBSCRIBED),
                                 isLoading = news.discovery.isHomeLoading,
                                 error = news.discovery.homeError,
                                 isOffline = news.discovery.isHomeOffline,
@@ -501,6 +504,7 @@ internal fun FrameLESSApp(
                                 )
                                 ProfilePage.SOURCES -> PortalFollowedPublishersScreen(
                                     publishers = news.feed.publishers,
+                                    viewerId = session?.user?.id,
                                     onBack = { profilePage = ProfilePage.OVERVIEW },
                                     isGuest = session == null,
                                     pendingPublisherCodes = news.feed.sourceMutationPublisherCodes,

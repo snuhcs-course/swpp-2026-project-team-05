@@ -77,6 +77,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.swpp.team5.frameless.data.PublisherListFilter
+import com.swpp.team5.frameless.data.orderedPublishers
 import com.swpp.team5.frameless.BuildConfig
 import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.ui.components.PublisherLogo
@@ -724,15 +726,23 @@ internal fun PortalFollowedPublishersScreen(
     onToggle: (PublisherItem, Boolean) -> Unit,
     isGuest: Boolean = false,
     pendingPublisherCodes: Set<String> = emptySet(),
-    errors: Map<String, String> = emptyMap()
+    errors: Map<String, String> = emptyMap(),
+    viewerId: String? = null
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable(viewerId, isGuest) { mutableStateOf("") }
+    var selectedFilter by rememberSaveable(viewerId, isGuest) { mutableStateOf(PublisherListFilter.ALL) }
     val matchingQuery = query.trim()
-    val matches = remember(publishers, matchingQuery) {
-        publishers.filter { it.name.contains(matchingQuery, ignoreCase = true) }
+    val visible = remember(publishers, selectedFilter) { publishers.orderedPublishers(selectedFilter) }
+    val matches = remember(visible, matchingQuery) {
+        visible.filter { it.name.contains(matchingQuery, ignoreCase = true) }
     }
-    val resultsState = rememberLazyListState()
-    LaunchedEffect(matchingQuery.lowercase(java.util.Locale.ROOT)) { resultsState.scrollToItem(0) }
+    val allResultsState = rememberLazyListState()
+    val subscribedResultsState = rememberLazyListState()
+    val resultsState = if (selectedFilter == PublisherListFilter.ALL) allResultsState else subscribedResultsState
+    LaunchedEffect(matchingQuery.lowercase(java.util.Locale.ROOT)) {
+        allResultsState.scrollToItem(0)
+        subscribedResultsState.scrollToItem(0)
+    }
     Column(Modifier.fillMaxSize().background(PortalPage).testTag("subscription-management")) {
         ProfileDetailHeader(
             title = "구독 관리",
@@ -740,11 +750,14 @@ internal fun PortalFollowedPublishersScreen(
                 else "관심 언론사를 구독하거나 해지할 수 있어요.",
             onBack = onBack
         )
+        PublisherListControls(selectedFilter) { selectedFilter = it }
         PublisherManagementSearch(query) { query = it }
         LazyColumn(Modifier.weight(1f).testTag("subscription-management-results"),
             state = resultsState, contentPadding = PaddingValues(bottom = 24.dp)) {
             if (publishers.isEmpty()) {
                 item { EmptyPortalSection("표시할 언론사가 없어요") }
+            } else if (selectedFilter == PublisherListFilter.SUBSCRIBED && visible.isEmpty()) {
+                item { EmptyPublisherSubscriptions { selectedFilter = PublisherListFilter.ALL } }
             } else if (matches.isEmpty()) {
                 item { EmptyPortalSection("일치하는 언론사가 없어요") }
             } else itemsIndexed(matches, key = { _, publisher -> publisher.code }) { index, publisher ->

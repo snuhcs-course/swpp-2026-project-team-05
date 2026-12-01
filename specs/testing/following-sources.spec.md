@@ -5,7 +5,7 @@
 | Status | Implemented API/Web contract; Android navigation superseded by story-feed spec |
 | Owner | Following sources feature owner |
 | Source requirements | [`../features/news-app-features.md`](../features/news-app-features.md) §11; [`story-feed.spec.md`](story-feed.spec.md) |
-| Last reviewed | 2026-11-25 |
+| Last reviewed | 2026-12-02 |
 
 ## Scope
 
@@ -19,7 +19,7 @@ independent of follows.
 ### Non-goals
 
 - Recommendation, ranking, inferred preferences, notifications, blocks,
-  publisher editions, source ordering, or category-specific follows.
+  publisher editions, custom source ordering, or category-specific follows.
 - Changing article analysis, shared propositions, findings, or comparison
   evidence based on user follows.
 - Testing editorial correctness of stored analysis.
@@ -163,8 +163,8 @@ independent of follows.
 
 ## Undefined behavior
 
-- V1 does not guarantee order among followed publishers; feed rows remain
-  ordered by the ordinary article ordering contract.
+- Publisher catalog and subscription order follow `publisher-directory.spec.md`;
+  feed rows retain the ordinary article ordering contract.
 - If a publisher becomes unselectable during editing, the next Save may reject
   the stale draft and require a publisher-list refresh.
 - Simultaneous updates from several clients use last committed request wins and

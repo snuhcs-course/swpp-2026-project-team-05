@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | Implemented baseline |
 | Version | 0.8 |
-| Date | 2026-11-25 |
+| Date | 2026-12-02 |
 | Clients | Android and Web |
 | API | Django JSON API |
 | Database | Supabase PostgreSQL |
@@ -599,6 +599,18 @@ PUT /api/v1/me/followed-publishers
 
 The replacement body is `{"publisher_codes": [...]}`. It may be empty, is
 idempotent, rejects unknown or unselectable publishers, and commits atomically.
+Retained subscriptions keep their existing `followed_at`. Newly subscribed
+publishers append in subscription order; unsubscribing and subscribing again
+moves an outlet to the end. A simultaneous batch uses name order for new rows.
+The response `publisher_codes` is ordered oldest subscription first, with name
+and code breaking exact timestamp ties.
+
+The catalog is ordered by normalized publisher name: Korean names in 가나다
+order, then other names alphabetically (case-insensitive), with code as a stable
+tie-breaker. Display names are unchanged. Each catalog item includes nullable
+`follow_order` (zero-based); it is null for guests/unsubscribed outlets. The
+order is derived from existing follow timestamps, without an extra DB column.
+Catalog ordering does not change article, story, or analysis ordering.
 
 `scope=FOLLOWING` remains a server query capability. Android Home now selects
 one subscribed publisher through rounded-square logos and uses its exact article
@@ -607,16 +619,27 @@ implemented Following control until its own navigation is redesigned.
 
 ### 11.3 Android interaction
 
+- News → `언론사` and MY → `구독 관리` share a compact, theme-aware
+  `전체` / `구독` segmented control above the list. `전체` starts selected
+  and uses name order; `구독` shows only followed outlets in subscription order.
+  Search in management filters within the selected mode, locally, without
+  another network request. Each mode has its own scroll position, retained
+  when opening a publisher and returning. No subscriptions has its own calm
+  empty state with `전체 언론사 보기`; selecting a filter never forces login.
+  A failed subscription change preserves the confirmed row; a successful last
+  cancellation shows the empty state. Home subscription logos and its initial
+  publisher selection use the same oldest-first order.
+
 - The `언론사` News tab is the primary publisher directory and subscription
   surface. Each publisher block exposes identity, one subscription action, and
   up to three plain headlines and two photo cards from five recent articles
   (a lone photo candidate joins the text headlines instead),
   using the shared layout in [Article images §10](article-images.md#10-discovery-thumbnails-and-publisher-previews).
 - MY exposes a second `구독한 언론사 관리` entry to the same account data.
-  It reuses the publisher directory's rounded subscription button: `+ 구독`
+  It reuses the publisher directory's text subscription action: `+ 구독`
   when unsubscribed and `✓ 구독 중` when subscribed. Tapping the latter cancels
-  the subscription. Use a quiet filled pill, no outline, and theme colors
-  (charcoal/light text in dark mode; pale gray/dark text in light mode).
+  the subscription. Use no permanent fill or outline, with the shared theme
+  colors and a muted confirmed state.
   Keep the button footprint stable across pending/confirmed states, and retain
   its current-state semantics and at least 48dp interaction target. The row
   itself is not a duplicate switch or action. Do not repeat the subscription

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from django.db import transaction
 
+from .publisher_ordering import publisher_name_key
+
 from .models import (
     ArticleVisibility,
     Publisher,
@@ -34,10 +36,8 @@ def replace_followed_publishers(*, user: UserAccount, codes: list[str]) -> list[
 
     UserAccount.objects.select_for_update().get(pk=user.pk)
     normalized = list(dict.fromkeys(codes))
-    publishers = list(
-        selectable_publishers()
-        .filter(code__in=normalized)
-        .order_by("display_order", "name_ko", "code")
+    publishers = sorted(
+        selectable_publishers().filter(code__in=normalized), key=publisher_name_key,
     )
     known = {publisher.code for publisher in publishers}
     invalid = set(normalized) - known
@@ -53,7 +53,10 @@ def replace_followed_publishers(*, user: UserAccount, codes: list[str]) -> list[
         publisher_id__in=desired_ids
     ).delete()
     UserPublisherFollow.objects.bulk_create([
-        UserPublisherFollow(user=user, publisher_id=publisher_id)
-        for publisher_id in desired_ids - existing_ids
+        UserPublisherFollow(user=user, publisher_id=publisher.id)
+        for publisher in publishers if publisher.id not in existing_ids
     ])
-    return [publisher.code for publisher in publishers]
+    follows = UserPublisherFollow.objects.filter(user=user).select_related("publisher")
+    return [follow.publisher.code for follow in sorted(
+        follows, key=lambda follow: (follow.followed_at, publisher_name_key(follow.publisher)),
+    )]

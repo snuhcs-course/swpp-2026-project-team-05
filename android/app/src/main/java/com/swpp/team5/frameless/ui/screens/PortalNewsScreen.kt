@@ -24,6 +24,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -66,6 +70,8 @@ import com.swpp.team5.frameless.ui.components.PublisherArticleGroup
 import com.swpp.team5.frameless.ui.components.teaser
 import com.swpp.team5.frameless.ui.components.discoveryFeedBlocks
 import com.swpp.team5.frameless.ui.components.discoveryFeedItems
+import com.swpp.team5.frameless.data.PublisherListFilter
+import com.swpp.team5.frameless.data.orderedPublishers
 import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.ui.theme.Fl
 import com.swpp.team5.frameless.ui.viewmodel.NewsSection
@@ -99,6 +105,9 @@ internal fun PortalNewsScreen(
     onPublisherDirectoryRetry: () -> Unit = onRetry,
     showReadingGuide: Boolean = true
 ) {
+    var publisherFilter by rememberSaveable(session?.user?.id) { mutableStateOf(PublisherListFilter.ALL) }
+    val allPublishersState = rememberLazyListState()
+    val subscribedPublishersState = rememberLazyListState()
     state.activePublisher?.let { publisher ->
         PublisherPage(
             publisher = publisher,
@@ -124,6 +133,9 @@ internal fun PortalNewsScreen(
         when (state.newsSection) {
             NewsSection.PUBLISHERS -> PublisherDirectory(
                 publishers = publishers,
+                selectedFilter = publisherFilter,
+                onFilter = { publisherFilter = it },
+                listState = if (publisherFilter == PublisherListFilter.ALL) allPublishersState else subscribedPublishersState,
                 onPublisher = onPublisher,
                 onArticle = onArticle,
                 onSubscription = onSubscription,
@@ -299,6 +311,9 @@ private fun AnalysisGuideCard(onClick: () -> Unit) {
 @Composable
 private fun PublisherDirectory(
     publishers: List<PublisherItem>,
+    selectedFilter: PublisherListFilter,
+    onFilter: (PublisherListFilter) -> Unit,
+    listState: LazyListState,
     onPublisher: (PublisherItem) -> Unit,
     onArticle: (String) -> Unit,
     onSubscription: (PublisherItem, Boolean) -> Unit,
@@ -308,18 +323,25 @@ private fun PublisherDirectory(
     error: String?,
     onRetry: () -> Unit
 ) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
-        item { Spacer(Modifier.height(10.dp).background(Fl.Inset).fillMaxWidth()) }
-        if (publishers.isEmpty()) {
-            when {
-                isLoading -> item { PortalInlineLoading() }
-                error != null -> item { PortalEmpty("언론사를 불러오지 못했어요", error, "다시 시도", onRetry) }
-                else -> item { PortalEmpty("표시할 언론사가 없어요", "새 기사가 들어오면 이곳에서 볼 수 있어요") }
-            }
-        } else {
-            items(publishers, key = PublisherItem::code) { publisher ->
-                PublisherBlock(publisher, onPublisher, onArticle, onSubscription,
-                    publisher.code in pendingSubscriptionCodes, subscriptionErrors[publisher.code])
+    val visible = remember(publishers, selectedFilter) { publishers.orderedPublishers(selectedFilter) }
+    Column(Modifier.fillMaxSize()) {
+        PublisherListControls(selectedFilter, onFilter)
+        LazyColumn(Modifier.weight(1f).testTag("publisher-directory-results"), state = listState,
+            contentPadding = PaddingValues(bottom = 20.dp)) {
+            item { Spacer(Modifier.height(10.dp).background(Fl.Inset).fillMaxWidth()) }
+            if (publishers.isEmpty()) {
+                when {
+                    isLoading -> item { PortalInlineLoading() }
+                    error != null -> item { PortalEmpty("언론사를 불러오지 못했어요", error, "다시 시도", onRetry) }
+                    else -> item { PortalEmpty("표시할 언론사가 없어요", "새 기사가 들어오면 이곳에서 볼 수 있어요") }
+                }
+            } else if (visible.isEmpty()) {
+                item { EmptyPublisherSubscriptions { onFilter(PublisherListFilter.ALL) } }
+            } else {
+                items(visible, key = PublisherItem::code) { publisher ->
+                    PublisherBlock(publisher, onPublisher, onArticle, onSubscription,
+                        publisher.code in pendingSubscriptionCodes, subscriptionErrors[publisher.code])
+                }
             }
         }
     }
@@ -610,7 +632,7 @@ private fun PortalInlineRetry(message: String, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun PortalEmpty(
+internal fun PortalEmpty(
     title: String,
     detail: String,
     action: String? = null,

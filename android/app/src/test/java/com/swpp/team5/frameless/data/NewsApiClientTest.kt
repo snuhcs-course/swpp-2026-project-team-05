@@ -226,18 +226,20 @@ class NewsApiClientTest {
     @Test
     fun newsEndpointsParseFeedDetailAndGroundedComparison() = runBlocking {
         responses += Response(200, """{"items":[
-          {"code":"yna","name":"연합뉴스","logo_url":"https://img.example/yna.png","is_followed":true,
+          {"code":"yna","name":"연합뉴스","logo_url":"https://img.example/yna.png","is_followed":true,"follow_order":3,
            "recent_articles":[{"id":"a1","title":"정책 추진","published_at":"2026-10-31T12:00:00+09:00"}]},
           {"code":"mbc","name":"MBC","logo_url":null}
         ]}""")
         val publishers = client.publishers("token")
         assertEquals(listOf("yna", "mbc"), publishers.map { it.code })
         assertTrue(publishers[0].isFollowed)
+        assertEquals(3, publishers[0].followOrder)
+        assertNull(publishers[1].followOrder)
         assertEquals("a1", publishers[0].recentArticles.single().id)
         assertNull(publishers[1].logoUrl)
 
         responses += Response(200, """{"publisher_codes":["yna","mbc"]}""")
-        assertEquals(setOf("yna", "mbc"), client.replaceFollowedPublishers("token", setOf("mbc", "yna")))
+        assertEquals(listOf("yna", "mbc"), client.replaceFollowedPublishers("token", setOf("mbc", "yna")))
         assertEquals("PUT", requests.last().method)
         assertEquals("/api/v1/me/followed-publishers", requests.last().path)
         assertTrue(requests.last().body.contains("publisher_codes"))

@@ -175,8 +175,8 @@ class AuthEntryInstrumentedTest {
         private val article = ArticleDetail("article-1", publisher, "테스트 기사", "기사를 읽습니다.",
             NewsCategory.POLITICS, "2026-12-01T00:00:00Z", "https://example.com/article", StoredAnalysisState.READY)
         override suspend fun publishers(refresh: Boolean) = listOf(publisher.copy(isFollowed = "test" in selected))
-        override suspend fun replaceFollowedPublishers(publisherCodes: Set<String>): Set<String> {
-            follows += publisherCodes; selected = publisherCodes; return selected
+        override suspend fun replaceFollowedPublishers(publisherCodes: Set<String>): List<String> {
+            follows += publisherCodes; selected = publisherCodes; return selected.toList()
         }
         override suspend fun articles(category: NewsCategory?, scope: FeedScope, cursor: String?, query: String?, refresh: Boolean) = ArticlePage(emptyList(), null)
         override suspend fun article(articleId: String, refresh: Boolean) = article
