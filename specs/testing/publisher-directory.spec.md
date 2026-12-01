@@ -43,10 +43,10 @@ supported with a deterministic name-order fallback.
    cancellation reaches the empty state. Tested by:
    `PublisherDirectoryTest.emptySubscriptionsAndConfirmedCancellationStayInPlace`,
    `PortalNavigationInstrumentedTest.subscriptionProgressAndErrorsBelongOnlyToTheirPublisher`.
-6. The restrained segmented control, list spacing and type fit existing light
-   and dark themes without clipping large text. Tip: inspect both screens on
-   the connected phone in both themes and at enlarged font size; automated
-   semantics tests do not establish aesthetic quality.
+6. The restrained segmented control, list spacing and type use existing light
+   and dark themes. Tested by: `PublisherDirectoryTest.directoryControlsFitBothThemes`.
+   Tip: inspect both screens on the connected phone at enlarged font size;
+   automated semantics and host renderings do not establish every device layout.
 
 ## Edge cases and undefined behavior
 

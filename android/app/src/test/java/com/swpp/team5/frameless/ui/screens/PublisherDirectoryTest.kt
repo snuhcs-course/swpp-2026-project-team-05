@@ -11,8 +11,20 @@ import com.swpp.team5.frameless.ui.viewmodel.PortalDiscoveryState
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
+import android.graphics.Canvas
+import android.graphics.Bitmap
+import java.io.File
 import androidx.compose.ui.unit.dp
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w360dp-h760dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PublisherDirectoryTest {
     @get:Rule val compose = createComposeRule()
     private val publishers = listOf(
@@ -23,8 +35,9 @@ class PublisherDirectoryTest {
 
     @Test fun directoryFiltersAndReturnsFromPublisherDetail() {
         val state = mutableStateOf(PortalDiscoveryState(newsSection = NewsSection.PUBLISHERS))
+        val many = publishers + (0..15).map { PublisherItem("extra$it", "가상 언론사 %02d".format(it), null) }
         compose.setContent { FrameLESSTheme {
-            PortalNewsScreen(state.value, publishers, null, rememberLazyListState(),
+            PortalNewsScreen(state.value, many, null, rememberLazyListState(),
                 onSection = {}, onSearch = {}, onTutorial = {}, onRefresh = {}, onRetry = {},
                 onLoadMore = {}, onArticle = {}, onPublisher = { state.value = state.value.copy(activePublisher = it) },
                 onPublisherBack = { state.value = state.value.copy(activePublisher = null) },
@@ -34,6 +47,7 @@ class PublisherDirectoryTest {
         val subscribed = compose.onNodeWithTag("publisher-filter-SUBSCRIBED")
         all.assertIsSelected().assertHeightIsAtLeast(48.dp)
         compose.onNodeWithTag("publisher-directory-results").performScrollToNode(hasTestTag("publisher-block-donga"))
+        val allTop = compose.onNodeWithTag("publisher-block-donga").fetchSemanticsNode().boundsInRoot.top
         subscribed.performClick().assertIsSelected()
         compose.onNodeWithTag("publisher-block-donga").assertDoesNotExist()
         val mbc = compose.onNodeWithTag("publisher-block-mbc").fetchSemanticsNode().boundsInRoot.top
@@ -45,6 +59,34 @@ class PublisherDirectoryTest {
         compose.onNodeWithTag("publisher-block-mbc").assertIsDisplayed()
         all.performClick()
         compose.onNodeWithTag("publisher-block-donga").assertIsDisplayed()
+        assertEquals(allTop, compose.onNodeWithTag("publisher-block-donga").fetchSemanticsNode().boundsInRoot.top, 1f)
+    }
+
+    @Test fun directoryControlsFitBothThemes() {
+        val dark = mutableStateOf(false)
+        lateinit var root: android.view.View
+        compose.setContent { FrameLESSTheme(darkTheme = dark.value) {
+            val view = LocalView.current
+            SideEffect { root = view.rootView }
+            PortalFollowedPublishersScreen(publishers, onBack = {}, onToggle = { _, _ -> })
+        } }
+        fun capture(name: String) {
+            val file = File("build/reports/publisher-ui/$name.png")
+            file.parentFile!!.mkdirs()
+            compose.runOnIdle {
+                val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+                root.draw(Canvas(bitmap))
+                file.outputStream().use { stream -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream) }
+                bitmap.recycle()
+            }
+        }
+        compose.onNodeWithTag("publisher-filter-ALL").assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithText("가나다순").assertIsDisplayed()
+        capture("management-light")
+        compose.onNodeWithTag("publisher-filter-SUBSCRIBED").performClick()
+        compose.runOnIdle { dark.value = true }
+        compose.onNodeWithText("구독한 순서").assertIsDisplayed()
+        capture("management-dark")
     }
 
     @Test fun managementSearchCombinesWithSubscriptionFilter() {
