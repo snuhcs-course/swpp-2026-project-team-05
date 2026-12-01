@@ -305,13 +305,15 @@ private fun NewsReaderContent(
     var lastAnnotationHapticAt by remember(article.id) { mutableStateOf(0L) }
     val coachFinding = titleFindings.firstOrNull() ?: bodyFindings.firstOrNull()
     var annotationFeedback by remember(article.id) { mutableStateOf(0) }
-    val openFinding: (FindingUi) -> Unit = { finding ->
+    fun selectFinding(finding: FindingUi, openComparison: Boolean) {
         userScrollArmed = false
         selected = finding
         annotationFeedback++
-        detailOpen = false
+        detailOpen = openComparison && analysisPeekContent(finding).comparisons.isNotEmpty()
         coach.onFindingOpened()
+        if (detailOpen) coach.onAnnotationNext(true)
     }
+    val openFinding: (FindingUi) -> Unit = { selectFinding(it, openComparison = true) }
     val onReaderUserScroll = rememberUpdatedState {
         userScrollArmed = true
     }
@@ -714,9 +716,9 @@ private fun NewsReaderContent(
                         stepLabel = "1 / 3",
                         title = "읽는 위치에 맞춰 바뀌어요",
                         body = "스크롤하면 가까운 보라색 표현의 설명을 아래에 보여줘요. " +
-                            "원하는 표현을 눌러 직접 선택할 수도 있어요.",
-                        primaryLabel = "다음",
-                        onPrimary = { openFinding(finding) },
+                            "보라색 표현을 누르면 다른 보도와 바로 비교할 수 있어요.",
+                        primaryLabel = "하단 설명 보기",
+                        onPrimary = { selectFinding(finding, openComparison = false) },
                         secondaryLabel = "건너뛰기",
                         onSecondary = coach.onFinish,
                         spotlightClipInRoot = readerViewportBounds,

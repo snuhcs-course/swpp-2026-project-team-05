@@ -72,8 +72,9 @@ precedes an expanded comparison sheet, while direct marker taps remain available
   for loading, partial, unavailable, failed, and empty-result states.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > analysisToggleAddsMarkersWithoutMovingArticleContent`
 - [Component] An analyzed article keeps one fixed-height annotation dock;
-  selecting an in-article marker updates it while the comparison sheet remains
-  closed.\
+  tapping an in-article marker updates it and opens the existing comparison
+  sheet when grounded comparison evidence exists. Source-only markers keep the
+  explanation in the dock.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
 - [Component] The dock exposes an explicit natural-language comparison action,
   and activating it opens the comparison sheet directly at maximum height.\

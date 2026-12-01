@@ -17,8 +17,9 @@ content. Do not leave an empty card, placeholder, extra section spacing or a
 replacement comparison list, including when analysis arrives after the article.
 
 Comparison entry remains in the fixed annotation dock. Tapping a highlighted
-expression selects its dock explanation; tapping the dock opens the existing
-`같은 내용을 다른 기사에서는` sheet. Its overview, publisher paging,
+expression selects its dock explanation and opens the existing
+`같은 내용을 다른 기사에서는` sheet when comparison evidence exists.
+Tapping the dock remains an alternate entry to the same sheet. Its overview, publisher paging,
 `이 기사 읽기`, target Reader focus and Back behavior remain unchanged.
 
 The 118 dp dock, scroll-driven selection, tap acknowledgement, haptics,

@@ -5,7 +5,7 @@
 | Status | Implemented |
 | Owner | Android Reader owner |
 | Clients | Android only |
-| Last reviewed | 2026-11-30 |
+| Last reviewed | 2026-12-01 |
 | Supplements | [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §§5–6 |
 | Test specification | [`../testing/scroll-synced-analysis-peek.spec.md`](../testing/scroll-synced-analysis-peek.spec.md) |
 
@@ -20,8 +20,8 @@ the Reader and keeps one finding in it while the user reads.
 read article → annotation follows the reading position → existing comparison sheet → target Reader
 ```
 
-Direct marker taps select the dock explanation; the dock opens the existing
-comparison sheet. The former top `비교 포인트` preview is removed.
+Direct marker taps and the dock open the existing comparison sheet when
+comparison evidence exists. Scroll selection updates only the dock explanation. The former top `비교 포인트` preview is removed.
 
 ## 2. Scope and non-goals
 
@@ -80,16 +80,18 @@ comparison sheet, target-article navigation, or saving behavior.
 
 ## 5. Interaction and existing flow
 
-- Tapping any analyzed title or body expression selects it immediately in the
-  dock without moving the article. That manual choice survives recomposition,
-  detail open/close, and idle time; the next actual user scroll may replace it
-  when the next actual user scroll reaches another scheduled finding.
-- Repeatedly tapping the already selected expression has the same selection-only
-  behavior. Every deliberate expression tap gives the fixed dock a brief, subtle
-  background response (about 260 ms), including a repeated selection. It never
-  clears/reloads the explanation, moves the article, changes dock height or opens
-  comparison details. Scroll-driven selection and restoration do not pulse.
-  Respect the system animation duration setting; no extra tap haptic is added.
+- A deliberate tap on any analyzed title or body expression immediately selects
+  that finding and opens its existing comparison sheet when the dock has a
+  displayable comparison. This is identical for the current and another finding;
+  it never needs a second tap. Closing the sheet retains that finding in the dock
+  and the same article position. A later user scroll may select another finding.
+- Without displayable comparison evidence, a marker tap selects its explanation
+  in the dock and gives the existing subtle 260 ms response, including repeated
+  taps; it never opens an empty sheet. Plain text and analysis-off text have no
+  comparison tap target. No extra tap haptic is added.
+- Scroll-driven selection, restoration, programmatic movement and initial layout
+  never open the comparison sheet. The candidate schedule, immediate selection,
+  fixed dock bounds and gentle scroll haptics are unchanged.
 - Tapping a comparison-backed dock opens the existing `FindingDetailSheet` for
   the active finding. Closing the sheet returns to the same Reader and leaves
   the annotation selected.
@@ -120,5 +122,5 @@ comparison sheet, target-article navigation, or saving behavior.
   never on every scroll frame or during inertial/programmatic movement.
 - No floating analysis card follows or obscures article text.
 - One dock tap reaches the existing comparison detail and target-article flow.
-- Zero-finding, analysis-off, direct marker, coach, comparison-point, and Back
+- Zero-finding, analysis-off, direct marker, coach, removed top-preview, and Back
   behavior remain explicit and regression-tested.
