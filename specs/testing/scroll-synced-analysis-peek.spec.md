@@ -5,7 +5,7 @@
 | Status | Implemented with documented gaps |
 | Owner | Android Reader owner |
 | Source requirements | [`../features/scroll-synced-analysis-peek.md`](../features/scroll-synced-analysis-peek.md) |
-| Last reviewed | 2026-11-30 |
+| Last reviewed | 2026-12-01 |
 
 ## Scope
 
@@ -64,18 +64,25 @@ selection, and routing into the existing Android comparison flow.
 
 ### Navigation and regression
 
-- [Regression] Repeated expression taps select only and visibly acknowledge the
-  tap in the dock. Content, article position and 118dp bounds remain stable; the
-  comparison sheet appears only after a dock action. The feedback settles back
-  to the original surface and is repeatable.\
-  Tested by: `NewsScreensInstrumentedTest.repeatedMarkerTapsAcknowledgeInTheDockWithoutOpeningDetails`.
+- [Regression] Tapping either a current or another title/body marker opens that
+  exact finding's existing comparison sheet immediately. Closing preserves the
+  dock selection and source geometry; tapping again opens the same finding.\
+  Tested by: `NewsScreensInstrumentedTest.expressionTapsOpenExactComparisonRegardlessOfCurrentSelection`.
+- [Boundary] Repeated source-only taps keep the dock feedback and never open an
+  empty sheet. Plain text and disabled analysis do not expose invisible targets.\
+  Tested by: `NewsScreensInstrumentedTest.sourceOnlyMarkerTapsAcknowledgeWithoutOpeningDetails`,
+  `NewsScreensInstrumentedTest.plainTextAndDisabledAnalysisDoNotOpenComparisons`.
+- [Regression] Scrolling changes only the active highlight/dock, never opens a
+  comparison sheet, and keeps the existing reachable-target and haptic policy.\
+  Tested by: `NewsScreensInstrumentedTest.readerKeepsFixedAnnotationDockAndUpdatesItDuringUserScroll`,
+  `ScrollSyncedAnalysisPeekTest.clusteredFindingsReceiveReachableOrderedTargets`.
 
 - [Component] The dock opens the existing full comparison sheet; closing it
   returns to the same populated dock, and `이 기사 읽기` still routes to the
   grounded target article.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
-- [Regression] Direct marker taps select the dock; the dock opens the existing
-  detail sheet. The former top comparison preview is absent. A manual marker
+- [Regression] Direct marker taps and the dock open the same existing
+  detail sheet when comparison evidence exists. The former top comparison preview is absent. A manual marker
   remains selected until a later user scroll makes another marker eligible.\
   Tested by: `NewsScreensInstrumentedTest.readerAnnotationOpensFullComparisonDetail`,
   `NewsScreensInstrumentedTest.readerDockKeepsComparisonNavigationWithoutTopPoints`
@@ -99,10 +106,23 @@ selection, and routing into the existing Android comparison flow.
   of the existing comparison flow were confirmed before implementation.
 - [x] Implemented assertions name executable tests; gaps remain explicit.
 
-## Repeated-selection verification — 2026-11-30
+## Historical repeated-selection verification — 2026-11-30
+
+The selection-only behavior below was superseded on 2026-12-01 for
+comparison-backed markers. Source-only feedback remains unchanged.
 
 `NewsScreensInstrumentedTest.repeatedMarkerTapsAcknowledgeInTheDockWithoutOpeningDetails`
 passed on the attached Galaxy S22. It observes a repeatable surface response after
 each tap, the original surface after settling, unchanged article/dock bounds and
 content, and no comparison sheet until the dock is pressed. Existing scroll-sync,
 comparison paging and source-only behavior passed in the same 20-case device run.
+
+## Direct comparison tap verification — 2026-12-01
+
+Twelve Reader regressions passed on the connected Galaxy S22. They cover current
+and other TITLE/BODY expression taps, repeated opening after dismissal,
+source-only feedback, plain-text and analysis-off boundaries, the tutorial's
+direct and guided paths, and the existing comparison/target-article flow.
+The scroll test traverses down and back to the first finding while asserting
+that automatic selection never opens a sheet. The scroll candidate and haptic
+implementation is unchanged.

@@ -5,7 +5,7 @@
 | Status | Implemented with documented gaps |
 | Owner | Reader / onboarding feature owner |
 | Source requirements | [`../features/first-run-tutorial.md`](../features/first-run-tutorial.md) |
-| Last reviewed | 2026-11-30 |
+| Last reviewed | 2026-12-01 |
 
 ## Scope
 
@@ -47,9 +47,11 @@ category-label continuity. The removed question-mark action is not a replay entr
   Tip: add a Compose UI test that pages to the third page.
 - [Unit] The category examples used by onboarding list A–G once, each with a real chip label.\
   Tested by: `com.swpp.team5.frameless.ui.screens.ExpressionLabelGuideTest.guideListsEveryRubricCategoryOnceWithTheChipLabel`
-- [Acceptance] Tapping the spotlighted phrase selects it in the annotation dock; `다음`
-  on step 2 opens the comparison sheet with the 3 / 3 callout.\
-  Tip: add a Compose instrumented test in `NewsScreensInstrumentedTest` that passes a `ReaderCoachUi` with a fake step holder.
+- [Component] A spotlighted comparison-backed phrase opens the comparison
+  sheet directly and advances the coach to its comparison callout, without a
+  hidden dock overlay. `하단 설명 보기` still follows the guided dock step.\
+  Tested by: `NewsScreensInstrumentedTest.coachExpressionTapAdvancesToTheVisibleComparisonStep`.
+  Tip: retain a manual pass of the guided button path in addition to coordinator tests.
 - [Acceptance] `로그인하러 가기` on onboarding page 3 opens the login screen and
   onboarding does not reappear after closing it.\
   Tip: add an instrumented test around `FrameLESSApp` with fake view models.

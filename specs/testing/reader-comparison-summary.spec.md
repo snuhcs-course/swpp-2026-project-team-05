@@ -41,7 +41,8 @@ layout and the analysis toggle may change while the Reader remains open.
   `NewsScreensInstrumentedTest.readerAnnotationOpensFullComparisonDetail`.
 - Repeated marker taps, scroll-driven selection, the 118 dp dock and return
   navigation retain their existing behavior. Tested by:
-  `NewsScreensInstrumentedTest.repeatedMarkerTapsAcknowledgeInTheDockWithoutOpeningDetails`,
+  `NewsScreensInstrumentedTest.expressionTapsOpenExactComparisonRegardlessOfCurrentSelection`,
+  `NewsScreensInstrumentedTest.sourceOnlyMarkerTapsAcknowledgeWithoutOpeningDetails`,
   `ScrollSyncedAnalysisPeekTest.clusteredFindingsReceiveReachableOrderedTargets`,
   `NewsScreensInstrumentedTest.sourceOnlyFindingStaysInDockWithoutDetailAction`,
   `NewsViewModelTest.comparisonReaderNavigationPreservesSourceBackStackAndFocus`.

@@ -5,7 +5,7 @@
 | Status | Implemented |
 | Owner | Reader / onboarding feature owner |
 | Related behavior | [`Publisher subscriptions`](news-app-features.md#11-publisher-subscriptions); [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §§4–6 |
-| Last reviewed | 2026-11-30 |
+| Last reviewed | 2026-12-01 |
 
 ## 0. Product decision
 
@@ -35,8 +35,8 @@ was worded differently.
   1. *같은 사건, 다른 표현* — two example sentences with the differing phrase
      highlighted, and the stance sentence above.
   2. *이렇게 읽어요* — three steps (choose an article, follow the explanation as
-     you scroll or tap a phrase to select it, tap the dock to compare) and a note that signing in
-     enables saving.
+     you scroll, tap a purple phrase or the dock to compare) and a note that
+     signing in enables saving.
   3. *7가지 표현 차이* — the A–G chip labels, each with a one-line summary.
 - `건너뛰기`, `시작하기`, and `로그인하러 가기` all mark onboarding as seen.
   `로그인하러 가기` then opens the existing login screen.
@@ -53,7 +53,7 @@ start or consume the coach.
 
 | Step | Spotlight | Primary action |
 | --- | --- | --- |
-| 1 / 3 | First finding (title first, otherwise body; the body scrolls it into view). Copy explains automatic scroll selection and optional direct phrase selection. | Tapping the spotlight or `다음` selects that finding in the annotation dock. |
+| 1 / 3 | First finding (title first, otherwise body; the body scrolls it into view). Copy explains automatic scroll selection and direct phrase comparison. | `하단 설명 보기` selects the dock for step 2. Tapping the spotlight opens a valid comparison directly at step 3; a source-only finding goes to step 2. |
 | 2 / 3 | The fixed annotation dock. Copy explains its classification and opening comparison details. | `다음` opens the comparison sheet. If the finding has no comparisons the label reads `완료` (2 / 2) and ends the coach. |
 | 3 / 3 | Inline callout at the top of the comparison sheet: compare the two expressions and their context previews; `이 기사 읽기` = read the full article in the app; `원문 보기` = open the publisher site. | `완료` ends the coach. |
 

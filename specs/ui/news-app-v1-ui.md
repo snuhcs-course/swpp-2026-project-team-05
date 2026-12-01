@@ -527,10 +527,12 @@ Reader behavior:
   title/body findings and keeps the analysis rail in section 6.5 visible.
 - A marker with multiple categories is one tap target.
 - Overlapping markers render as one target and open one finding.
-- On Android, tapping a marker selects it in the dock in section 6 immediately.
-  During a user scroll, a different finding reaching its scheduled scroll position
-  replaces the dock annotation immediately. Web marker taps select the
-  same finding in the persistent analysis rail.
+- On Android, tapping a marker selects it in the dock and immediately opens its
+  existing comparison sheet when displayable comparison evidence exists,
+  regardless of prior selection. Source-only markers select the dock without an
+  empty sheet. During a user scroll, a different finding reaching its scheduled
+  position replaces only the dock annotation; scrolling never opens a sheet.
+  Web marker taps continue to select the finding in the persistent analysis rail.
 - Updating the dock or opening and closing the comparison sheet preserves source Reader position.
 - `원문 보기` opens the canonical source externally.
 

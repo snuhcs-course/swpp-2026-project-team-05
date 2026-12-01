@@ -163,8 +163,8 @@ private fun HowToPage() {
         fontSize = 16.sp, lineHeight = 25.sp, color = Fl.Ink2)
     Spacer(Modifier.height(4.dp))
     StepCard(1, "기사 고르기", "홈이나 뉴스에서 관심 있는 기사를 골라요. 돋보기로 검색할 수도 있어요.")
-    StepCard(2, "읽으며 설명 확인하기", "스크롤하면 아래 설명이 읽는 위치에 맞춰 바뀌어요. 원하는 보라색 표현을 눌러 직접 선택할 수도 있어요.")
-    StepCard(3, "다른 보도와 비교하기", "하단 설명 바를 누르면 다른 언론사의 표현을 함께 볼 수 있어요. 궁금한 기사는 앱에서 이어 읽어요.")
+    StepCard(2, "읽으며 설명 확인하기", "스크롤하면 아래 설명이 읽는 위치에 맞춰 바뀌어요.")
+    StepCard(3, "다른 보도와 비교하기", "보라색 표현이나 하단 설명 바를 누르면 다른 언론사의 표현을 함께 볼 수 있어요. 궁금한 기사는 앱에서 이어 읽어요.")
     Text("로그인하면 기사를 저장해 두고 나중에 다시 볼 수 있어요.",
         fontSize = 13.sp, lineHeight = 20.sp, color = Fl.Muted, modifier = Modifier.padding(top = 4.dp))
 }
