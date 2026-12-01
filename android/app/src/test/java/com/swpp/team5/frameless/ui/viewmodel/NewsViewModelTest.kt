@@ -276,6 +276,30 @@ class NewsViewModelTest {
     }
 
     @Test
+    fun confirmedSubscriptionOrderControlsHomeSelection() {
+        val repository = FakeNewsDataSource().apply {
+            publisherItems = listOf(yna, mbc)
+            storyHandler = { storyPage("public") }
+            publisherHandler = { code -> ArticlePage(listOf(summary(code)), null) }
+            sourceWriteHandler = { linkedSetOf("mbc", "yna") }
+        }
+        val vm = NewsViewModel(repository)
+        vm.initialize()
+        mainLooper.idle()
+        vm.replaceFollowedPublishers(setOf("yna", "mbc"))
+        mainLooper.idle()
+        assertEquals(0, vm.feed.publishers.single { it.code == "mbc" }.followOrder)
+        assertEquals(1, vm.feed.publishers.single { it.code == "yna" }.followOrder)
+        vm.ensureHomeLoaded()
+        mainLooper.idle()
+        assertEquals("mbc", vm.discovery.selectedHomePublisherCode)
+        assertEquals(listOf("mbc"), repository.publisherRequests)
+        vm.onViewerChanged()
+        mainLooper.idle()
+        assertTrue(vm.feed.publishers.none { it.isFollowed || it.followOrder != null })
+    }
+
+    @Test
     fun homeDoesNotRequestSubscribedStoriesWithoutSubscriptions() {
         val repository = FakeNewsDataSource().apply {
             pages += ArticlePage(emptyList(), null)
@@ -1489,11 +1513,11 @@ class NewsViewModelTest {
             publisherFailure?.let { throw it }
             return publisherGate?.await() ?: publisherItems
         }
-        override suspend fun replaceFollowedPublishers(publisherCodes: Set<String>): Set<String> {
+        override suspend fun replaceFollowedPublishers(publisherCodes: Set<String>): List<String> {
             sourceWrites += publisherCodes.toSet()
             val result = sourceWriteHandler?.invoke(publisherCodes) ?: publisherCodes
             followedCodes = result
-            return result
+            return result.toList()
         }
         override suspend fun articles(category: NewsCategory?, scope: FeedScope,
                                       cursor: String?, query: String?, refresh: Boolean): ArticlePage {

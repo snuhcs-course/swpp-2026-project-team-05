@@ -67,7 +67,7 @@ internal interface NewsService {
     suspend fun me(token: String): NewsUser
     suspend fun logout(token: String)
     suspend fun publishers(token: String?): List<PublisherItem>
-    suspend fun replaceFollowedPublishers(token: String, publisherCodes: Set<String>): Set<String>
+    suspend fun replaceFollowedPublishers(token: String, publisherCodes: Set<String>): List<String>
     suspend fun articles(token: String?, category: NewsCategory?, scope: FeedScope,
                          cursor: String? = null, limit: Int = 20,
                          query: String? = null): ArticlePage
@@ -316,7 +316,7 @@ internal class NewsApiClient(baseUrl: String) {
         request("GET", "/api/v1/publishers", token = token)
             .optJSONArray("items").orEmptyObjects().map(::publisher)
 
-    suspend fun replaceFollowedPublishers(token: String, publisherCodes: Set<String>): Set<String> {
+    suspend fun replaceFollowedPublishers(token: String, publisherCodes: Set<String>): List<String> {
         val codes = JSONArray().apply { publisherCodes.sorted().forEach(::put) }
         val root = request(
             "PUT",
@@ -324,7 +324,7 @@ internal class NewsApiClient(baseUrl: String) {
             token = token,
             body = JSONObject().put("publisher_codes", codes)
         )
-        return root.optJSONArray("publisher_codes").orEmptyStrings().toSet()
+        return root.optJSONArray("publisher_codes").orEmptyStrings()
     }
 
     suspend fun articles(token: String?, category: NewsCategory?,
@@ -506,6 +506,7 @@ internal class NewsApiClient(baseUrl: String) {
         name = root.requireString("name"),
         logoUrl = root.optString("logo_url").takeIf { root.has("logo_url") && !root.isNull("logo_url") && it.isNotBlank() },
         isFollowed = root.optBoolean("is_followed", false),
+        followOrder = (root.opt("follow_order") as? Number)?.toInt()?.takeIf { it >= 0 },
         recentArticles = root.optJSONArray("recent_articles").orEmptyObjects().map { article ->
             PublisherArticlePreview(
                 id = article.requireString("id"),

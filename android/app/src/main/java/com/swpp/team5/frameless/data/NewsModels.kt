@@ -20,7 +20,8 @@ internal data class PublisherItem(
     val name: String,
     val logoUrl: String?,
     val isFollowed: Boolean = false,
-    val recentArticles: List<PublisherArticlePreview> = emptyList()
+    val recentArticles: List<PublisherArticlePreview> = emptyList(),
+    val followOrder: Int? = null
 )
 
 internal data class PublisherArticlePreview(

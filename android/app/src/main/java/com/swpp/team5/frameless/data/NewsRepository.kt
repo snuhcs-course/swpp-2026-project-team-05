@@ -15,7 +15,7 @@ internal interface NewsDataSource {
     suspend fun trends(): TrendPage = throw NewsApiException("UNSUPPORTED", "트렌드를 불러오지 못했어요.")
     suspend fun recordView(articleId: String) = Unit
     suspend fun publishers(refresh: Boolean = false): List<PublisherItem>
-    suspend fun replaceFollowedPublishers(publisherCodes: Set<String>): Set<String>
+    suspend fun replaceFollowedPublishers(publisherCodes: Set<String>): List<String>
     suspend fun articles(category: NewsCategory?, scope: FeedScope,
                          cursor: String? = null, query: String? = null, refresh: Boolean = false): ArticlePage
     suspend fun stories(category: NewsCategory?, scope: FeedScope,
@@ -130,7 +130,7 @@ internal class NewsRepository(
 
     override suspend fun analyzeLink(url: String): String = service.analyzeLink(optionalToken(), url)
 
-    override suspend fun replaceFollowedPublishers(publisherCodes: Set<String>): Set<String> =
+    override suspend fun replaceFollowedPublishers(publisherCodes: Set<String>): List<String> =
         service.replaceFollowedPublishers(token(), publisherCodes).also {
             reads.invalidate { key -> key is PageKey && key.query.resource in setOf("publishers", "stories", "articles") }
         }

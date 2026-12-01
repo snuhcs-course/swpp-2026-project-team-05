@@ -284,6 +284,14 @@ Root-shell and discovery behavior:
   Only trends expand into a static ordered list. Issue keeps its label fixed
   and swaps a single article title without an expand control. Pause and motion behavior follow
   [Home headline rolling](../features/home-headline-rolling.md).
+- Publisher directory and MY subscription management use the same restrained
+  `전체 | 구독` segmented control above the scrolling list, with separate scroll
+  positions. All uses Korean-first 가나다/name order; subscribed uses oldest
+  subscription first. A quiet right-aligned label identifies the active order.
+  Keep the selection on return from publisher detail, local search within the
+  active filter, and a distinct empty-subscription invitation. Use theme surfaces,
+  a 160ms selection indicator, 48dp targets and no decorative counts/borders.
+  Home subscription logos/default selection use the same subscription order.
 - News uses one text-tab row in this fixed order: `전체 뉴스 | 언론사 | 정치 |
   사회 | 경제`. There is no second category row and no `최신/팔로잉`
   selector.
