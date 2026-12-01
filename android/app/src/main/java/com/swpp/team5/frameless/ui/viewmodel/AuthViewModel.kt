@@ -62,6 +62,7 @@ internal class AuthViewModel(
     private var resendUntil = 0L
     private var resendWait: Job? = null
     private var optionsJob: Job? = null
+    private var registrationFromLogin = true
     var error by mutableStateOf<String?>(null)
         private set
     var fieldErrors by mutableStateOf<Map<String, String>>(emptyMap())
@@ -94,9 +95,10 @@ internal class AuthViewModel(
         }
     }
 
-    fun openRegistration() {
+    fun openRegistration(fromLogin: Boolean = true) {
         refreshCooldowns()
         if (isLoading) return
+        registrationFromLogin = fromLogin
         pane = AuthPane.REGISTRATION
         clearProof()
         loadOptions()
@@ -106,7 +108,7 @@ internal class AuthViewModel(
 
     fun closeRegistration() {
         if (isLoading) return
-        pane = AuthPane.LOGIN
+        pane = if (registrationFromLogin) AuthPane.LOGIN else null
         clearProof()
         error = cooldownMessage(loginCoolingDown)
         fieldErrors = emptyMap()

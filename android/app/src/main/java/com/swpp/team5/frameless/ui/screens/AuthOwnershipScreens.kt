@@ -38,6 +38,19 @@ internal fun AuthDivider(label: String) {
 }
 
 @Composable
+internal fun AuthProviderSection(providers: List<String>, loading: Boolean, onSocial: (String) -> Unit,
+                                 emailLabel: String, onReloadProviders: (() -> Unit)? = null) {
+    if (providers.isNotEmpty()) {
+        SocialAuthButtons(providers, loading, onSocial)
+        AuthDivider(emailLabel)
+    }
+    if (onReloadProviders != null) TextButton(onClick = onReloadProviders, enabled = !loading,
+        modifier = Modifier.testTag("auth-provider-retry")) {
+        Text("다른 로그인 방법 다시 불러오기", fontSize = 12.sp, color = Fl.Muted)
+    }
+}
+
+@Composable
 internal fun SocialAuthButtons(providers: List<String>, loading: Boolean, onSocial: (String) -> Unit,
                                connected: Set<String> = emptySet()) {
     val dark = Fl.Bg.luminance() < 0.5f
@@ -57,7 +70,7 @@ internal fun SocialAuthButtons(providers: List<String>, loading: Boolean, onSoci
                     disabledContentColor = if (isConnected) Fl.Muted else foreground.copy(alpha = .65f))) {
                 Icon(painterResource(if (google) R.drawable.ic_auth_google else R.drawable.ic_auth_kakao), null,
                     tint = if (google) Color.Unspecified else Color(0xFF191919), modifier = Modifier.size(20.dp))
-                Text(if (isConnected) "${if (google) "Google" else "카카오"} 연결됨" else if (google) "Google로 계속하기" else "카카오 로그인",
+                Text(if (isConnected) "${if (google) "Google" else "카카오"} 연결됨" else if (google) "Google로 계속하기" else "카카오로 계속하기",
                     fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 if (isConnected) Icon(painterResource(R.drawable.ic_portal_check), null, Modifier.size(18.dp))

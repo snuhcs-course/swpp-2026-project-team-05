@@ -141,6 +141,13 @@ internal fun FrameLESSApp(
                             auth.closeLogin()
                         }
                     }
+                    val backFromRegistration = {
+                        auth.closeRegistration()
+                        if (!auth.showLogin) {
+                            authDestination = null
+                            pendingSubscriptionCode = null
+                        }
+                    }
                     val socialClient = remember(context) { SocialSignInClient(context) }
                     val providers = configuredSocialProviders(auth.options)
                     val onSocial: (String) -> Unit = { provider ->
@@ -164,7 +171,7 @@ internal fun FrameLESSApp(
                             auth.options.emailEnabled, onVerify = { auth.sendCode("VERIFY") }, onSocial = onSocial,
                             onRetry = auth::openMethods, onBack = dismissAuth)
                     } else if (auth.showRegistration) {
-                        BackHandler { auth.closeRegistration() }
+                        BackHandler { backFromRegistration() }
                         RegistrationScreen(
                             email = auth.registrationEmail,
                             username = auth.registrationUsername,
@@ -178,8 +185,12 @@ internal fun FrameLESSApp(
                             onUsername = { auth.registrationUsername = it },
                             onPassword = { auth.registrationPassword = it },
                             onConfirmation = { auth.registrationConfirmation = it },
-                            onBack = auth::closeRegistration,
-                            onSubmit = auth::register
+                            onBack = backFromRegistration,
+                            onSubmit = auth::register,
+                            socialProviders = providers,
+                            onSocial = onSocial,
+                            onLogin = auth::openLogin,
+                            onReloadProviders = if (auth.optionsFailed) auth::loadOptions else null
                         )
                     } else {
                         BackHandler { dismissAuth() }
@@ -192,7 +203,7 @@ internal fun FrameLESSApp(
                             onIdentifier = { auth.identifier = it },
                             onPassword = { auth.password = it },
                             onLogin = auth::login,
-                            onRegister = auth::openRegistration,
+                            onRegister = { auth.openRegistration() },
                             onDismiss = dismissAuth,
                             socialProviders = providers,
                             onSocial = onSocial,
@@ -269,8 +280,7 @@ internal fun FrameLESSApp(
                             },
                             onRegister = {
                                 authPrompt = null
-                                auth.openLogin()
-                                auth.openRegistration()
+                                auth.openRegistration(fromLogin = false)
                             }
                         )
                     }
@@ -453,8 +463,7 @@ internal fun FrameLESSApp(
                                 },
                                 onRegister = {
                                     authDestination = AuthDestination.SAVED
-                                    auth.openLogin()
-                                    auth.openRegistration()
+                                    auth.openRegistration(fromLogin = false)
                                 },
                                 onBrowse = { selectTab(PortalTab.NEWS) }
                             ) else NewsSavedScreen(
@@ -533,8 +542,7 @@ internal fun FrameLESSApp(
                         },
                         onRegister = {
                             authPrompt = null
-                            auth.openLogin()
-                            auth.openRegistration()
+                            auth.openRegistration(fromLogin = false)
                         }
                     )
                 }

@@ -39,7 +39,7 @@ class AuthOwnershipInstrumentedTest {
         }
         for (isDark in listOf(false, true)) for (fontScale in listOf(1f, 1.5f)) {
             compose.runOnIdle { dark.value = isDark; scale.value = fontScale }
-            for ((provider, label) in listOf("GOOGLE" to "Google로 계속하기", "KAKAO" to "카카오 로그인")) {
+            for ((provider, label) in listOf("GOOGLE" to "Google로 계속하기", "KAKAO" to "카카오로 계속하기")) {
                 val button = compose.onNodeWithTag("auth-social-$provider").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
                 val text = compose.onNodeWithText(label, useUnmergedTree = true)
                 val layouts = mutableListOf<TextLayoutResult>()
@@ -59,6 +59,57 @@ class AuthOwnershipInstrumentedTest {
         compose.onNodeWithTag("auth-social-GOOGLE").performScrollTo().performClick()
         compose.onNodeWithTag("auth-social-KAKAO").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(listOf("GOOGLE", "KAKAO"), clicks) }
+    }
+
+    @Test fun registrationSharesProviderActionsAndRetryAcrossThemes() {
+        val dark = mutableStateOf(false)
+        val scale = mutableStateOf(1f)
+        val loading = mutableStateOf(false)
+        val providers = mutableStateOf(listOf("GOOGLE", "KAKAO"))
+        val clicks = mutableListOf<String>()
+        var retries = 0
+        var logins = 0
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, scale.value)) {
+                FrameLESSTheme(darkTheme = dark.value) {
+                    RegistrationScreen("draft@example.com", "draft", "", "", loading.value, null,
+                        emptyMap(), {}, {}, {}, {}, {}, {}, socialProviders = providers.value,
+                        onSocial = { clicks += it }, onLogin = { logins++ },
+                        onReloadProviders = if (providers.value.isEmpty()) ({ retries++ }) else null)
+                }
+            }
+        }
+        for (isDark in listOf(false, true)) for (fontScale in listOf(1f, 1.5f)) {
+            compose.runOnIdle { dark.value = isDark; scale.value = fontScale }
+            for ((provider, label) in listOf("GOOGLE" to "Google로 계속하기", "KAKAO" to "카카오로 계속하기")) {
+                val button = compose.onNodeWithTag("auth-social-$provider").performScrollTo()
+                    .assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+                val text = compose.onNodeWithText(label, useUnmergedTree = true)
+                val layouts = mutableListOf<TextLayoutResult>()
+                text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                assertEquals(fontScale, layouts.single().layoutInput.density.fontScale, .001f)
+                assertFalse(layouts.single().didOverflowHeight)
+                assertFalse(layouts.single().isLineEllipsized(0))
+                val b = button.fetchSemanticsNode().boundsInRoot
+                val t = text.fetchSemanticsNode().boundsInRoot
+                assertTrue(t.top >= b.top && t.bottom <= b.bottom)
+                button.performClick()
+            }
+            compose.onNodeWithTag("auth-switch-login").performScrollTo().performClick()
+            compose.onNodeWithContentDescription("뒤로").performScrollTo()
+            capture("auth-signup-$isDark-$fontScale.png")
+        }
+        compose.runOnIdle { assertEquals(4, logins); assertEquals(List(4) { listOf("GOOGLE", "KAKAO") }.flatten(), clicks); loading.value = true }
+        compose.onNodeWithTag("auth-social-GOOGLE").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithTag("auth-social-KAKAO").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithTag("auth-switch-login").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithTag("auth-primary-action").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("처리하는 중…").assertIsDisplayed()
+        compose.runOnIdle { loading.value = false; providers.value = emptyList() }
+        compose.onNodeWithText("또는 이메일로 가입").assertDoesNotExist()
+        compose.onNodeWithTag("auth-provider-retry").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(1, retries) }
     }
 
     @Test fun emailCodeSupportsPasteAndPreservesInputOnFailure() {
