@@ -91,6 +91,22 @@ body-size limit, error envelope, rate-limit Retry-After and bearer transport.
 ## Client flow and rollout
 
 Email form → verification code → original Saved/subscription/reading destination.
+Android login and registration expose the same configured Google/Kakao actions,
+ordering, appearance, loading state and provider retry. These actions use the
+same social identity flow: an existing identity signs in, and a new identity may
+create an account without requiring an email-form draft or email challenge.
+Both actions say “continue” so their meaning is valid on either screen.
+
+All entry points (MY, Saved, article save/reaction, subscriptions and onboarding)
+use this shared flow. Registration opened from login returns to login on back;
+registration opened directly from a guest entry returns to that entry. A separate
+“already have an account” action switches to login without losing the original
+Saved/subscription intent. Cancelling the whole flow clears that pending intent;
+successful authentication preserves the existing destination and applies a
+requested subscription once. Email-code back returns to the draft before leaving
+the authentication flow. Back/switch/provider actions are disabled while a request
+is in flight, and provider cancellation preserves the current pane and form.
+
 Back permits correction without persisting secrets. Resend honors server cooldown;
 wrong/expired codes preserve form input. MY offers verification for legacy accounts
 and explicit provider connection. Login has password recovery. Light/dark mode,

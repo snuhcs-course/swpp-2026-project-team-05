@@ -21,6 +21,54 @@ import org.robolectric.annotation.LooperMode
 @LooperMode(LooperMode.Mode.PAUSED)
 class AuthViewModelTest {
     @Test
+    fun registrationBackRespectsItsEntryAndCodeRoundTrip() {
+        for (fromLogin in listOf(false, true)) {
+            val repository = FakeAuthDataSource()
+            val vm = AuthViewModel(repository)
+            vm.openRegistration(fromLogin); mainLooper.idle()
+            vm.registrationEmail = "reader@example.com"; vm.registrationUsername = "reader"
+            vm.registrationPassword = "private-password"; vm.registrationConfirmation = "private-password"
+            vm.register(); mainLooper.idle()
+            assertEquals(AuthPane.CODE, vm.pane)
+            vm.backFromCode()
+            assertEquals(AuthPane.REGISTRATION, vm.pane)
+            assertEquals("reader@example.com", vm.registrationEmail)
+            vm.closeRegistration()
+            assertEquals(if (fromLogin) AuthPane.LOGIN else null, vm.pane)
+            assertEquals(0, repository.registerCalls)
+            vm.openRegistration(false); vm.openLogin(); vm.openRegistration()
+            vm.closeRegistration()
+            assertEquals(AuthPane.LOGIN, vm.pane)
+        }
+    }
+
+    @Test
+    fun signupSocialCancellationPreservesDraftAndSuccessUsesTheSameLoginFlow() {
+        for (provider in listOf("GOOGLE", "KAKAO")) {
+            val repository = FakeAuthDataSource()
+            val vm = AuthViewModel(repository)
+            vm.openRegistration(false); mainLooper.idle()
+            vm.registrationEmail = "draft@example.com"; vm.registrationPassword = "private-draft"
+            vm.socialSignIn(provider) { throw com.swpp.team5.frameless.data.SocialSignInCancelled() }
+            mainLooper.idle()
+            assertEquals(AuthPane.REGISTRATION, vm.pane)
+            assertEquals("draft@example.com", vm.registrationEmail)
+            assertEquals("private-draft", vm.registrationPassword)
+            assertNull(vm.error)
+            assertEquals(0, repository.mailCalls)
+            assertEquals(0, repository.linkCalls)
+            vm.socialSignIn(provider) { "provider-token" }; mainLooper.idle()
+            assertEquals(session, vm.session)
+            assertNull(vm.pane)
+            assertEquals("", vm.registrationPassword)
+            assertEquals(1, repository.loginCalls)
+            assertEquals(0, repository.registerCalls)
+            assertEquals(0, repository.mailCalls)
+            assertEquals(0, repository.linkCalls)
+        }
+    }
+
+    @Test
     fun rateLimitWaitIsBoundedSeparatePerFormAndNeverReplaysCredentials() {
         var now = 0L
         val repository = FakeAuthDataSource().apply {

@@ -104,7 +104,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Run JVM tests, coverage, lint, and build APK
         working-directory: android
-        run: ./gradlew :app:jacocoDebugUnitTestReport :app:lintDebug :app:assembleDebug --no-daemon
+        run: ./gradlew :app:jacocoDebugUnitTestReport :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
       - name: Enforce tested Android coverage goals
         run: python3 ci/check_coverage.py android android/app/build/reports/jacoco/jacocoDebugUnitTestReport/jacocoDebugUnitTestReport.xml
       - name: Save Android test and coverage evidence
