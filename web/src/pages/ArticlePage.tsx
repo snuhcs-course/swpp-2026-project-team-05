@@ -350,6 +350,26 @@ function EvidenceQuote({ finding, page }: { finding: Finding; page: number }) {
       <blockquote className="border-l-2 border-black pl-4 text-[15px] leading-7 text-zinc-700">
         {before}<mark className="bg-zinc-200 px-0.5 font-semibold text-black">{marker}</mark>{after}
       </blockquote>
+      <PairRationale summary={evidence.comparison_summary} />
+    </div>
+  )
+}
+
+/** The rubric labels a pair's stored summary may start with ("<label>: <reason>"), as the Android reader names them. */
+const PAIR_CATEGORY_LABELS = [
+  '보도 태도가 드러나는 표현', '발언을 규정하는 표현', '행위를 규정하는 표현', '정도를 강조하는 표현',
+  '평가·감정이 담긴 표현', '한쪽의 명명이 반영된 표현', '확신·범주화가 드러나는 표현',
+]
+
+/** Why this pair was marked: its rubric label and the one-line reason written for this pair. */
+function PairRationale({ summary }: { summary: string }) {
+  const label = PAIR_CATEGORY_LABELS.find((name) => summary.startsWith(`${name}:`))
+  const reason = label ? summary.slice(label.length + 1).trim() : ''
+  if (!label || !reason) return null
+  return (
+    <div className="mt-4 border border-zinc-300 bg-zinc-50 px-3 py-2.5">
+      <p className="text-[11px] font-black text-zinc-700">{label}</p>
+      <p className="mt-1 text-sm leading-6 text-zinc-800">{reason}</p>
     </div>
   )
 }
