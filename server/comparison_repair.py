@@ -160,12 +160,12 @@ def build_plan(data):
         keys = {(c["target_article_id"], c["target_scope"], c["target_sentence_start"],
                  c["target_sentence_end"]) for c in old_comparisons}
         pages = {}
-        # Match the existing API's first article per publisher and three-page cap.
+        # Match the existing API: the first article per publisher is its page (every publisher is shown).
         for old in sorted(old_comparisons, key=lambda c: (c["display_rank"], c["id"])):
             if old["id"] not in displayable_ids:
                 continue
             a = articles[old["target_article_id"]]
-            if a["publisher_id"] not in pages and len(pages) < 3:
+            if a["publisher_id"] not in pages:
                 pages[a["publisher_id"]] = a["id"]
         rank = max((c["display_rank"] for c in old_comparisons), default=-1)
         additions, notes, codes, evidence_ids = [], [], set(), []
@@ -176,9 +176,8 @@ def build_plan(data):
             if key in keys:
                 skipped["existing_reverse_sentence"] += 1
                 continue
-            if ((a["publisher_id"] in pages and pages[a["publisher_id"]] != a["id"])
-                    or (a["publisher_id"] not in pages and len(pages) == 3)):
-                skipped["publisher_page_limit"] += 1
+            if a["publisher_id"] in pages and pages[a["publisher_id"]] != a["id"]:
+                skipped["publisher_page_limit"] += 1  # that publisher's page already shows another article
                 continue
             keys.add(key)
             pages[a["publisher_id"]] = a["id"]

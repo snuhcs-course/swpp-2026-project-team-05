@@ -92,4 +92,13 @@ class ExpressionPairTest {
         assertEquals("문장", missing.first)
         assertNull(missing.second)
     }
+
+    @Test
+    fun pairRationaleSplitsLabelAndReasonOnlyForRubricSummaries() {
+        val parsed = pairRationale("정도를 강조하는 표현: 데일리안은 '증가한', 조선일보는 '폭증한'으로 전합니다.")
+        assertEquals("정도를 강조하는 표현", parsed?.first)
+        assertEquals("데일리안은 '증가한', 조선일보는 '폭증한'으로 전합니다.", parsed?.second)
+        assertNull(pairRationale("요약은 표시하지 않음"))
+        assertNull(pairRationale("정도를 강조하는 표현:   "))
+    }
 }

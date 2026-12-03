@@ -41,7 +41,23 @@ internal data class ExpressionSide(
     val phraseInContext: IntRange?
 )
 
-internal data class ExpressionPairUi(val current: ExpressionSide, val compared: ExpressionSide)
+/** [category] and [reason]: the pair's own A–G label and one-line reason, when its stored summary carries them. */
+internal data class ExpressionPairUi(
+    val current: ExpressionSide,
+    val compared: ExpressionSide,
+    val category: String? = null,
+    val reason: String? = null
+)
+
+/** The rubric labels a stored comparison summary may start with ("<label>: <reason>"); see [categoryLabel]. */
+private val PairCategoryLabels = "ABCDEFG".map { categoryLabel(it.toString()) }
+
+/** Splits a comparison summary written as "<category label>: <reason>"; null for any other summary. */
+internal fun pairRationale(summary: String): Pair<String, String>? {
+    val label = PairCategoryLabels.firstOrNull { summary.startsWith("$it:") } ?: return null
+    val reason = summary.removePrefix("$label:").trim()
+    return if (reason.isEmpty()) null else label to reason
+}
 
 internal const val PAIR_HEADING = "표현 비교"
 internal const val PAIR_CURRENT_ROLE = "현재 기사"
@@ -64,9 +80,12 @@ internal fun expressionPairFor(
     val evidence = page.evidence.firstOrNull { it.scope == "BODY" && it.markerText.isNotBlank() }
         ?: page.evidence.firstOrNull { it.markerText.isNotBlank() }
         ?: return null
+    val rationale = pairRationale(evidence.summary)
     return ExpressionPairUi(
         current = expressionSide(sourcePublisher, finding.markerText, finding.sentenceText),
-        compared = expressionSide(page.publisher.name, evidence.markerText, evidence.sentenceText)
+        compared = expressionSide(page.publisher.name, evidence.markerText, evidence.sentenceText),
+        category = rationale?.first,
+        reason = rationale?.second
     )
 }
 
@@ -124,6 +143,20 @@ internal fun ExpressionPairPanel(pair: ExpressionPairUi, modifier: Modifier = Mo
             PairConnector()
             ExpressionSideBlock(PAIR_COMPARED_ROLE, filledTag = false, side = pair.compared)
         }
+        if (pair.category != null && pair.reason != null) {
+            Spacer(Modifier.height(10.dp))
+            PairRationale(pair.category, pair.reason)
+        }
+    }
+}
+
+/** Why this pair was marked: its rubric label and the one-line reason written for this pair. */
+@Composable
+private fun PairRationale(category: String, reason: String) {
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }) {
+        SideTag(category, filled = false)
+        Spacer(Modifier.height(6.dp))
+        Text(reason, fontSize = 13.sp, lineHeight = 19.sp, color = Fl.Ink)
     }
 }
 
