@@ -19,8 +19,10 @@ replacement comparison list, including when analysis arrives after the article.
 Comparison entry remains in the fixed annotation dock. Tapping a highlighted
 expression selects its dock explanation and opens the existing
 `같은 내용을 다른 기사에서는` sheet when comparison evidence exists.
-Tapping the dock remains an alternate entry to the same sheet. Its overview, publisher paging,
-`이 기사 읽기`, target Reader focus and Back behavior remain unchanged.
+Tapping the dock remains an alternate entry to the same sheet. Its comparison
+presentation and publisher paging follow
+[`news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §6.3; `이 기사 읽기`,
+target Reader focus and Back behavior remain unchanged.
 
 The 118 dp dock, scroll-driven selection, tap acknowledgement, haptics,
 analysis toggle, tutorial, economic lens and stored comparison evidence retain

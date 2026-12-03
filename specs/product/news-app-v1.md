@@ -325,12 +325,17 @@ Every finding shows:
 
 When comparisons exist, add `같은 내용을 다른 기사에서는`:
 
-- one proposition-level comparison overview that names the relevant publishers
-  and explains the overall wording pattern once;
-- one publisher per horizontal comparison page;
-- at most three publisher-diverse pages;
+- one stored proposition-level `comparison_overview` per finding, independent
+  of its publisher pages;
+- one publisher per horizontal comparison page for every eligible compared
+  publisher; there is no fixed three-page cap;
 - publisher, target title, publication time, target sentence, highlighted target marker, and original link;
-- multiple evidence sentences from one publisher remain on the same page.
+- multiple evidence sentences from one publisher remain on the same page;
+- render a pair's stored `comparison_summary` as a category and reason only
+  when its displayed evidence has a reviewed
+  `<natural-language category>: <reason>` value with a known category label
+  and a nonblank reason. Clients do not synthesize or rewrite a category or
+  reason from other text.
 
 Each comparison page also links to the compared article's ordinary Reader. The
 target is the existing `Article` identified by `article_id`, not a copied or
@@ -676,7 +681,9 @@ Offset rules:
 - Android must not normalize whitespace before applying source offsets;
 - the server converts database absolute marker offsets into sentence-relative DTO offsets.
 
-The server groups comparisons by publisher and returns at most three pages using persisted display rank, publication time, and stable article ID.
+The server groups eligible comparisons by publisher and returns one page for
+every publisher in stored comparison order; multiple evidence sentences remain
+on that publisher's page. There is no fixed three-page cap.
 
 ## 7. Reviewed data import
 
@@ -826,7 +833,7 @@ regression tests with long target articles and font scaling.
 - source-only finding with no comparison array items;
 - one finding grouped into multiple publisher pages;
 - multiple rows from one publisher grouped together;
-- at most three publisher-diverse pages;
+- every eligible compared publisher has one page, including more than three;
 - target attribution and original URL preserved;
 - malformed stored evidence fails safely instead of creating a wrong highlight;
 - bounded query counts for feed and analysis reads;
