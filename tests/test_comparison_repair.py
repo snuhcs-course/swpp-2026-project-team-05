@@ -183,16 +183,17 @@ class ComparisonRepairTests(unittest.TestCase):
         self.assertFalse(any(c["expression_finding_id"] == fb["id"]
                              for c in build_plan(data)["inserts"]["comparisons"]))
 
-    def test_existing_pages_and_three_publisher_limit_are_preserved(self):
+    def test_existing_pages_are_preserved_and_every_publisher_gets_a_page(self):
+        # A finding that already shows three publishers still gains the way back (the API shows every publisher).
         data, _, b, _, _, _ = fixture()
         fb = finding(data, "B", b, "추진했다")
         for name in ("D", "E", "F"):
             target = article(data, name)
             comparison(data, "B" + name, fb, target, "추진했다", summary="")
         plan = build_plan(data)
-        self.assertFalse(any(c["expression_finding_id"] == fb["id"]
-                             for c in plan["inserts"]["comparisons"]))
-        # A new finding also keeps at most three distinct publisher pages.
+        self.assertTrue(any(c["expression_finding_id"] == fb["id"]
+                            for c in plan["inserts"]["comparisons"]))
+        # A new finding gets one page per publisher that compares it, beyond three: A (the fixture's A→B) and D–G.
         data, _, b, _, _, fc = fixture()
         for name in ("D", "E", "F", "G"):
             target = article(data, name, marker="허용했다")
@@ -202,7 +203,7 @@ class ComparisonRepairTests(unittest.TestCase):
         plan = build_plan(data)
         fb = next(f for f in plan["inserts"]["findings"] if f["article_id"] == b["id"])
         self.assertEqual(len([c for c in plan["inserts"]["comparisons"]
-                              if c["expression_finding_id"] == fb["id"]]), 3)
+                              if c["expression_finding_id"] == fb["id"]]), 5)
 
     def test_invalid_evidence_and_unavailable_articles_are_excluded(self):
         for mutation in ("hidden", "inactive", "unclustered", "stale_target", "stale_source", "wrong_scope", "self"):

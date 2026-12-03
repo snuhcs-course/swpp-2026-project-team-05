@@ -1089,7 +1089,7 @@ class NewsApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["findings"][0]["comparison_articles"], [])
 
-    def test_comparison_pages_are_publisher_diverse_grouped_and_capped_at_three(self):
+    def test_comparison_pages_are_publisher_diverse_grouped_and_show_every_publisher(self):
         finding = self._finding()
         first_sentence = "정부는 정책을 빠르게 추진할 계획이라고 설명했다."
         self.target.body_text = first_sentence + " 정책을 빠르게 집행한다."
@@ -1113,8 +1113,8 @@ class NewsApiTests(TestCase):
 
         response = self.client.get(f"/api/v1/articles/{self.source.id}/analysis", **self.auth)
         pages = response.json()["findings"][0]["comparison_articles"]
-        self.assertEqual(len(pages), 3)
-        self.assertEqual(len({page["publisher"]["code"] for page in pages}), 3)
+        self.assertEqual(len(pages), 4)
+        self.assertEqual(len({page["publisher"]["code"] for page in pages}), 4)
         self.assertEqual(len(pages[0]["evidence"]), 2)
 
     def test_hidden_or_inactive_comparison_target_is_not_exposed(self):

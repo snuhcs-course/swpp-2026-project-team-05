@@ -636,8 +636,7 @@ def _comparison_pages(finding: ExpressionFinding, source_article: Article) -> li
                 for row in rows
             ],
         })
-        if len(pages) == 3:
-            break
+    # Every publisher that words the same point is shown (one page each), so a comparison is visible from both sides.
     return pages
 
 

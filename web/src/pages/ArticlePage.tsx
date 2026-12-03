@@ -361,6 +361,12 @@ const PAIR_CATEGORY_LABELS = [
   '평가·감정이 담긴 표현', '한쪽의 명명이 반영된 표현', '확신·범주화가 드러나는 표현',
 ]
 
+/** Whether the comparisons carry their own category and reason ("<label>: <reason>"). */
+function hasPairRationales(finding: Finding) {
+  return finding.comparison_articles.some((article) => article.evidence.some(
+    (e) => PAIR_CATEGORY_LABELS.some((name) => e.comparison_summary.startsWith(`${name}:`))))
+}
+
 /** Why this pair was marked: its rubric label and the one-line reason written for this pair. */
 function PairRationale({ summary }: { summary: string }) {
   const label = PAIR_CATEGORY_LABELS.find((name) => summary.startsWith(`${name}:`))
@@ -398,6 +404,28 @@ function FindingPanel({ finding }: { finding: Finding }) {
           <p className="mb-5 border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm leading-6 text-zinc-700">
             {overview}
           </p>
+        )}
+        {comparisons > 1 && hasPairRationales(finding) && (
+          <ul aria-label="Every outlet at a glance" className="mb-5 grid gap-1 border border-zinc-300 bg-zinc-50 p-2">
+            {finding.comparison_articles.map((article, index) => {
+              const evidence = article.evidence.find((e) => e.scope === 'BODY' && e.marker.text) ?? article.evidence[0]
+              const label = PAIR_CATEGORY_LABELS.find((name) => evidence?.comparison_summary.startsWith(`${name}:`))
+              return (
+                <li key={article.article_id}>
+                  <button
+                    type="button"
+                    onClick={() => setPage(index)}
+                    className={cn('grid w-full grid-cols-[88px_minmax(0,1fr)_auto] items-center gap-2 px-2 py-1 text-left text-xs',
+                      page === index ? 'bg-white ring-1 ring-black' : 'hover:bg-white')}
+                  >
+                    <span className="truncate font-bold">{article.publisher.name}</span>
+                    <span className="truncate font-serif text-sm font-semibold">“{evidence?.marker.text}”</span>
+                    {label && <span className="truncate text-[11px] text-zinc-500">{label}</span>}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
         )}
         {comparisons > 0 && (
           <div role="tablist" aria-label="Comparison sources" className="mb-5 flex gap-5 overflow-x-auto border-b border-zinc-300">

@@ -111,6 +111,7 @@ import com.swpp.team5.frameless.data.ReaderTextAnchor
 import com.swpp.team5.frameless.data.ComparisonArticleUi
 import com.swpp.team5.frameless.data.EconomicLensUi
 import com.swpp.team5.frameless.data.ViewCardItemUi
+import androidx.compose.foundation.layout.widthIn
 import com.swpp.team5.frameless.data.ViewCardUi
 import com.swpp.team5.frameless.ui.components.PublisherLogo
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -1028,6 +1029,11 @@ internal fun FindingDetailSheet(
         }
     }
     val comparisonOverview = finding.comparisonOverview.ifBlank { finding.explanation }
+    // Pages carry their own category and reason: the glance list replaces the single overview line, which would
+    // only repeat the first page's reason.
+    val pairRationales = remember(finding) {
+        finding.comparisons.any { page -> page.evidence.any { pairRationale(it.summary) != null } }
+    }
     val scope = rememberCoroutineScope()
     var dismissing by remember { mutableStateOf(false) }
     val closeSheet: (() -> Unit) -> Unit = { afterClose ->
@@ -1091,7 +1097,12 @@ internal fun FindingDetailSheet(
                             color = Fl.Ink, modifier = Modifier.testTag("comparison-current-publisher"))
                     }
                 }
-                if (comparisonOverview.isNotBlank()) {
+                if (pairRationales) {
+                    // Every outlet's wording of this point at a glance; a row opens that outlet's page.
+                    AllOutletsAtAGlance(finding, sourcePublisher, pagerState.currentPage) { index ->
+                        scope.launch { pagerState.animateScrollToPage(index) }
+                    }
+                } else if (comparisonOverview.isNotBlank()) {
                     // Stored overview, unchanged; set as a quiet editorial note with a navy rule.
                     Row(
                         Modifier.fillMaxWidth().height(IntrinsicSize.Min)
@@ -1293,6 +1304,56 @@ private fun NewsComparisonPage(
                     uriHandler.openUri(page.originalUrl)
                 })
             }
+        }
+    }
+}
+
+/** One row per outlet: the current article first, then every compared publisher with its words and category. */
+@Composable
+private fun AllOutletsAtAGlance(
+    finding: FindingUi,
+    sourcePublisher: String,
+    currentPage: Int,
+    onSelect: (Int) -> Unit
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 12.dp)
+            .background(Fl.Inset, RoundedCornerShape(10.dp))
+            .border(1.dp, Fl.Line, RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .semantics { contentDescription = "모든 언론사 표현 한눈에 보기" }
+    ) {
+        GlanceRow(sourcePublisher.ifBlank { "현재 기사" }, finding.markerText, "현재 기사", selected = false, onClick = null)
+        finding.comparisons.forEachIndexed { index, page ->
+            val evidence = page.evidence.firstOrNull { it.scope == "BODY" && it.markerText.isNotBlank() }
+                ?: page.evidence.firstOrNull { it.markerText.isNotBlank() }
+            GlanceRow(
+                page.publisher.name, evidence?.markerText.orEmpty(),
+                evidence?.let { pairRationale(it.summary)?.first }.orEmpty(),
+                selected = index == currentPage, onClick = { onSelect(index) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun GlanceRow(publisher: String, phrase: String, note: String, selected: Boolean, onClick: (() -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .background(if (selected) Fl.TintDiff.copy(alpha = 0.35f) else Color.Transparent, RoundedCornerShape(6.dp))
+            .padding(horizontal = 4.dp, vertical = 5.dp)
+            .semantics(mergeDescendants = true) { if (onClick != null) role = Role.Button },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(publisher, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Ink, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.width(76.dp))
+        Text("“$phrase”", fontFamily = Fl.Serif, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Fl.InkDiff,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (note.isNotBlank()) {
+            Spacer(Modifier.width(6.dp))
+            Text(note, fontSize = 10.5.sp, color = Fl.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 104.dp))
         }
     }
 }
