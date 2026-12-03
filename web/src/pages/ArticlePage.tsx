@@ -289,30 +289,6 @@ function FrameOtherOutlets({ lens, title = 'How other outlets see this event' }:
   )
 }
 
-/** How the other outlets on the same event see it, each in its own words. */
-function OtherOutlets({ lens }: { lens: EconomicLens }) {
-  return (
-    <section className="mt-10 border-t-2 border-teal-700 pt-5" aria-label="How other outlets see this event">
-      <h2 className="text-sm font-black text-teal-900">How other outlets see this event</h2>
-      <p className="mt-1 text-xs text-zinc-600">{lens.event}</p>
-      {lens.others.length ? (
-        <div className="mt-4 divide-y divide-zinc-200">
-          {lens.others.map((outlet) => (
-            <div key={outlet.article_id} className="grid gap-1.5 py-3">
-              <Link to={`/articles/${outlet.article_id}`} className="text-sm font-black hover:underline">
-                {outlet.publisher.name}
-              </Link>
-              {outlet.views.map((view, index) => <ViewLine key={index} view={view} />)}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="mt-4 border-y border-zinc-300 py-4 text-sm text-zinc-500">No other outlet's view is available.</p>
-      )}
-    </section>
-  )
-}
-
 function EvidenceQuote({ finding, page }: { finding: Finding; page: number }) {
   const location = useLocation()
   const article = finding.comparison_articles[page]
@@ -465,12 +441,12 @@ export function ArticlePage() {
     && analysisQuery.data?.source_content_hash === articleQuery.data.content_hash
     ? analysisQuery.data : undefined
   const findings = analysis?.findings ?? []
-  const economic = analysis?.economic ?? null
-  // The issue view at the bottom shows for every category; an economy article keeps the economic lens at the top
-  // instead of the frame box.
+  // An article with a view card (any category) shows it at the top in place of the frame box; an economy article
+  // without one keeps the economic lens there.
+  const viewCard = analysis?.view_card ?? null
+  const economic = viewCard ? null : analysis?.economic ?? null
+  // The issue view at the bottom shows for every category.
   const frame = analysis?.frame ?? null
-  // A politics or society article with a view card shows it at the top in place of the frame box.
-  const viewCard = economic ? null : analysis?.view_card ?? null
   const frameHeader = economic || viewCard ? null : frame
   const titleEconomic = useMemo(() => [...economicRanges(economic, 'TITLE'), ...frameRanges(frameHeader, 'TITLE')], [economic, frameHeader])
   const bodyEconomic = useMemo(() => [...economicRanges(economic, 'BODY'), ...frameRanges(frameHeader, 'BODY')], [economic, frameHeader])
@@ -597,7 +573,6 @@ export function ArticlePage() {
                     )}
                   </div>
                 )}
-                {economic && <OtherOutlets lens={economic} />}
                 {frame && <FrameOtherOutlets lens={frame} title={economic ? 'Issue by issue across outlets' : undefined} />}
               </div>
             </aside>

@@ -526,5 +526,12 @@
     "width": 200,
     "height": 200,
     "note": "Original 200px publisher-provided square logo from its Naver press home; no scaling, cropping or recoloring."
+  },
+  "outlet-4b4e421a59": {
+    "source": "https://mimgnews.pstatic.net/image/upload/office_logo/117/2025/07/10/logo_117_100_20250710182019.jpg",
+    "source_page": "https://media.naver.com/press/117",
+    "width": 200,
+    "height": 200,
+    "note": "Original 200px publisher-provided square logo from its Naver press home (마이데일리); JPEG converted to PNG only, no scaling, cropping or recoloring."
   }
 }

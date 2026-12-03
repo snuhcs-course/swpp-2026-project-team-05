@@ -237,8 +237,9 @@ private fun NewsReaderContent(
     val bodyFindings = visibleFindings.filter { it.scope == "BODY" }
     val titleFocus = comparisonFocus?.takeIf { it.scope == "TITLE" }
     val bodyFocus = comparisonFocus?.takeIf { it.scope == "BODY" }
-    val economic = analysis?.economic
-    val viewCard = if (economic == null) analysis?.viewCard else null
+    // Every category shows the view card when it has one; an economy article without one keeps the economic lens.
+    val viewCard = analysis?.viewCard
+    val economic = if (viewCard == null) analysis?.economic else null
     val economicViews = if (analysisEnabled) economic?.views.orEmpty() else emptyList()
     var selected by remember(article.id, initialSelectedFindingId) { mutableStateOf<FindingUi?>(null) }
     var initialSelectionApplied by remember(article.id, initialSelectedFindingId) {
@@ -650,13 +651,6 @@ private fun NewsReaderContent(
                 if (!isOffline && reactionState != null) {
                     ArticleReactionSection(reactionState, onReaction, onReactionRetry,
                         modifier = Modifier.padding(top = 28.dp))
-                }
-                economic?.let { lens ->
-                    Spacer(Modifier.height(28.dp))
-                    OtherOutletsSection(
-                        lens,
-                        onOpenArticle = { onOpenRelatedArticle(it, scroll.value, selected?.id) }
-                    )
                 }
                 Spacer(Modifier.height(36.dp))
             }
@@ -1520,54 +1514,6 @@ private fun EconomicLensCard(lens: EconomicLensUi) {
         } else lens.views.forEach { EconomicViewRow(it) }
     }
 }
-
-/** How the other outlets on the same event see it: a table of publisher and stance with its summary line. */
-@Composable
-private fun OtherOutletsSection(lens: EconomicLensUi, onOpenArticle: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().semantics { contentDescription = "다른 언론사의 시각" }) {
-        HorizontalDivider(color = EconomicInk, thickness = 2.dp)
-        Spacer(Modifier.height(12.dp))
-        Text("다른 언론사는 이 사건을 이렇게 봐요", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = EconomicInk)
-        Text(lens.event, fontSize = 12.sp, color = Fl.Muted)
-        if (lens.others.isEmpty()) {
-            Text("같은 사건을 다룬 다른 기사의 시각이 아직 없어요.", fontSize = 13.sp, color = Fl.Muted,
-                modifier = Modifier.padding(top = 10.dp))
-            return@Column
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(
-            Modifier.fillMaxWidth().background(EconomicTint, RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-        ) {
-            Text("언론사", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EconomicInk,
-                modifier = Modifier.width(OutletColumn))
-            Text("입장 · 한 줄 정리", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EconomicInk)
-        }
-        lens.others.forEach { outlet ->
-            Row(
-                Modifier.fillMaxWidth()
-                    .clickable { onOpenArticle(outlet.articleId) }
-                    .semantics { role = Role.Button; contentDescription = "${outlet.publisher.name} 기사 열기" }
-                    .padding(horizontal = 10.dp, vertical = 10.dp)
-            ) {
-                Row(Modifier.width(OutletColumn).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(outlet.publisher.name, fontSize = 13.sp, lineHeight = 19.sp,
-                        fontWeight = FontWeight.Bold, color = Fl.Ink, modifier = Modifier.weight(1f, fill = false))
-                    Icon(painterResource(R.drawable.ic_portal_chevron_right), contentDescription = null,
-                        tint = Fl.Muted, modifier = Modifier.size(14.dp))
-                }
-                Column(Modifier.weight(1f)) {
-                    val position = outlet.position
-                    if (position != null) EconomicPositionLine(position, fontSize = 13)
-                    else outlet.views.forEach { EconomicViewRow(it) }
-                }
-            }
-            HorizontalDivider(color = Fl.Line)
-        }
-    }
-}
-
-private val OutletColumn = 92.dp
 
 internal fun categoryLabel(code: String): String = when (code) {
     "A" -> "보도 태도가 드러나는 표현"

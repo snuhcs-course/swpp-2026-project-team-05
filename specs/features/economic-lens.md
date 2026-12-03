@@ -115,14 +115,15 @@ each outlet also carry `position` (an object as above, or `null`); an outlet wit
 - Header, under the publisher line: an Economic lens box with the event and this article's views (phrase and label).
 - Title and body: each view sentence is underlined in teal, and its phrase is marked more strongly. A-G markers keep
   their amber highlight inside them.
-- Analysis rail, below the A-G findings: "How other outlets see this event", each other outlet (linked to its
-  article) with its views.
+- An economy article with a view card (server/view_card.py, built like the politics and society cards) shows the
+  "이 기사의 시각" card in place of the Economic lens box, with no teal underlines; the other outlets appear in the
+  card's groups. There is no separate table of the other outlets.
 
 ## Android display
 
 - Reader, under the analysis notice: a "경제 관점" card with the event (사건) and this article's view (이 기사의 시각):
   the position's stance label and summary when it has one, otherwise its views.
 - Title and body: with 표현 분석 on, each view sentence is underlined and its phrase is tinted.
-- Below the body: "다른 언론사는 이 사건을 이렇게 봐요", a table of the other outlets, each row the publisher and its
-  stance label with the summary (its views when it has no position); tapping a row opens its article (back returns to
-  this one).
+- An economy article with a view card shows the "이 기사의 시각" card instead of the "경제 관점" card and without the
+  underlines, like politics and society; tapping an outlet logo in the card opens its article. There is no table of the
+  other outlets below the body.
