@@ -201,7 +201,7 @@ describe('ArticlePage economic lens', () => {
     } satisfies Analysis)
   })
 
-  it('shows the event, this article\'s view in its own words, and how the other outlets see it', async () => {
+  it('shows the event and this article\'s view in its own words, without a table of the other outlets', async () => {
     renderPage()
 
     const header = await screen.findByRole('region', { name: 'Economic lens' })
@@ -214,12 +214,27 @@ describe('ArticlePage economic lens', () => {
     expect(phrase).toHaveClass('decoration-teal-700')
     expect(screen.getByText('이란 평가다.', { selector: '[data-economic-view="sentence"]' })).toHaveClass('decoration-teal-500')
 
-    const others = screen.getByRole('region', { name: 'How other outlets see this event' })
-    expect(within(others).getByRole('link', { name: '연합뉴스' })).toHaveAttribute('href', '/articles/yna-1')
-    expect(within(others).getByText('«집값과 가계부채만 자극할 것이라는 우려»')).toBeInTheDocument()
-    expect(within(others).getByText('Concern')).toBeInTheDocument()
-    expect(within(others).getByText('Rise')).toBeInTheDocument()
-    expect(within(others).queryByText('한은 기준금리 인하')).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'How other outlets see this event' })).not.toBeInTheDocument()
+    expect(screen.queryByText('«집값과 가계부채만 자극할 것이라는 우려»')).not.toBeInTheDocument()
+  })
+
+  it('shows the view card in place of the economic lens when the economy article has one', async () => {
+    vi.mocked(api.analysis).mockResolvedValue({
+      state: 'READY', version: 'test', source_content_hash: 'source-hash', findings: [], economic: lens,
+      view_card: {
+        sentence: '금리 인하에 대해 집값 자극 우려에 초점을 뒀어요.', others: [{ label: '우려를 앞세움', count: 1 }],
+        groups: [{ side: 'against', title: '우려를 앞세운 기사', items: [{ label: '우려를 앞세움', articles: [
+          { article_id: 'yna-1', publisher: yna },
+        ] }] }],
+      },
+    } satisfies Analysis)
+    renderPage()
+
+    const card = await screen.findByRole('region', { name: '이 기사의 시각' })
+    expect(within(card).getByText('금리 인하에 대해 집값 자극 우려에 초점을 뒀어요.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Economic lens' })).not.toBeInTheDocument()
+    expect(screen.queryByText('집값엔 큰 영향을 주지 않을 것', { selector: '[data-economic-view="phrase"]' }))
+      .not.toBeInTheDocument()
   })
 
   it('shows no economic lens for an article without one', async () => {
