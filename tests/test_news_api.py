@@ -1126,6 +1126,62 @@ class NewsApiTests(TestCase):
         response = self.client.get(f"/api/v1/articles/{self.source.id}/analysis", **self.auth)
         self.assertEqual(response.json()["findings"][0]["comparison_articles"], [])
 
+    def test_grouped_outlets_get_pages_in_group_order_and_merge_identical_wordings(self):
+        finding = self._finding()
+        self._comparison(finding, self.target)
+        body = "정부는 정책을 밀어붙인다."
+        others = []
+        for index in range(3):
+            publisher = Publisher.objects.create(
+                code=f"w{index}", name_ko=f"표현사{index}",
+                domain=f"w{index}.example.com", display_order=20 + index,
+            )
+            others.append(self._article(
+                publisher=publisher, title=f"표현 기사 {index}", body=body,
+                published_at=timezone.now() - timedelta(minutes=20 + index),
+                url=f"https://example.com/wording-{index}",
+            ))
+        others[2].visibility = ArticleVisibility.HIDDEN
+        others[2].save(update_fields=["visibility"])
+        start = body.index("밀어붙인다")
+
+        def row(article, phrase="밀어붙인다", marker=(start, start + 5)):
+            return {"article": str(article.id), "phrase": phrase, "scope": "BODY",
+                    "sentence": [0, len(body)], "marker": list(marker)}
+
+        self.source.frame_context = {"fact_bundles": {str(finding.id): [
+            {"label": "이 기사와 다른 쪽", "rows": [
+                row(others[0]), row(others[1]),
+                row(others[0], marker=(0, 3)),  # words not at the stored place
+                row(others[2]),  # hidden
+            ]},
+            {"label": "사실만 전한 곳", "rows": [
+                {**row(self.target, "빠르게"), "marker": [0, 1]},  # already a comparison page
+            ]},
+        ]}}
+        self.source.save(update_fields=["frame_context"])
+
+        response = self.client.get(f"/api/v1/articles/{self.source.id}/analysis", **self.auth)
+        result = response.json()["findings"][0]
+        pages = result["comparison_articles"]
+        self.assertEqual([(page["article_id"], page["group"]) for page in pages], [
+            (str(others[0].id), "이 기사와 다른 쪽"),
+            (str(others[1].id), "이 기사와 다른 쪽"),
+            (str(self.target.id), "사실만 전한 곳"),
+        ])
+        self.assertEqual(pages[0]["evidence"], [{
+            "scope": "BODY",
+            "sentence": {"start": 0, "end": len(body), "text": body},
+            "marker": {"start_in_sentence": start, "end_in_sentence": start + 5, "text": "밀어붙인다"},
+            "target_owner": "", "target_speaker_label": "", "comparison_summary": "",
+        }])
+        self.assertEqual(pages[2]["evidence"][0]["marker"]["text"], "빠르게")
+        self.assertEqual(result["comparison_groups"], [
+            {"label": "이 기사와 다른 쪽",
+             "rows": [{"phrase": "밀어붙인다", "article_ids": [str(others[0].id), str(others[1].id)]}]},
+            {"label": "사실만 전한 곳", "rows": [{"phrase": "빠르게", "article_ids": [str(self.target.id)]}]},
+        ])
+
     def test_malformed_stored_offsets_fail_closed(self):
         finding = self._finding()
         finding.marker_text = "다른 문구"
