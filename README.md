@@ -1,64 +1,92 @@
 # FrameLESS — Iteration 5 Working Demo
 
-This branch starts from the Iteration 5 `main` snapshot (`d9872a2`). FrameLESS
-lets readers inspect source-linked wording differences across reports without
-giving a truth or publisher-bias verdict.
+FrameLESS helps readers inspect how different outlets describe the same event.
+It links highlighted wording to passages from other reports so readers can
+compare the coverage themselves; it does not decide which report is true or
+which outlet is biased.
 
-## Run on Android
+## Run the Android app
 
 Use Android Studio with JDK 21 and Android SDK 37. Check out
 `iteration-5-demo`, open `android/`, sync Gradle, and run the `app`
-configuration on a phone. Continue as a guest; the public feed, articles and
-stored analysis are available without signing in.
+configuration on a phone. Continue as a guest to browse public news, articles,
+and stored analysis.
 
-The standard Reader flow uses the team API at
-`https://frameless-team05-api.vercel.app`. No local backend or model key is
-needed.
+The Reader uses the team API at
+<https://frameless-team05-api.vercel.app>. A local backend and model key are
+not needed for the prepared reading flow.
 
-Build a debug APK from the repository root:
+To build a debug APK from the repository root:
 
 ```bash
 cd android
 ./gradlew :app:assembleDebug
 ```
 
-Output: `android/app/build/outputs/apk/debug/app-debug.apk`.
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+The current Android configuration is version `1.0.0` (`versionCode` 10).
+Merging a change does not update an APK already installed on a phone; install a
+new build from Android Studio or download and install the CI artifact.
 
-## TA demo flow
+## Demo flow
 
-**A reader opens a report, notices a wording difference, checks another
-outlet's evidence and opens that outlet's article.** Rehearsal target: about two
-minutes; this is a suggested pace, not a course time limit.
+The walkthrough follows one reader task from the feed into source-linked
+comparison and back:
 
-| Time | Action | Show |
+| Step | Action | What it demonstrates |
 | --- | --- | --- |
-| 0:00–0:12 | Enter the public feed as a guest. Introduce the app in one sentence. | A reader can start without an account. |
-| 0:12–0:32 | Open a prepared article with a complete body and a comparison-backed expression. | The selected title, outlet and body belong to one article. |
-| 0:32–0:55 | Read and scroll until the bottom note follows a highlighted expression. | The note updates with the expression in view while the article remains readable. |
-| 0:55–1:20 | Open the note; show both outlet phrases and the stored explanation. | The comparison points back to source passages and leaves judgment to the reader. |
-| 1:20–1:42 | Open the compared article, then return to the original. | The other outlet opens as a normal article and the return path works. |
-| 1:42–2:00 | Show Firebase DebugView for the same session, if configured. | Point out `article_open`, `analysis_view`, `comparison_open` and `other_outlet_open` when received. |
+| 1 | Enter the public feed as a guest and open a prepared article. | Public reading starts without account setup. |
+| 2 | Read the article and scroll through an analyzed passage. | The article remains primary; the bottom note follows the relevant highlighted expression. |
+| 3 | Open the note and inspect the compared outlet's wording and explanation. | The comparison is grounded in the stored source passages. |
+| 4 | Open that outlet's article, inspect its available analysis, then return. | A comparison destination is a normal Reader article with a working return path. |
+| 5 | If Firebase is configured, show the corresponding events in DebugView. | The observed session can be checked against the app's privacy-conscious event vocabulary. |
 
-## Prepare the demo
+The main path is:
 
-Choose an article already in the release dataset. Confirm that it opens as a
-guest, has a readable body and visible analysis, and has a comparison with a
-source phrase and displayed explanation. Check that the compared article opens
-and returns to the original. Keep a second confirmed article available.
+```text
+Guest feed → article → scroll-synced note → source-linked comparison
+→ compared article → return to the original
+```
 
-Before the TA meeting, rehearse on the exact build and network to be shown.
-Record its app version, build variant, APK SHA-256, install source, device,
-Android version and API deployment revision. Confirm the comparison flow and,
-for a Firebase-configured build, event receipt in DebugView. Note which alpha
-issues were fixed and retested, which remain open, and the release evidence for
-beta readiness.
+Use an article already present in the release dataset. Before the walkthrough,
+confirm that the article has a readable body, visible analysis, at least one
+comparison with a source phrase and explanation, and an accessible compared
+article. Keep a second confirmed article available in case a request fails.
 
-Firebase is included only when the local
-`android/app/google-services.json` is present; the file is excluded from Git.
-A build without it does not send Firebase telemetry.
+## Verification and release evidence
 
-The Reader uses stored analysis. Do not describe the demo as a live model run
-or claim that FrameLESS determines factual truth or publisher bias. Keep
-credentials, tester identities, article text and search terms out of view.
-If a request fails, record it and switch to the second confirmed article; do
-not substitute mock data as a live result.
+The demo code is synchronized with `main` through `eaece99` (PR #157). The
+repository's **Verify** workflow passed for that commit, and the Vercel API and
+Web deployment checks succeeded. See the [Verify workflow run](https://github.com/snuhcs-course/swpp-2026-project-team-05/actions/runs/47293307838).
+
+The workflow builds Android JVM tests, lint, a debug APK, and instrumentation
+test APKs; it also runs backend and Web checks. CI artifacts are retained for
+14 days. A successful CI run is automated evidence, not a substitute for
+checking the final installed build and its deployed data.
+
+For the release record, identify the exact commit and APK, build variant,
+installation source, device and Android version, API deployment revision, and
+the outcome of the Reader walkthrough. For a Firebase-configured build, verify
+the events in DebugView on the same session. Record alpha feedback, severity,
+and retested fixes before using the build for beta readiness. Do not combine
+results from different builds or deployments as one release result.
+
+Firebase telemetry is enabled only when the local
+`android/app/google-services.json` is present; this configuration file is
+excluded from Git. A build without it does not send Firebase events.
+
+## Demo video
+
+[Watch the Iteration 5 demo](demo/iteration-5-demo.mp4).
+
+The walkthrough presents the guest-to-Reader journey, the scroll-synced
+analysis note, source-linked comparison, and navigation to another outlet's
+article.
+
+## Scope and privacy
+
+The Reader displays stored analysis; the walkthrough does not represent a live
+model run or an editorial accuracy evaluation. Keep credentials, tester
+identities, article text, and search terms out of view. If a request fails,
+record it and continue with the second confirmed article; do not present mock
+data as a live result.
