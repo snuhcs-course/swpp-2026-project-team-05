@@ -55,9 +55,9 @@ article. Keep a second confirmed article available in case a request fails.
 
 ## Verification and release evidence
 
-The demo code is synchronized with `main` through `eaece99` (PR #157). The
-repository's **Verify** workflow passed for that commit, and the Vercel API and
-Web deployment checks succeeded. See the [Verify workflow run](https://github.com/snuhcs-course/swpp-2026-project-team-05/actions/runs/47293307838).
+The demo code is synchronized with `main` through `e0658e5` (PR #160). The
+repository's **Verify** workflow passed for that commit. See the
+[Verify workflow run](https://github.com/snuhcs-course/swpp-2026-project-team-05/actions/runs/47304051967).
 
 The workflow builds Android JVM tests, lint, a debug APK, and instrumentation
 test APKs; it also runs backend and Web checks. CI artifacts are retained for
