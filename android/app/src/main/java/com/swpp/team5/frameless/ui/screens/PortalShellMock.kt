@@ -566,14 +566,10 @@ internal fun PortalProfileScreen(
     val accountName = when {
         session == null -> "FrameLESS 게스트"
         session.user.username.isBlank() || session.user.username.startsWith("reader_", ignoreCase = true) ->
-            "로그인된 계정"
+            "내 계정"
         else -> session.user.username
     }
-    val accountDetail = when {
-        session == null -> "로그인하면 구독과 저장 목록을 동기화할 수 있어요."
-        !session.user.email.isNullOrBlank() -> session.user.email
-        else -> "저장한 기사와 구독이 이 계정에 연결돼 있어요."
-    }
+    val accountDetail = session?.user?.email?.takeIf { it.isNotBlank() }
     LazyColumn(Modifier.fillMaxSize().background(PortalPage)) {
         item {
             Text(
@@ -609,15 +605,17 @@ internal fun PortalProfileScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        accountDetail,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                        color = Fl.Muted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
+                    if (session == null || accountDetail != null) {
+                        Text(
+                            accountDetail ?: "로그인하면 구독과 저장 목록을 동기화할 수 있어요.",
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            color = Fl.Muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
                 }
             }
         }
