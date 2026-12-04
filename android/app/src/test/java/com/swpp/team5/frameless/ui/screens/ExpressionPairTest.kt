@@ -73,6 +73,20 @@ class ExpressionPairTest {
     }
 
     @Test
+    fun toneOrderPutsThisArticlesToneFirstThenFactThenTheOtherTone() {
+        fun toned(id: String, tone: String) = page(evidence("BODY", "문장 $id", "문장")).copy(articleId = id, tone = tone)
+        val pages = listOf(toned("pos", "POS"), toned("none", ""), toned("fact", "FACT"), toned("neg", "NEG"))
+        val negative = finding("문장", "문장").copy(tone = "NEG", comparisons = pages)
+        assertEquals(listOf("neg", "fact", "pos", "none"), pagesInGlanceOrder(negative).map { it.articleId })
+        val factual = negative.copy(tone = "FACT")
+        assertEquals(listOf("fact", "neg", "pos", "none"), pagesInGlanceOrder(factual).map { it.articleId })
+        assertEquals("우려·비판으로 전한 곳", glanceHeading(negative, pages[3]))
+        assertNull(glanceHeading(negative, pages[1]))
+        val untoned = negative.copy(comparisons = pages.map { it.copy(tone = "") })
+        assertTrue(!groupsByTone(untoned))
+    }
+
+    @Test
     fun pagesByCategoryKeepsSameCategoryPagesTogetherAndUncategorisedLast() {
         fun categorised(id: String, summary: String) = page(evidence("BODY", "문장 $id", "문장")).let { base ->
             base.copy(articleId = id, evidence = base.evidence.map { it.copy(summary = summary) })

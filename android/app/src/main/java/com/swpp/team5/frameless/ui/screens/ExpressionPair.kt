@@ -147,6 +147,44 @@ internal fun passageExcerpt(
     )
 }
 
+/** The short name of a wording's tone (server/wording_tone.py); null for no or an unknown tone. */
+internal fun toneLabel(tone: String): String? = when (tone) {
+    "POS" -> "기대·긍정"
+    "FACT" -> "사실 전달"
+    "NEG" -> "우려·비판"
+    else -> null
+}
+
+/** The glance-list heading for the outlets whose wording has [tone]. */
+internal fun toneTitle(tone: String): String? = when (tone) {
+    "POS" -> "기대·긍정으로 전한 곳"
+    "FACT" -> "사실만 전한 곳"
+    "NEG" -> "우려·비판으로 전한 곳"
+    else -> null
+}
+
+/** Whether the glance list groups this highlight's outlets by tone (any page has one) rather than by category. */
+internal fun groupsByTone(finding: FindingUi): Boolean = finding.comparisons.any { toneTitle(it.tone) != null }
+
+/** The glance-list heading a page sits under: its tone's heading, or its category when the list is by category. */
+internal fun glanceHeading(finding: FindingUi, page: ComparisonArticleUi): String? =
+    if (groupsByTone(finding)) toneTitle(page.tone) else pageCategory(page)
+
+/**
+ * The comparison pages in glance-list order. By tone: the current article's own tone first, then 사실 전달, then the
+ * other tone (for a 사실 전달 article: 우려·비판, then 기대·긍정); pages without a tone last. Otherwise by category
+ * ([pagesByCategory]). Pages are only reordered.
+ */
+internal fun pagesInGlanceOrder(finding: FindingUi): List<ComparisonArticleUi> {
+    if (!groupsByTone(finding)) return pagesByCategory(finding.comparisons)
+    val order = when (finding.tone) {
+        "POS" -> listOf("POS", "FACT", "NEG")
+        "NEG" -> listOf("NEG", "FACT", "POS")
+        else -> listOf("FACT", "NEG", "POS")
+    }
+    return finding.comparisons.sortedBy { page -> order.indexOf(page.tone).let { if (it < 0) order.size else it } }
+}
+
 /** A page's own category label from its stored summary; null when the summary carries none. */
 internal fun pageCategory(page: ComparisonArticleUi): String? = pairEvidence(page)?.let { pairRationale(it.summary)?.first }
 

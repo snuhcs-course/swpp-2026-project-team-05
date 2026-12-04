@@ -166,7 +166,9 @@ internal data class ApiComparisonArticle(
     val publishedAt: String,
     val originalUrl: String,
     val body: String,
-    val evidence: List<ApiEvidence>
+    val evidence: List<ApiEvidence>,
+    /** How this outlet's wording presents the fact (server/wording_tone.py): POS, FACT, NEG, or "". */
+    val tone: String = ""
 )
 internal data class ApiFinding(
     val id: String,
@@ -176,7 +178,8 @@ internal data class ApiFinding(
     val marker: ApiMarker,
     val explanation: String,
     val comparisonOverview: String,
-    val comparisons: List<ApiComparisonArticle>
+    val comparisons: List<ApiComparisonArticle>,
+    val tone: String = ""
 )
 /** Economic lens (specs/features/economic-lens.md): the event and each outlet's view of it in its own words. */
 internal data class ApiEconomicView(
@@ -238,7 +241,8 @@ internal data class FindingUi(
     val markerText: String,
     val explanation: String,
     val comparisonOverview: String,
-    val comparisons: List<ComparisonArticleUi>
+    val comparisons: List<ComparisonArticleUi>,
+    val tone: String = ""
 )
 
 internal data class ComparisonEvidenceUi(
@@ -259,7 +263,8 @@ internal data class ComparisonArticleUi(
     val publishedAt: String,
     val originalUrl: String,
     val body: String,
-    val evidence: List<ComparisonEvidenceUi>
+    val evidence: List<ComparisonEvidenceUi>,
+    val tone: String = ""
 )
 
 /** A view of the current article carries its sentence and phrase ranges (UTF-16); other outlets' views do not. */

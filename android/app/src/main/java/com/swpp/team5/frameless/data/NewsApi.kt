@@ -637,9 +637,11 @@ private fun decodeArticleAnalysis(root: JSONObject) = ApiArticleAnalysis(
                             },
                             comparisonSummary = evidence.optString("comparison_summary")
                         )
-                    }
+                    },
+                    tone = target.optString("tone")
                 )
-            }
+            },
+            tone = finding.optString("tone")
         )
     },
     sourceContentHash = root.requireString("source_content_hash"),
