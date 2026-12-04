@@ -5,14 +5,15 @@
                                                        chosen stories (and the member article used as the source)
                                                        -> <batch>/runs.txt
   python pipeline/run.py analyze <batch> [<runs.txt>]  per event: comparison articles, issues, A-G highlights
-  python pipeline/run.py expand <batch>                more comparisons per highlight, only ones a reader can feel
+  python pipeline/run.py expand <batch>                every comparison per highlight a reader can feel; which of
+                                                       them state the same fact; the tone of every wording
   python pipeline/run.py dataset <batch>               the batch in the import format, checked on a local SQLite
   python pipeline/run.py cards <batch>                 the view card of every article
   python pipeline/run.py qc <batch> [--apply]          a second model reads every comparison and card
   python pipeline/run.py drop <batch> <event>          moves a failed event to econ_events/_failed (then dataset again)
   python pipeline/run.py import <batch> --yes          DATABASE_URL: backup, align, dry run, import
-  python pipeline/run.py patch <batch> --yes           DATABASE_URL: expanded highlights, then view cards
-  python pipeline/run.py enrich --yes                  DATABASE_URL: sibling comparisons and wording tone (all events)
+  python pipeline/run.py patch <batch> --yes           DATABASE_URL: highlights with their comparisons both ways,
+                                                       same-fact links, tones, then view cards
 
 <batch> is a folder name under pipeline/econ_events starting with ps_matrix (ps_matrix10, ...). The model is
 FRAMELESS_PIPELINE_MODEL (default claude-opus-5-5 through the Claude Code CLI). See pipeline/README.md.
@@ -177,18 +178,6 @@ def patch(name: str) -> None:
         env=env)
 
 
-def enrich() -> None:
-    from datetime import datetime
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    manage = [REPO / "manage.py", "enrich_comparisons"]
-    run([*manage, "siblings", DB / f"siblings_plan_{stamp}.json"], cwd=REPO)
-    run([*manage, "apply-siblings", DB / f"siblings_plan_{stamp}.json", "--journal",
-         DB / f"siblings_journal_{stamp}.json", "--yes"], cwd=REPO)
-    run([*manage, "tone", DB / f"tone_labels_{stamp}.json"], cwd=REPO)
-    run([*manage, "apply-tone", DB / f"tone_labels_{stamp}.json", "--backup", DB / f"backup_before_tone_{stamp}.json",
-         "--yes"], cwd=REPO)
-
-
 def main(argv: list) -> None:
     if len(argv) < 2:
         sys.exit(__doc__)
@@ -215,9 +204,6 @@ def main(argv: list) -> None:
     elif command == "patch":
         need_db(args)
         patch(args[0])
-    elif command == "enrich":
-        need_db(args)
-        enrich()
     else:
         sys.exit(__doc__)
 

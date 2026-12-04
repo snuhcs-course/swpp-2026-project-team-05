@@ -59,16 +59,26 @@ def run(folder: Path):
     av_path = folder / "angle_view.json"
     av = json.loads(av_path.read_text(encoding="utf-8")) if av_path.exists() else {}
     pub = {f"A{k}": a.get("publisher", "") for k, a in enumerate(m["articles"])}
-    items = []
+    # what an earlier run already checked is not asked again (same two sentences and phrases; the card once checked)
+    old_path = folder / "qc.json"
+    old = json.loads(old_path.read_text(encoding="utf-8")) if old_path.exists() else {}
+    seen = {(c["a"], c["a_phrase"], c["b"], c["b_phrase"]): c for c in old.get("comparisons", [])
+            if c.get("verdict") not in (None, "missing")}
+    items, known = [], {}
     for hn, h in enumerate(ex["highlights"]):
         for i in h.get("shown") or []:
             c = h["candidates"][i]
             phrase = c.get("paired_phrase") if c["source"] == "direct" else c.get("b_phrase")
-            items.append({"id": f"H{hn}:{i}", "a": f"[{pub[h['article']]}] {h['sentence']}", "a_phrase": h["phrase"],
-                          "b": f"[{pub[c['article']]}] {c['sentence']}", "b_phrase": phrase or ""})
+            it = {"id": f"H{hn}:{i}", "a": f"[{pub[h['article']]}] {h['sentence']}", "a_phrase": h["phrase"],
+                  "b": f"[{pub[c['article']]}] {c['sentence']}", "b_phrase": phrase or ""}
+            items.append(it)
+            prior = seen.get((it["a"], it["a_phrase"], it["b"], it["b_phrase"]))
+            if prior:
+                known[it["id"]] = {"id": it["id"], "verdict": prior["verdict"], "reason": prior.get("reason", "")}
     card = av.get("card") or {}
     card_text = None
-    if card.get("sentence"):
+    old_card = old.get("card") if "card_before_qc" in av else None
+    if card.get("sentence") and old_card is None:
         t, ld = lead(m, av["feed"])
         groups = []
         for g in card.get("groups", []):
@@ -90,12 +100,18 @@ def run(folder: Path):
         "sentence_ok=true. others는 같은 사건의 다른 기사들이 카드에서 들어간 묶음(group)과 라벨(label)입니다. "
         "제목·도입부로 보아 묶음이나 라벨이 맞지 않는 기사만 misplaced에 넣으세요(없으면 빈 배열). "
         "카드가 없으면 sentence_ok=true, misplaced=[].\n\n"
-        + json.dumps({"comparisons": items, "card": card_text}, ensure_ascii=False))
-    step = "qc-" + hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:8]
-    cached = folder / "llm" / "qc" / f"{step}.json"
-    out = (json.loads(cached.read_text(encoding="utf-8"))["output"] if cached.exists()
-           else L.ask(folder / "llm" / "qc", step, prompt, copy.deepcopy(SCHEMA), MODEL, "high"))
-    verdict = {x["id"]: x for x in out["comparisons"]}
+        + json.dumps({"comparisons": [it for it in items if it["id"] not in known], "card": card_text},
+                     ensure_ascii=False))
+    if card_text is None and all(it["id"] in known for it in items):
+        out = {"comparisons": [], "card": {"sentence_ok": True, "sentence_reason": "", "misplaced": []}}
+    else:
+        step = "qc-" + hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:8]
+        cached = folder / "llm" / "qc" / f"{step}.json"
+        out = (json.loads(cached.read_text(encoding="utf-8"))["output"] if cached.exists()
+               else L.ask(folder / "llm" / "qc", step, prompt, copy.deepcopy(SCHEMA), MODEL, "high"))
+    verdict = {**known, **{x["id"]: x for x in out["comparisons"] if x["id"] not in known}}
+    if old_card is not None:
+        out["card"], card_text = old_card, True
     result = {"event": m["event"], "comparisons": [{**it, **verdict.get(it["id"], {"verdict": "missing", "reason": ""})}
                                                    for it in items], "card": out["card"] if card_text else None}
     (folder / "qc.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")

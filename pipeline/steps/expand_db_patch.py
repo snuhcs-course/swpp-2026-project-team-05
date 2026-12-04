@@ -1,5 +1,5 @@
 """Replace the stored A-G findings of the analysed events with expand_compare2.py's result: only highlights with a
-comparison a reader can feel, each with up to three comparisons (the paired article first). Nothing else of an event
+comparison a reader can feel, each with every such comparison (the paired article first). Nothing else of an event
 changes: articles, feed visibility, frames, the issue table and the economic lens stay as stored.
 
 Per event folder (matrix.json, issue_positions.json, direct_ag.json, expand_compare2.json):
@@ -8,7 +8,10 @@ Per event folder (matrix.json, issue_positions.json, direct_ag.json, expand_comp
   first), and each finding links to the cluster's shared proposition for its issue or fact (created when missing).
   A paired comparison keeps its A-G code and explanation; an added comparison carries the code and a sentence for the
   kind of difference the judge named. Then every comparison is made to go both ways (mirror_links.py; its journal is
-  written next to the backup).
+  written next to the backup), two comparisons of one highlight that state the same fact are linked to each other
+  both ways (server/comparison_links.py; summary "같은 사실을 <A>는 '<a>'로(<tone>), <B>는 ..."), and every placed
+  wording's tone is stored as frame_context["wording_tone"] (<backup>_links_journal.json holds the added link ids and
+  the tones before).
 
   expand_db_patch.py rehearse <backup.json>       fresh SQLite test database: import the batch datasets, back up,
                                                    patch, check every payload, restore from the backup, compare
@@ -47,8 +50,8 @@ from server.analysis.staged.dataset import _widen  # noqa: E402
 E = EVAL / "econ_events"
 FOLDERS = sorted(Path(p).parent for p in glob.glob(str(E / os.environ.get("EXPAND_BATCH", "ps_matrix*") / "*"
                                                          / "expand_compare2.json")))  # EXPAND_BATCH: one batch only
-BATCHES = [next(p for p in (E / "event_issue_db" / name, E / name) if p.exists()) for name in
-           ["event_issue_dataset_aligned.json"] + [f"event_issue_dataset_batch{n}_aligned.json" for n in (2, 3, 4, 5)]]
+BATCHES = sorted({Path(p).name: Path(p) for d in (E, E / "event_issue_db")  # every imported batch, for rehearse
+                  for p in glob.glob(str(d / "event_issue_dataset*_aligned.json"))}.values(), key=os.path.getmtime)
 CODE = {"평가·감정이 실린 말": "E", "확신·전달 방식(주장·시인·폭로·의혹 등)": "A", "행위의 세기": "C",
         "대상을 부르는 이름": "F", "수치·정도 강조": "D", "초점·빠진 내용": None}
 SUMMARY = {
@@ -138,7 +141,7 @@ def findings_for(folder: Path, by_url: dict, Article, SharedProposition):
             stats["overlapping highlight"] += 1
             continue
         comps, codes, first_expl, seen = [], [], None, set()
-        for i in h["shown"]:
+        for i in h["shown"]:  # every comparison kept and passed by qc_check.py
             c = h["candidates"][i]
             target = arts[c["article"]]
             if target is None:
@@ -160,15 +163,17 @@ def findings_for(folder: Path, by_url: dict, Article, SharedProposition):
             if code and code not in codes:
                 codes.append(code)
             comps.append({"target": target, "scope": tgt[0], "sentence": tgt[1], "marker": tgt[2],
-                          "summary": summary})
+                          "summary": summary, "index": i, "tone": c.get("tone") or ""})
         if not comps:
             stats["no comparison left"] += 1
             continue
         taken.append((m0, m0 + len(marker)))
         group = h["group"] if h["group"] in labels else "EVENT"
+        placed = {c["index"] for c in comps}
         out.append({"event": f"{folder.parent.name}/{folder.name}", "article": own, "scope": scope, "sentence": sentence, "marker": marker,
                     "categories": sorted(codes) or ["E"], "explanation": first_expl or comps[0]["summary"],
-                    "proposition": labels.get(group, m["event"]), "comparisons": comps})
+                    "proposition": labels.get(group, m["event"]), "comparisons": comps, "tone": h.get("tone") or "",
+                    "siblings": [p for p in h.get("siblings", []) if set(p) <= placed]})
         stats["findings"] += 1
         stats["comparisons"] += len(comps)
     stats["articles outside the cluster"] += sum(1 for a in arts.values() if a is None)
@@ -198,22 +203,69 @@ def restore(saved: dict) -> None:
                 obj.save()
 
 
+def at(article, scope: str, sentence: str, marker: str) -> dict:
+    """A placed wording as offsets in the stored title or body."""
+    hay = article.title if scope == "TITLE" else article.body_text
+    s0 = locate(sentence, hay)[0]
+    k0 = s0 + sentence.find(marker)
+    return {"article": str(article.id), "publisher": article.publisher.name_ko, "scope": scope,
+            "sentence": [s0, s0 + len(sentence)], "sentence_text": sentence, "marker": [k0, k0 + len(marker)],
+            "marker_text": marker, "owner": "REPORTER", "speaker": None}
+
+
+def links_and_tones(plans) -> dict:
+    """After patch and mirror: same-fact sibling links both ways, then the tone of every placed wording."""
+    from server import comparison_links as CL
+    from server.analysis.staged.wording import sibling_summary
+    links, tones = [], {}
+    for _, _, _, out in plans:
+        for f in out:
+            own = at(f["article"], f["scope"], f["sentence"], f["marker"])
+            tones.setdefault((own["article"], own["scope"], *own["marker"]), f["tone"])
+            sides = {}
+            for c in f["comparisons"]:
+                sides[c["index"]] = side = at(c["target"], c["scope"], c["sentence"], c["marker"])
+                tones.setdefault((side["article"], side["scope"], *side["marker"]), c["tone"])
+            tone_of = {c["index"]: c["tone"] for c in f["comparisons"]}
+            for i, j in f["siblings"]:
+                a, b = sides[i], sides[j]
+                links.append({"a": a, "b": b, "summary": sibling_summary(
+                    {"publisher": a["publisher"], "phrase": a["marker_text"], "tone": tone_of[i]},
+                    {"publisher": b["publisher"], "phrase": b["marker_text"], "tone": tone_of[j]})})
+    plan = CL.sibling_rows(links)
+    CL.apply_rows(plan["rows"])
+    labels, cache = {}, CL.preload({k[0] for k in tones})  # findings unchanged since: one read
+    for (article, scope, s, e), tone in tones.items():
+        finding, _ = CL.finding_at(article, scope, s, e, cache=cache)
+        if finding is not None and tone and str(finding.id) not in labels:
+            labels[str(finding.id)] = tone
+    previous, written = CL.apply_tones(labels)
+    return {"sibling_rows": [r["id"] for r in plan["rows"]], "skipped": plan["skipped"], "tones_before": previous,
+            "tones_written": written}
+
+
 def patch(plans) -> Counter:
+    """One transaction: one delete, one read of the propositions, then bulk inserts (checks run in memory)."""
+    from mirror_links import check
     from server.models import ExpressionFinding, FindingComparison, SharedProposition
     total = Counter()
+    new_props, new_findings, new_comps = [], [], []
     with transaction.atomic():
+        # every event's articles first, so an article shared by two events keeps what both give it
+        ExpressionFinding.objects.filter(article__in=[a for p in plans for a in p[1]]).delete()
+        stored = {}
+        for p in SharedProposition.objects.filter(story_cluster__in={p[0] for p in plans}).order_by("created_at", "id"):
+            stored.setdefault((p.story_cluster_id, p.normalized_proposition), p)
         for cluster, articles, stats, out in plans:
-            ExpressionFinding.objects.filter(article__in=articles).delete()
-            props = {p.normalized_proposition: p for p in SharedProposition.objects.filter(story_cluster=cluster)}
             for n, f in enumerate(out):
-                prop = props.get(f["proposition"])
+                prop = stored.get((cluster.id, f["proposition"]))
                 if prop is None:
                     prop = SharedProposition(id=uuid.uuid5(NS, f"prop:{cluster.id}:{f['proposition']}"),
                                              story_cluster=cluster, normalized_proposition=f["proposition"],
                                              comparison_overview="")
-                    prop.full_clean()
-                    prop.save()
-                    props[f["proposition"]] = prop
+                    check(prop)
+                    stored[(cluster.id, f["proposition"])] = prop
+                    new_props.append(prop)
                 hay = f["article"].title if f["scope"] == "TITLE" else f["article"].body_text
                 s0 = locate(f["sentence"], hay)[0]
                 m0 = s0 + f["sentence"].find(f["marker"])
@@ -223,8 +275,8 @@ def patch(plans) -> Counter:
                     source_sentence_text=f["sentence"], marker_start=m0, marker_end=m0 + len(f["marker"]),
                     marker_text=f["marker"], categories=f["categories"], explanation=f["explanation"],
                     display_order=n, shared_proposition=prop)
-                finding.full_clean()
-                finding.save()
+                check(finding)
+                new_findings.append(finding)
                 for rank, c in enumerate(f["comparisons"]):
                     thay = c["target"].title if c["scope"] == "TITLE" else c["target"].body_text
                     t0 = locate(c["sentence"], thay)[0]
@@ -236,17 +288,20 @@ def patch(plans) -> Counter:
                         target_marker_start=k0, target_marker_end=k0 + len(c["marker"]),
                         target_marker_text=c["marker"], target_owner="REPORTER", target_speaker_label=None,
                         comparison_summary=c["summary"], display_rank=rank)
-                    comp.full_clean()
-                    comp.save()
+                    check(comp)
+                    new_comps.append(comp)
             total.update(stats)
+        SharedProposition.objects.bulk_create(new_props, batch_size=500)
+        ExpressionFinding.objects.bulk_create(new_findings, batch_size=500)
+        FindingComparison.objects.bulk_create(new_comps, batch_size=500)
     return total
 
 
 def plan_all():
     from server.models import Article, SharedProposition
     by_url = {}
-    for a in Article.objects.select_related("story_cluster").only(
-            "id", "canonical_url", "title", "body_text", "story_cluster"):
+    for a in Article.objects.select_related("story_cluster", "publisher").only(
+            "id", "canonical_url", "title", "body_text", "story_cluster", "publisher__name_ko"):
         by_url.setdefault(norm(a.canonical_url), []).append(a)
     plans, skipped = [], []
     for folder in FOLDERS:
@@ -259,12 +314,24 @@ def plan_all():
 
 
 def snapshot(articles) -> dict:
-    """What the API shows: per article the findings and comparison counts."""
+    """What the API shows: per article the findings and comparison counts (one payload per article: rehearse only)."""
     from server.news_queries import article_analysis_payload
     out = {}
     for a in articles:
         p = article_analysis_payload(a)
         out[str(a.id)] = [(f.get("marker_text"), len(f.get("comparison_articles") or [])) for f in p["findings"]]
+    return out
+
+
+def counts(articles) -> dict:
+    """The same shape from stored rows in one query (publishers compared per highlight), for apply's statistics."""
+    from django.db.models import Count
+    from server.models import ExpressionFinding
+    out = {str(a.id): [] for a in articles}
+    for article_id, marker, n in ExpressionFinding.objects.filter(article__in=articles).annotate(
+            n=Count("comparisons__target_article__publisher", distinct=True)).values_list("article_id", "marker_text",
+                                                                                          "n"):
+        out[str(article_id)].append((marker, n))
     return out
 
 
@@ -280,7 +347,8 @@ if MODE in ("rehearse", "apply"):
     articles = [a for p in plans for a in p[1]]
     saved = backup(articles)
     BACKUP.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
-    before = snapshot(articles)
+    view = snapshot if MODE == "rehearse" else counts
+    before = view(articles)
     print(f"events {len(plans)} | skipped {len(skipped)} {skipped} | backup: findings {len(saved['findings'])}, "
           f"comparisons {len(saved['comparisons'])}")
     total = patch(plans)
@@ -289,16 +357,29 @@ if MODE in ("rehearse", "apply"):
     mstats, inserted = mirror([a.id for a in articles])
     BACKUP.with_name(BACKUP.stem + "_mirror_journal.json").write_text(json.dumps(inserted), encoding="utf-8")
     print(f"mirrored: {dict(mstats)}")
-    after = snapshot(articles)
+    journal = links_and_tones(plans)
+    BACKUP.with_name(BACKUP.stem + "_links_journal.json").write_text(json.dumps(journal, ensure_ascii=False),
+                                                                     encoding="utf-8")
+    print(f"same-fact links: {len(journal['sibling_rows'])} rows, skipped {journal['skipped']} | "
+          f"tones: {journal['tones_written']}")
+    after = view(articles)
     shown = Counter(len(v) for v in after.values())
-    per = Counter(min(n, 3) for v in after.values() for _, n in v)
+    per = Counter(min(n, 6) for v in after.values() for _, n in v)
     print(f"patched: {dict(total)}")
     print(f"API: highlights per article {sum(len(v) for v in after.values()) / len(after):.2f} (before "
           f"{sum(len(v) for v in before.values()) / len(before):.2f}) | comparisons per highlight {dict(sorted(per.items()))}"
           f" | articles with none {shown[0]}")
     if MODE == "rehearse":
+        from server.comparison_links import restore_tones
         restore(saved)
+        restore_tones(journal["tones_before"])
         print("restore check:", "identical" if snapshot(articles) == before else "DIFFERENT")
 elif MODE == "restore":
+    from server.comparison_links import delete_rows, restore_tones
+    links = BACKUP.with_name(BACKUP.stem + "_links_journal.json")
+    if links.exists():
+        journal = json.loads(links.read_text(encoding="utf-8"))
+        delete_rows(journal["sibling_rows"])
+        restore_tones(journal["tones_before"])
     restore(json.loads(BACKUP.read_text(encoding="utf-8")))
-    print("restored", BACKUP)
+    print("restored", BACKUP, "(mirror links: mirror_links.py undo <backup>_mirror_journal.json --yes)")

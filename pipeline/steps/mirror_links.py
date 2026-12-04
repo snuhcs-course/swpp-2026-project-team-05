@@ -16,7 +16,7 @@ import json
 import os
 import sys
 import uuid
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 if __name__ == "__main__":
@@ -35,7 +35,18 @@ NS = uuid.UUID("2b6f0c1e-7d43-4a8e-9f51-3c0e5a7d9b22")
 MAX_PUBLISHERS = 100  # the API shows every publisher since the three-page cap was lifted
 
 
+def check(obj) -> None:
+    """The model's own checks without a query per object: related rows are passed as objects (or written in this
+    transaction) and uniqueness is the database constraint's, which fails the whole transaction."""
+    obj.full_clean(exclude=FKS, validate_unique=False, validate_constraints=False)
+
+
+FKS = ["article", "story_cluster", "shared_proposition", "expression_finding", "target_article"]
+
+
 def mirror(article_ids=None):
+    """Reads once (the comparisons, every finding of their target articles with its comparisons, the propositions),
+    decides in memory as rows are added, and writes in bulk."""
     stats, inserted = Counter(), {"findings": [], "comparisons": [], "propositions": []}
     rows = FindingComparison.objects.select_related(
         "expression_finding__article__publisher", "expression_finding__shared_proposition",
@@ -44,35 +55,50 @@ def mirror(article_ids=None):
         ids = list(article_ids)
         rows = rows.filter(expression_finding__article_id__in=ids) | rows.filter(target_article_id__in=ids)
     with transaction.atomic():
-        for c in list(rows):
+        rows = list(rows)
+        targets = {c.target_article_id: c.target_article for c in rows}
+        at, count = defaultdict(list), Counter()  # (article, scope) -> findings in model order; article -> findings
+        for f in ExpressionFinding.objects.filter(article_id__in=list(targets)):
+            f.article = targets[f.article_id]  # loaded already; the comparison's checks read it
+            at[(f.article_id, f.source_scope)].append(f)
+            count[f.article_id] += 1
+        linked = defaultdict(list)  # finding id -> [(target article, its publisher, scope, sentence start, end)]
+        for r in FindingComparison.objects.filter(expression_finding__article_id__in=list(targets)).values_list(
+                "expression_finding_id", "target_article_id", "target_article__publisher_id", "target_scope",
+                "target_sentence_start", "target_sentence_end"):
+            linked[r[0]].append(r[1:])
+        props = {}
+        for p in SharedProposition.objects.filter(
+                story_cluster_id__in={a.story_cluster_id for a in targets.values()}).order_by("created_at", "id"):
+            props.setdefault((p.story_cluster_id, p.normalized_proposition), p)
+        new_props, new_findings, new_comps = [], [], []
+        for c in rows:
             src, tgt = c.expression_finding, c.target_article
             if not _valid_finding(src, src.article) or not _valid_comparison(c, src.article):
                 stats["not shown, skipped"] += 1
                 continue
-            candidates = ExpressionFinding.objects.filter(article=tgt, source_scope=c.target_scope,
-                                                          marker_start__lt=c.target_marker_end,
-                                                          marker_end__gt=c.target_marker_start)
+            candidates = [f for f in at[(tgt.id, c.target_scope)]
+                          if f.marker_start < c.target_marker_end and f.marker_end > c.target_marker_start]
             back = next((f for f in candidates if f.marker_start == c.target_marker_start
                          and f.marker_end == c.target_marker_end), None) or next(iter(candidates), None)
-            if back and FindingComparison.objects.filter(expression_finding=back, target_article=src.article).exists():
+            if back and any(x[0] == src.article_id for x in linked[back.id]):
                 stats["already both ways"] += 1
                 continue
             if back is not None:
-                pubs = set(FindingComparison.objects.filter(expression_finding=back)
-                           .values_list("target_article__publisher_id", flat=True))
+                pubs = {x[1] for x in linked[back.id]}
                 if src.article.publisher_id not in pubs and len(pubs) >= MAX_PUBLISHERS:
                     stats["back finding already shows three publishers"] += 1
                     continue
             if back is None:
                 label = src.shared_proposition.normalized_proposition if src.shared_proposition_id else "같은 사건"
-                prop = SharedProposition.objects.filter(story_cluster_id=tgt.story_cluster_id,
-                                                        normalized_proposition=label).first()
+                prop = props.get((tgt.story_cluster_id, label))
                 if prop is None:
                     prop = SharedProposition(id=uuid.uuid5(NS, f"prop:{tgt.story_cluster_id}:{label}"),
                                              story_cluster_id=tgt.story_cluster_id, normalized_proposition=label,
                                              comparison_overview="")
-                    prop.full_clean()
-                    prop.save()
+                    check(prop)
+                    props[(tgt.story_cluster_id, label)] = prop
+                    new_props.append(prop)
                     inserted["propositions"].append(str(prop.id))
                 back = ExpressionFinding(
                     id=uuid.uuid5(NS, f"finding:{c.id}"), article=tgt, source_scope=c.target_scope,
@@ -80,15 +106,15 @@ def mirror(article_ids=None):
                     source_sentence_text=c.target_sentence_text, marker_start=c.target_marker_start,
                     marker_end=c.target_marker_end, marker_text=c.target_marker_text, categories=src.categories,
                     explanation=c.comparison_summary or src.explanation,
-                    display_order=ExpressionFinding.objects.filter(article=tgt).count(), shared_proposition=prop)
-                back.full_clean()
-                back.save()
+                    display_order=count[tgt.id], shared_proposition=prop)
+                check(back)
+                at[(tgt.id, c.target_scope)].append(back)
+                count[tgt.id] += 1
+                new_findings.append(back)
                 inserted["findings"].append(str(back.id))
                 stats["findings added"] += 1
-            if FindingComparison.objects.filter(expression_finding=back, target_article=src.article,
-                                                target_scope=src.source_scope,
-                                                target_sentence_start=src.source_sentence_start,
-                                                target_sentence_end=src.source_sentence_end).exists():
+            if any(x[0] == src.article_id and x[2:] == (src.source_scope, src.source_sentence_start,
+                                                         src.source_sentence_end) for x in linked[back.id]):
                 stats["same sentence already linked"] += 1
                 continue
             comp = FindingComparison(
@@ -98,11 +124,16 @@ def mirror(article_ids=None):
                 target_marker_start=src.marker_start, target_marker_end=src.marker_end,
                 target_marker_text=src.marker_text, target_owner=c.target_owner,
                 target_speaker_label=c.target_speaker_label, comparison_summary=c.comparison_summary,
-                display_rank=FindingComparison.objects.filter(expression_finding=back).count())
-            comp.full_clean()
-            comp.save()
+                display_rank=len(linked[back.id]))
+            check(comp)
+            linked[back.id].append((src.article_id, src.article.publisher_id, src.source_scope,
+                                    src.source_sentence_start, src.source_sentence_end))
+            new_comps.append(comp)
             inserted["comparisons"].append(str(comp.id))
             stats["comparisons added"] += 1
+        SharedProposition.objects.bulk_create(new_props, batch_size=500)
+        ExpressionFinding.objects.bulk_create(new_findings, batch_size=500)
+        FindingComparison.objects.bulk_create(new_comps, batch_size=500)
     return stats, inserted
 
 

@@ -3,7 +3,7 @@
 팀이 이벤트 배치(ps_matrix4 ~ ps_matrix9)를 만들어 공유 DB에 넣을 때 실제로 돌린 순서와 스크립트를 그대로 옮긴 폴더다. 모든 단계는 `python pipeline/run.py <단계>` 하나로 실행하고, 단계마다 결과를 확인한 뒤 다음 단계로 넘어간다.
 
 ```
-days → pick → analyze → expand → dataset → cards → qc → (drop → dataset) → import → patch → enrich
+days → pick → analyze → expand → dataset → cards → qc → (drop → dataset) → import → patch
 ```
 
 | 단계 | 하는 일 | 모델 | DB |
@@ -11,14 +11,13 @@ days → pick → analyze → expand → dataset → cards → qc → (drop → 
 | `days` | 그날 정치·사회 기사 목록을 받아 여러 언론사가 쓴 사건 묶음을 만든다 | – | – |
 | `pick` | 사람이 고른 사건과 기준 기사를 `runs.txt`에 적는다 | – | – |
 | `analyze` | 사건마다 다른 언론사 기사 수집(네이버 검색·같은 사건 확인), 쟁점·입장, A–G 하이라이트 | ✔ | – |
-| `expand` | 하이라이트마다 비교 기사를 늘리되 독자가 차이를 느끼는 짝만 남긴다 | ✔ | – |
+| `expand` | 하이라이트마다 독자가 차이를 느끼는 비교를 모두 남기고, 그 비교들끼리 같은 사실인지와 표현마다 어조를 정한다 | ✔ | – |
 | `dataset` | 배치를 DB 가져오기 형식으로 만들고 로컬 SQLite에서 가져오기 검사 | – | – |
 | `cards` | 기사마다 시각 카드(이 기사가 사건을 어떤 시각으로 다루는지 + 다른 언론사 묶음) | ✔ | – |
 | `qc` | 다른 모델 호출이 비교와 카드를 하나씩 읽고 통과/실패를 판정, `--apply`로 실패분 제거 | ✔ | – |
 | `drop` | 하이라이트가 없거나 카드가 실패한 사건을 `_failed`로 빼고 `dataset`을 다시 만든다 | – | – |
 | `import` | 백업 → 언론사 정렬 → 드라이런 → 가져오기 | – | 쓰기 |
-| `patch` | 확장된 하이라이트·비교 저장(양방향), 시각 카드 저장 | – | 쓰기 |
-| `enrich` | S7 형제 비교 추가, S8 하이라이트 어조(기대·긍정/사실 전달/우려·비판) 저장 | ✔ | 쓰기 |
+| `patch` | 하이라이트·비교 저장(양방향), 같은 사실끼리 연결, 어조 저장, 시각 카드 저장 | – | 쓰기 |
 
 ## 준비
 
@@ -29,8 +28,7 @@ days → pick → analyze → expand → dataset → cards → qc → (drop → 
 2. 모델: 기본값은 `claude-opus-5-5`이고 Claude Code CLI(`claude -p`)로 호출한다. `claude`가 로그인되어 있어야 한다. 다른 모델은 `FRAMELESS_PIPELINE_MODEL`로 바꾼다(`gemini-*`는 `GEMINI_API_KEY`, `vendor/model`은 OpenRouter `OPENROUTER_API_KEY`).
 3. 환경 변수(파일에 적지 않는다):
    - `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`: 비교 기사 검색
-   - `OPENROUTER_API_KEY`: `enrich` 단계(S7·S8은 서버의 staged 분석 클라이언트로 호출)
-   - `DATABASE_URL`: `import`, `patch`, `enrich`에서만. 이 세 단계는 `--yes`가 있어야 실행된다.
+   - `DATABASE_URL`: `import`, `patch`에서만. 이 두 단계는 `--yes`가 있어야 실행된다.
 4. 작업 폴더 `pipeline/econ_events/`(기사 본문 포함)와 `pipeline/gold2/`는 git에 올리지 않는다.
 
 배치 이름은 `ps_matrix`로 시작해야 한다(`ps_matrix10`, `ps_matrix11` …). 카드·패치 단계가 이 접두어로 배치를 찾는다. 사건 이름은 정치 `p`, 사회 `s`, 경제 `e` + 이전 배치에 이어지는 번호다(`p101`, `s102`).
@@ -69,7 +67,11 @@ python pipeline/run.py expand ps_matrix10
   - `direct_ag.py --reporter`: 기자가 쓴 표현의 A–G 하이라이트 → `direct_ag.json`
   - 경제 사건이면 `econ_event_lens.py`로 경제 관점도 만든다.
 - `<사건>/run.err`, `pos.err`, `ag.err`가 비어 있지 않으면 그 단계가 실패한 것이다. `runs.txt`에 그 사건만 남겨 `analyze`를 다시 돌린다.
-- `expand`는 하이라이트마다 다른 언론사 문장 후보를 KR-SBERT(`snunlp/KR-SBERT-V40K-klueNLI-augSTS`)로 찾는다. 이어 사건당 한 번의 모델 호출이 같은 사실인지, 독자가 차이를 느끼는지, 낱말 수준 차이(동의어·관용구·조사·정도 부사 하나·숫자 표기)에 그치는지를 고른다. 느껴지는 짝만 하이라이트당 최대 세 개 남긴다 → `expand_compare2.json`
+- `expand`는 하이라이트마다 다른 언론사 문장 후보를 KR-SBERT(`snunlp/KR-SBERT-V40K-klueNLI-augSTS`)로 찾는다. 이어 사건당 한 번의 모델 호출이 같은 사실인지, 독자가 차이를 느끼는지, 낱말 수준 차이(동의어·관용구·조사·정도 부사 하나·숫자 표기)에 그치는지를 고른다. 느껴지는 짝은 개수 제한 없이 모두 남긴다(직접 짝지은 기사가 맨 앞).
+  - 이어서 닫힌 선택지 호출 두 가지를 한다(`server/analysis/staged/wording.py`).
+    - 같은 사실: 한 하이라이트에 남은 비교 기사 둘씩 짝지어 같은 사실을 전하는지(`same`) 다른 내용인지(`other`) 고른다(`prompts/same_fact.md`). `same`인 짝은 DB에서 서로 연결되어, 같은 하이라이트로 묶인 언론사 어느 기사에서 열어도 나머지가 모두 뜬다.
+    - 어조: 하이라이트와 비교 표현마다 기대·긍정(POS) / 사실 전달(FACT) / 우려·비판(NEG)을 고른다(`prompts/tone.md`).
+  - 결과 → `expand_compare2.json`. 이미 판정된 사건 폴더는 기사를 다시 받지 않고 판정을 그대로 쓴다. 처음부터 다시 하려면 `steps/expand_compare2.py`에 `--fresh`를 준다.
 
 ## 3. 가져오기 파일과 카드 (`dataset`, `cards`, `qc`)
 
@@ -83,7 +85,7 @@ python pipeline/run.py qc ps_matrix10 --apply
 - `dataset`은 사건마다 클러스터 키(`pairs-` + 기준 기사 URL 해시)를 정해 `events.json`을 쓰고, `pipeline/econ_events/event_issue_dataset_ps_matrix10.json`을 만든다. 마지막 줄 `import check: …`가 나오면 로컬 SQLite 가져오기가 통과한 것이다. 사건별 줄에서 `(new)`가 아니면 이미 DB에 있는 클러스터다.
   - 이전에 만든 가져오기 파일을 다른 폴더에 두었다면 `FRAMELESS_DATASET_DIRS`에 그 폴더들을 넣는다. 이미 저장된 기사가 원래 클러스터 키를 유지한다.
 - `cards`는 이 배치만 들어 있는 임시 폴더(`econ_events/_cards/<배치>`)에서 돈다. 묶음 호출이 이전 사건의 카드를 다시 붙이지 않게 하기 위해서다. 순서: `angle_view` → `angle_kind` → `angle_tone` → `angle_stance` → `angle_owner` → `angle_fix_feed` → `angle_owner` → `view_groups` → `view_card_all`.
-- `qc`는 비교 하나하나와 카드 문장을 다른 모델 호출로 읽고 판정한다(다른 내용 / 느껴지는 차이 없음 / 표시한 말에 차이가 없음). 먼저 `--apply` 없이 요약을 본다.
+- `qc`는 비교 하나하나와 카드 문장을 다른 모델 호출로 읽고 판정한다(다른 내용 / 느껴지는 차이 없음 / 표시한 말에 차이가 없음). 이전 `qc`가 이미 판정한 비교와 카드는 다시 묻지 않는다. 먼저 `--apply` 없이 요약을 본다.
   - 다음 사건은 `drop`으로 뺀다. 그 뒤 `dataset`부터 다시 돌리고, 빈 자리는 예비 사건으로 채운다.
     - 하이라이트가 하나도 남지 않는 사건
     - 카드 문장이 실패한 사건
@@ -92,23 +94,23 @@ python pipeline/run.py qc ps_matrix10 --apply
   ```
   - 통과하면 `--apply`로 실패한 비교와 카드 문장을 지운다. 지우기 전 목록은 `shown_before_qc`에 남는다.
 
-## 4. DB 반영 (`import`, `patch`, `enrich`)
+## 4. DB 반영 (`import`, `patch`)
 
 ```
 python pipeline/run.py import ps_matrix10 --yes
 python pipeline/run.py patch ps_matrix10 --yes
-python pipeline/run.py enrich --yes
 ```
 
 - `import`: 배치에 이미 있던 클러스터를 백업하고(`event_issue_db/backup_before_ps_matrix10.json`), 기존 언론사 값으로 정렬한 뒤, 드라이런을 거쳐 한 트랜잭션으로 가져온다. 기존 클러스터는 덮어쓴다(`--replace-news`는 쓰지 않는다).
 - `patch`:
-  - `expand_db_patch.py`: 가져온 A–G를 `expand`의 결과(느껴지는 비교만, 하이라이트당 최대 세 곳)로 바꾸고, 모든 비교를 양방향으로 만든다(`mirror_links.py`).
+  - `expand_db_patch.py`가 순서대로 한다.
+    - 가져온 A–G를 `expand`와 `qc` 결과로 바꾼다(느껴지는 비교 모두).
+    - 모든 비교를 양방향으로 만든다(`mirror_links.py`).
+    - 같은 사실로 판정된 비교 기사끼리 양방향으로 연결한다. 설명은 코드가 쓴다: "같은 사실을 JTBC는 '국내에서 인기를 끌면서'로(기대·긍정), 뉴시스는 '국내 판매 증가가'로(사실 전달) 전합니다."
+    - 표현마다 어조를 `frame_context["wording_tone"]`에 저장한다. 연결 행 id와 이전 어조는 `backup_before_expand_<배치>_links_journal.json`에 남는다(`server/comparison_links.py`, `specs/testing/comparison-links.spec.md`).
   - `view_card_db_patch.py`: 기사마다 카드를 `frame_context["view_card"]`에 저장한다.
   - 둘 다 백업 파일을 `event_issue_db/`에 쓴다.
-- `enrich`: DB 전체를 대상으로 한다(`manage.py enrich_comparisons`, 자세한 내용은 `specs/testing/comparison-enrichment.spec.md`).
-  - S7: 같은 하이라이트에 각각 비교됐지만 서로는 비교되지 않은 두 언론사를 판정해 양방향 비교를 추가한다.
-  - S8: 아직 어조가 없는 하이라이트에 기대·긍정 / 사실 전달 / 우려·비판을 붙인다.
-  - 계획 파일, 저널, 백업은 `event_issue_db/`에 시각을 붙여 남는다.
+  - 읽기는 종류마다 한 번, 쓰기는 묶음(`bulk_create`)이라 원격 DB에서도 배치 전체가 몇 분 안에 끝난다. 각 단계는 한 트랜잭션이라 중간에 멈추면 그 단계는 통째로 되돌려진다.
 
 반영 뒤 운영 API(`/api/v1/articles/<id>/analysis`)에서 새 기사 하나를 열어 하이라이트, 비교, 카드, 어조가 오는지 본다.
 
@@ -117,12 +119,10 @@ python pipeline/run.py enrich --yes
 | 되돌릴 것 | 명령 (`DATABASE_URL` 설정 후) |
 | --- | --- |
 | import | `python pipeline/steps/db_news_v6.py restore pipeline/econ_events/event_issue_db/backup_before_<배치>.json` |
-| patch: 하이라이트 | `EXPAND_BATCH=<배치> python pipeline/steps/expand_db_patch.py restore pipeline/econ_events/event_issue_db/backup_before_expand_<배치>.json --yes` |
+| patch: 하이라이트·연결·어조 | `EXPAND_BATCH=<배치> python pipeline/steps/expand_db_patch.py restore pipeline/econ_events/event_issue_db/backup_before_expand_<배치>.json --yes` (양방향 추가분은 이어서 `python pipeline/steps/mirror_links.py undo pipeline/econ_events/event_issue_db/backup_before_expand_<배치>_mirror_journal.json --yes`) |
 | patch: 카드 | `EXPAND_BATCH=<배치> python pipeline/steps/view_card_db_patch.py restore pipeline/econ_events/event_issue_db/backup_before_view_card_<배치>.json --yes` |
-| enrich: 형제 비교 | `python manage.py enrich_comparisons rollback-siblings pipeline/econ_events/event_issue_db/siblings_journal_<시각>.json --yes` |
-| enrich: 어조 | `python manage.py enrich_comparisons restore-tone pipeline/econ_events/event_issue_db/backup_before_tone_<시각>.json --yes` |
 
-되돌릴 때는 반영한 순서의 역순(enrich → patch → import)으로 한다.
+되돌릴 때는 반영한 순서의 역순(patch → import)으로 한다.
 
 ## 폴더
 

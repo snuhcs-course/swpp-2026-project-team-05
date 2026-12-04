@@ -20,29 +20,54 @@ One closed call per event then labels every (highlight, candidate):
   low      why a pair is only word-level (synonym, idiom, particle, one degree adverb, same act told stronger, number
            format, same outlook, detail, quote vs reporter, difference outside the marked words) or "해당 없음"
   kind     the kind of difference when felt
-Kept: same fact or issue, felt, low "해당 없음", and b_phrase found in the candidate sentence.
+Kept: same fact or issue, felt, low "해당 없음", and b_phrase found in the candidate sentence. Every kept comparison is
+shown (the paired article first); there is no cap per highlight.
 
-  expand_compare2.py <model> <event folder>...   -> <folder>/expand_compare2.json, summary on stdout
+Then two closed checks on the kept wordings (server/analysis/staged/wording.py):
+  same fact  every two comparisons kept for one highlight (siblings): do they state the same fact? Same ones are
+             linked to each other in the database, so each outlet of the group lists all the others.
+  tone       every highlighted or compared wording: POS (기대·긍정) / FACT (사실 전달) / NEG (우려·비판).
+
+A folder whose candidates are already labelled keeps its labels (no new fetch or judge call); --fresh builds again.
+
+  expand_compare2.py <model> <event folder>... [--fresh]   -> <folder>/expand_compare2.json, summary on stdout
 """
+import copy
 import hashlib
+import itertools
 import json
 import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-ARGS = sys.argv[1:]
+ARGS = [a for a in sys.argv[1:] if a != "--fresh"]
+FRESH = "--fresh" in sys.argv
 sys.argv = sys.argv[:1] + [ARGS[1], "none"]  # link_batch setup only
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import link_batch as B  # noqa: E402,F401
 import llm_client as L  # noqa: E402
+from server.analysis.staged.wording import label_tones, same_fact  # noqa: E402
 from server.analysis.v2.article_input import prepare_article  # noqa: E402
-from sentence_transformers import SentenceTransformer  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 MODEL, FOLDERS = ARGS[0], [Path(p) for p in ARGS[1:]]
-MIN_SIM, MIN_SIM_SENTENCE, MAX_EXTRA, SHOWN, WORKERS = 0.5, 0.6, 6, 3, 6
-emb = SentenceTransformer("snunlp/KR-SBERT-V40K-klueNLI-augSTS", device="cpu")
+MIN_SIM, MIN_SIM_SENTENCE, WORKERS = 0.5, 0.6, 6
+
+
+def labelled(folder: Path) -> dict | None:
+    """The stored result when every candidate already carries the judge's labels (and --fresh is not given)."""
+    path = folder / "expand_compare2.json"
+    if FRESH or not path.exists():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    ok = all("same" in c and "kept" in c for h in data["highlights"] for c in h["candidates"])
+    return data if ok else None
+
+
+if any(labelled(f) is None for f in FOLDERS):
+    from sentence_transformers import SentenceTransformer
+    emb = SentenceTransformer("snunlp/KR-SBERT-V40K-klueNLI-augSTS", device="cpu")
 SAME = ["같은 사실·쟁점", "관련 있지만 다른 내용", "관련 없음"]
 FELT = ["느껴짐", "안 느껴짐"]
 LOW = ["해당 없음", "동의어·같은 뜻", "관용구", "조사·어림 표시", "정도 부사 하나", "같은 행위의 세기만 다름",
@@ -90,7 +115,7 @@ def build(folder: Path) -> dict:
                           "source": "fact" if branch is not None else "sentence",
                           "similarity": round(float(sims[best]), 3)})
         extra.sort(key=lambda c: -c["similarity"])
-        h["candidates"] += extra[:MAX_EXTRA]
+        h["candidates"] += extra
     label = {**{i["id"]: i["label"] for i in m["issues"]}, **{k: v["label"] for k, v in facts.items()}}
     return {"event": m["event"], "label": label, "highlights": list(highlights.values())}
 
@@ -145,28 +170,78 @@ def judge(folder: Path, data: dict) -> None:
                          and bool(c["b_phrase"]) and c["b_phrase"] in c["sentence"])
 
 
-def shown(h: dict) -> list:
-    """Up to SHOWN kept comparisons: the paired article first, then ones whose wording is not already shown."""
-    out, seen = [], set()
-    for c in sorted((c for c in h["candidates"] if c["kept"]), key=lambda c: c["source"] != "direct"):
-        if c["b_phrase"] not in seen:
-            out.append(c)
-            seen.add(c["b_phrase"])
-        if len(out) == SHOWN:
-            break
-    return out
+def shown(h: dict) -> list[int]:
+    """Every kept comparison, the paired article first."""
+    kept = [i for i, c in enumerate(h["candidates"]) if c["kept"]]
+    return sorted(kept, key=lambda i: h["candidates"][i]["source"] != "direct")
+
+
+def phrase_of(c: dict) -> str:
+    """The compared words as the database patch places them."""
+    return (c.get("paired_phrase") if c["source"] == "direct" else c.get("b_phrase")) or ""
+
+
+def wordings(folder: Path, data: dict) -> None:
+    """Same-fact check of every two kept comparisons of a highlight, and the tone of every wording."""
+    cache = folder / "llm" / "expand"
+
+    def ask(step: str, prompt: str, schema: dict, effort: str) -> dict:
+        name = f"expand2_{step}-" + hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:8]
+        cached = cache / f"{name}.json"
+        if cached.exists():
+            return json.loads(cached.read_text(encoding="utf-8"))["output"]
+        return L.ask(cache, name, prompt, copy.deepcopy(schema), MODEL, effort)
+
+    def key(article: str, phrase: str) -> str:
+        return f"{article}|{phrase}"
+
+    words, pairs = {}, {}
+    for h in data["highlights"]:
+        kept = [(i, h["candidates"][i]) for i in h["shown"] if phrase_of(h["candidates"][i])]
+        group = [(h["article"], h["publisher"], h["sentence"], h["phrase"])] + [
+            (c["article"], c["publisher"], c["sentence"], phrase_of(c)) for _, c in kept]
+        for art, pub, sent, phrase in group:
+            w = words.setdefault(key(art, phrase), {"id": key(art, phrase), "publisher": pub, "sentence": sent,
+                                                    "phrase": phrase, "others": []})
+            for o in group:
+                if o[0] != art and len(w["others"]) < 5 and o[3] not in [x["phrase"] for x in w["others"]]:
+                    w["others"].append({"publisher": o[1], "phrase": o[3]})
+        for (_, x), (_, y) in itertools.combinations(kept, 2):
+            a, b = sorted([(x["article"], phrase_of(x), x), (y["article"], phrase_of(y), y)], key=lambda s: s[:2])
+            pid = key(*a[:2]) + "||" + key(*b[:2])
+            pairs.setdefault(pid, {"id": pid, "hub": {"publisher": h["publisher"], "phrase": h["phrase"]},
+                                   "a": {"publisher": a[2]["publisher"], "sentence": a[2]["sentence"], "phrase": a[1]},
+                                   "b": {"publisher": b[2]["publisher"], "sentence": b[2]["sentence"], "phrase": b[1]}})
+    same = same_fact(sorted(pairs.values(), key=lambda p: p["id"]), ask)
+    tones = label_tones(sorted(words.values(), key=lambda w: w["id"]), ask)
+    for h in data["highlights"]:
+        h["tone"] = tones.get(key(h["article"], h["phrase"]), "")
+        for i in h["shown"]:
+            c = h["candidates"][i]
+            c["tone"] = tones.get(key(c["article"], phrase_of(c)), "")
+        h["siblings"] = []
+        for i, j in itertools.combinations(h["shown"], 2):
+            x, y = h["candidates"][i], h["candidates"][j]
+            a, b = sorted([key(x["article"], phrase_of(x)), key(y["article"], phrase_of(y))])
+            if same.get(f"{a}||{b}"):
+                h["siblings"].append([i, j])
 
 
 def run(folder: Path) -> str:
-    data = build(folder)
-    judge(folder, data)
+    data = labelled(folder)
+    if data is None:
+        data = build(folder)
+        judge(folder, data)
     for h in data["highlights"]:
-        h["shown"] = [h["candidates"].index(c) for c in shown(h)]
+        h.pop("shown_before_qc", None)  # qc_check.py runs again on the new list
+        h["shown"] = shown(h)
+    wordings(folder, data)
     (folder / "expand_compare2.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     hs = data["highlights"]
-    dist = Counter(len(h["shown"]) for h in hs)
+    dist = Counter(min(len(h["shown"]), 6) for h in hs)
     direct = [c for h in hs for c in h["candidates"] if c["source"] == "direct"]
-    return (f"{folder.parent.name}/{folder.name} | highlights {len(hs)} | shown per highlight {dict(sorted(dist.items()))}"
+    return (f"{folder.parent.name}/{folder.name} | highlights {len(hs)} | shown per highlight "
+            f"{dict(sorted(dist.items()))} (6 = 6+) | sibling links {sum(len(h['siblings']) for h in hs)}"
             f" | current pairs kept {sum(c['kept'] for c in direct)}/{len(direct)}")
 
 
