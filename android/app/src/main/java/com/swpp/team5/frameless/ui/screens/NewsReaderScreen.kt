@@ -1097,8 +1097,8 @@ internal fun FindingDetailSheet(
                     }
                 }
                 if (pairRationales) {
-                    // Every outlet's wording of this point at a glance; a row opens that outlet's page.
-                    // A row opens that outlet's article at its compared passage, like "이 기사 읽기".
+                    // Every outlet's wording of this point at a glance; a row opens that outlet's article at its
+                    // compared passage, like "이 기사 읽기".
                     AllOutletsAtAGlance(finding, sourcePublisher, sourceLogo, pagerState.currentPage) { index ->
                         closeSheet { onOpenArticle(finding.comparisons[index]) }
                     }
