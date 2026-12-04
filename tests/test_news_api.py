@@ -149,6 +149,41 @@ class NewsApiTests(TestCase):
             display_rank=rank,
         )
 
+    def test_wording_tone_reads_the_same_from_both_sides_of_a_comparison(self):
+        forward = self._finding()
+        self._comparison(forward, self.target)
+        marker_start = self.target.body_text.index("빠르게")
+        backward = ExpressionFinding.objects.create(
+            article=self.target, source_scope=TextScope.BODY,
+            source_sentence_start=0, source_sentence_end=len(self.target.body_text),
+            source_sentence_text=self.target.body_text,
+            marker_start=marker_start, marker_end=marker_start + len("빠르게"), marker_text="빠르게",
+            categories=["C"], explanation="속도를 전한다.",
+        )
+        sentence = "정부는 정책을 전격 추진한다고 밝혔다."
+        FindingComparison.objects.create(
+            expression_finding=backward, target_article=self.source, target_scope=TextScope.BODY,
+            target_sentence_start=0, target_sentence_end=len(sentence), target_sentence_text=sentence,
+            target_marker_start=sentence.index("전격"), target_marker_end=sentence.index("전격") + 2,
+            target_marker_text="전격", target_owner=ExpressionOwner.REPORTER, comparison_summary="비교",
+        )
+        self.source.frame_context = {"wording_tone": {str(forward.id): "NEG", "x": "BAD"}}
+        self.source.save(update_fields=["frame_context"])
+        self.target.frame_context = {"wording_tone": {str(backward.id): "FACT"}}
+        self.target.save(update_fields=["frame_context"])
+
+        source_view = self.client.get(f"/api/v1/articles/{self.source.id}/analysis").json()["findings"][0]
+        target_view = self.client.get(f"/api/v1/articles/{self.target.id}/analysis").json()["findings"][0]
+        self.assertEqual("NEG", source_view["tone"])
+        self.assertEqual("FACT", source_view["comparison_articles"][0]["tone"])
+        self.assertEqual("FACT", target_view["tone"])
+        self.assertEqual("NEG", target_view["comparison_articles"][0]["tone"])
+
+        self.target.frame_context = {}
+        self.target.save(update_fields=["frame_context"])
+        source_view = self.client.get(f"/api/v1/articles/{self.source.id}/analysis").json()["findings"][0]
+        self.assertEqual("", source_view["comparison_articles"][0]["tone"])
+
     def test_public_news_reads_allow_guests_and_disable_personalization(self):
         for path in (
             "/api/v1/publishers",
@@ -1147,7 +1182,8 @@ class NewsApiTests(TestCase):
         # Auth + publisher directory + one bounded window query for three previews per publisher.
         with self.assertNumQueries(3):
             self.client.get("/api/v1/publishers", **self.auth)
-        with self.assertNumQueries(4):
+        # Auth + article + findings + comparisons + the compared articles' highlights and stored tones.
+        with self.assertNumQueries(5):
             self.client.get(f"/api/v1/articles/{self.source.id}/analysis", **self.auth)
         SavedArticle.objects.create(user=self.user, article=self.source)
         with self.assertNumQueries(2):

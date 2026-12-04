@@ -1000,9 +1000,9 @@ internal fun FindingDetailSheet(
     onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> }
 ) {
     if (finding.comparisons.isEmpty()) return
-    // Pages of the same category sit together, so the glance list's groups and the pager follow one order.
+    // Pages of the same tone (or category) sit together, so the glance list's groups and the pager follow one order.
     @Suppress("NAME_SHADOWING")
-    val finding = remember(finding) { finding.copy(comparisons = pagesByCategory(finding.comparisons)) }
+    val finding = remember(finding) { finding.copy(comparisons = pagesInGlanceOrder(finding)) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val pagerState = rememberPagerState(pageCount = { finding.comparisons.size })
     // The first page is counted by comparison_open; each later page the reader moves to is one comparison_page.
@@ -1016,7 +1016,8 @@ internal fun FindingDetailSheet(
     // Pages carry their own category and reason: the glance list replaces the single overview line, which would
     // only repeat the first page's reason.
     val pairRationales = remember(finding) {
-        finding.comparisons.any { page -> page.evidence.any { pairRationale(it.summary) != null } }
+        groupsByTone(finding) ||
+            finding.comparisons.any { page -> page.evidence.any { pairRationale(it.summary) != null } }
     }
     val scope = rememberCoroutineScope()
     var dismissing by remember { mutableStateOf(false) }
@@ -1324,7 +1325,7 @@ private fun AllOutletsAtAGlance(
 ) {
     val groups = remember(finding) {
         finding.comparisons.indices.fold(mutableListOf<Pair<String?, MutableList<Int>>>()) { acc, index ->
-            val category = pageCategory(finding.comparisons[index])
+            val category = glanceHeading(finding, finding.comparisons[index])
             val last = acc.lastOrNull()
             if (last != null && last.first == category) last.second += index
             else acc += category to mutableListOf(index)
@@ -1338,7 +1339,8 @@ private fun AllOutletsAtAGlance(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         GlanceBox(tinted = true) {
-            GlanceRow(sourcePublisher.ifBlank { "현재 기사" }, finding.markerText, "현재 기사",
+            GlanceRow(sourcePublisher.ifBlank { "현재 기사" }, finding.markerText,
+                toneLabel(finding.tone)?.let { "현재 기사 · $it" } ?: "현재 기사",
                 selected = false, onClick = null, logo = sourceLogo)
         }
         groups.forEach { (category, indices) ->
@@ -1404,7 +1406,7 @@ private fun GlanceRow(
         if (note.isNotBlank()) {
             Spacer(Modifier.width(6.dp))
             Text(note, fontSize = 10.5.sp, color = Fl.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 104.dp))
+                modifier = Modifier.widthIn(max = 132.dp))
         }
     }
 }
