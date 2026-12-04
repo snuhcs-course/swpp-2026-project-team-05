@@ -637,16 +637,18 @@ private fun decodeArticleAnalysis(root: JSONObject) = ApiArticleAnalysis(
                             },
                             comparisonSummary = evidence.optString("comparison_summary")
                         )
-                    }
+                    },
+                    group = target.optString("group")
                 )
             },
-            otherWordings = finding.optJSONArray("other_wordings").orEmptyObjects().mapNotNull { row ->
-                val phrases = row.optJSONArray("phrases").orEmptyStrings().filter(String::isNotBlank)
-                if (phrases.isEmpty()) null else OtherWordingUi(
-                    articleId = row.requireString("article_id"),
-                    publisher = parsePublisher(row.requireObject("publisher")),
-                    phrases = phrases
-                )
+            groups = finding.optJSONArray("comparison_groups").orEmptyObjects().mapNotNull { group ->
+                val rows = group.optJSONArray("rows").orEmptyObjects().mapNotNull { row ->
+                    val ids = row.optJSONArray("article_ids").orEmptyStrings().filter(String::isNotBlank)
+                    val phrase = row.optString("phrase")
+                    if (phrase.isBlank() || ids.isEmpty()) null else ComparisonGroupRowUi(phrase, ids)
+                }
+                val label = group.optString("label")
+                if (label.isBlank() || rows.isEmpty()) null else ComparisonGroupUi(label, rows)
             }
         )
     },

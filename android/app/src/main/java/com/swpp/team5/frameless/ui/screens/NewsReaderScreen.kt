@@ -112,6 +112,8 @@ import com.swpp.team5.frameless.data.ComparisonArticleUi
 import com.swpp.team5.frameless.data.EconomicLensUi
 import com.swpp.team5.frameless.data.ViewCardItemUi
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.heading
 import com.swpp.team5.frameless.data.ViewCardUi
 import com.swpp.team5.frameless.ui.components.PublisherLogo
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -120,7 +122,6 @@ import androidx.compose.ui.draw.clip
 import com.swpp.team5.frameless.data.EconomicPositionUi
 import com.swpp.team5.frameless.data.EconomicViewUi
 import com.swpp.team5.frameless.data.FindingUi
-import com.swpp.team5.frameless.data.OtherWordingUi
 import com.swpp.team5.frameless.data.StoredAnalysisState
 import com.swpp.team5.frameless.telemetry.TelemetryEvent
 import com.swpp.team5.frameless.ui.theme.Caption
@@ -755,7 +756,6 @@ private fun NewsReaderContent(
                 coach.onFinish()
             },
             onOpenArticle = { onOpenComparisonArticle(it, scroll.value, finding.id) },
-            onOpenRelated = { id -> onOpenRelatedArticle(id, scroll.value, finding.id) },
             coachVisible = coach.step == ReaderCoachStep.COMPARISON,
             onCoachDone = coach.onFinish,
             sourcePublisher = article.publisher.name,
@@ -1009,7 +1009,6 @@ internal fun FindingDetailSheet(
     finding: FindingUi,
     onDismiss: () -> Unit,
     onOpenArticle: (ComparisonArticleUi) -> Unit = {},
-    onOpenRelated: (String) -> Unit = {},
     coachVisible: Boolean = false,
     onCoachDone: () -> Unit = {},
     sourcePublisher: String = "",
@@ -1094,7 +1093,12 @@ internal fun FindingDetailSheet(
                             color = Fl.Ink, modifier = Modifier.testTag("comparison-current-publisher"))
                     }
                 }
-                if (pairRationales) {
+                if (finding.groups.isNotEmpty()) {
+                    // Outlets grouped by how they word the point; a row opens that outlet's page.
+                    GroupedGlance(finding, sourcePublisher, pagerState.currentPage) { index ->
+                        scope.launch { pagerState.animateScrollToPage(index) }
+                    }
+                } else if (pairRationales) {
                     // Every outlet's wording of this point at a glance; a row opens that outlet's page.
                     AllOutletsAtAGlance(finding, sourcePublisher, pagerState.currentPage) { index ->
                         scope.launch { pagerState.animateScrollToPage(index) }
@@ -1145,8 +1149,6 @@ internal fun FindingDetailSheet(
                         sheetState = sheetState,
                         onDismiss = dismissSheet,
                         onOpenArticle = { page -> closeSheet { onOpenArticle(page) } },
-                        otherWordings = finding.otherWordings,
-                        onOpenRelated = { id -> closeSheet { onOpenRelated(id) } },
                         hasFloatingNavigator = finding.comparisons.size > 1,
                         onOriginalOpen = {
                             onReaderEvent(TelemetryEvent.ORIGINAL_OPEN, mapOf("from" to "comparison"))
@@ -1266,8 +1268,6 @@ private fun NewsComparisonPage(
     onDismiss: () -> Unit,
     onOpenArticle: (ComparisonArticleUi) -> Unit,
     hasFloatingNavigator: Boolean,
-    otherWordings: List<OtherWordingUi> = emptyList(),
-    onOpenRelated: (String) -> Unit = {},
     onOriginalOpen: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
@@ -1305,38 +1305,45 @@ private fun NewsComparisonPage(
                     uriHandler.openUri(page.originalUrl)
                 })
             }
-            if (otherWordings.isNotEmpty()) OtherWordings(otherWordings, onOpenRelated)
         }
     }
 }
 
-internal const val OTHER_WORDINGS_TITLE = "같은 사실, 다른 표현"
-
-/** Other outlets that tell the same fact in different words; a row opens that outlet's article. */
+/**
+ * The outlets in their groups (the same side, plain facts, the other side; or viewpoints in economy), the current
+ * article first. Outlets with identical words share a row; a row opens the first of their pages.
+ */
 @Composable
-private fun OtherWordings(rows: List<OtherWordingUi>, onOpen: (String) -> Unit) {
+private fun GroupedGlance(
+    finding: FindingUi,
+    sourcePublisher: String,
+    currentPage: Int,
+    onSelect: (Int) -> Unit
+) {
+    val pageOf = remember(finding) { finding.comparisons.withIndex().associate { (i, page) -> page.articleId to i } }
     Column(
-        Modifier.fillMaxWidth().padding(top = 16.dp)
+        Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 12.dp)
+            .heightIn(max = 280.dp)
             .background(Fl.Inset, RoundedCornerShape(10.dp))
             .border(1.dp, Fl.Line, RoundedCornerShape(10.dp))
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 12.dp, vertical = 8.dp)
-            .testTag("other-wordings")
+            .testTag("comparison-groups")
+            .semantics { contentDescription = "모든 언론사 표현 묶음별로 보기" }
     ) {
-        Text(OTHER_WORDINGS_TITLE, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = HomeTokens.Navy,
-            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-        rows.forEach { row ->
-            Row(
-                Modifier.fillMaxWidth()
-                    .clickable(onClickLabel = "이 기사 읽기", role = Role.Button) { onOpen(row.articleId) }
-                    .padding(horizontal = 4.dp, vertical = 6.dp)
-                    .semantics(mergeDescendants = true) { },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(row.publisher.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Ink, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.width(76.dp))
-                Text(row.phrases.joinToString(" / ") { "“$it”" }, fontFamily = Fl.Serif, fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold, color = Fl.InkDiff, modifier = Modifier.weight(1f))
-                Text("›", fontSize = 14.sp, color = Fl.Muted, modifier = Modifier.padding(start = 6.dp))
+        GlanceRow(sourcePublisher.ifBlank { "현재 기사" }, finding.markerText, "현재 기사", selected = false, onClick = null)
+        finding.groups.forEach { group ->
+            val rows = group.rows.mapNotNull { row ->
+                row.articleIds.mapNotNull(pageOf::get).takeIf { it.isNotEmpty() }?.let { row to it }
+            }
+            if (rows.isEmpty()) return@forEach
+            Text(group.label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = HomeTokens.Navy,
+                modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp).semantics { heading() })
+            rows.forEach { (row, pages) ->
+                GlanceRow(
+                    pages.joinToString("·") { finding.comparisons[it].publisher.name }, row.phrase, "",
+                    selected = currentPage in pages, onClick = { onSelect(pages.first()) }, publisherLines = 2
+                )
             }
         }
     }
@@ -1371,7 +1378,14 @@ private fun AllOutletsAtAGlance(
 }
 
 @Composable
-private fun GlanceRow(publisher: String, phrase: String, note: String, selected: Boolean, onClick: (() -> Unit)?) {
+private fun GlanceRow(
+    publisher: String,
+    phrase: String,
+    note: String,
+    selected: Boolean,
+    onClick: (() -> Unit)?,
+    publisherLines: Int = 1
+) {
     Row(
         Modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
@@ -1380,7 +1394,7 @@ private fun GlanceRow(publisher: String, phrase: String, note: String, selected:
             .semantics(mergeDescendants = true) { if (onClick != null) role = Role.Button },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(publisher, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Ink, maxLines = 1,
+        Text(publisher, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Ink, maxLines = publisherLines,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.width(76.dp))
         Text("“$phrase”", fontFamily = Fl.Serif, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Fl.InkDiff,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

@@ -43,12 +43,16 @@ internal data class ExpressionSide(
     val phraseInContext: IntRange?
 )
 
-/** [category] and [reason]: the pair's own A–G label and one-line reason, when its stored summary carries them. */
+/**
+ * [category] and [reason]: the pair's own A–G label and one-line reason, when its stored summary carries them.
+ * [group]: the group the other report's wording is shown in ("이 기사와 다른 쪽", "국내 산업·기업 관점 · 우려").
+ */
 internal data class ExpressionPairUi(
     val current: ExpressionSide,
     val compared: ExpressionSide,
     val category: String? = null,
-    val reason: String? = null
+    val reason: String? = null,
+    val group: String? = null
 )
 
 /** The rubric labels a stored comparison summary may start with ("<label>: <reason>"); see [categoryLabel]. */
@@ -88,7 +92,8 @@ internal fun expressionPairFor(
         current = expressionSide(sourcePublisher, finding.markerText, finding.sentenceText),
         compared = expressionSide(page.publisher.name, evidence.markerText, evidence.sentenceText),
         category = rationale?.first,
-        reason = rationale?.second
+        reason = rationale?.second,
+        group = page.group.ifBlank { null }
     )
 }
 
@@ -151,20 +156,27 @@ internal fun ExpressionPairPanel(
             PairConnector()
             ExpressionSideBlock(PAIR_COMPARED_ROLE, filledTag = false, side = pair.compared, onClick = onOpenCompared)
         }
-        if (pair.category != null && pair.reason != null) {
+        val rationale = if (pair.category != null && pair.reason != null) pair.category to pair.reason else null
+        if (pair.group != null || rationale != null) {
             Spacer(Modifier.height(10.dp))
-            PairRationale(pair.category, pair.reason)
+            PairRationale(pair.group, rationale)
         }
     }
 }
 
-/** Why this pair was marked: its rubric label and the one-line reason written for this pair. */
+/** The other report's group, then why this pair was marked: its rubric label and the reason written for it. */
 @Composable
-private fun PairRationale(category: String, reason: String) {
+private fun PairRationale(group: String?, rationale: Pair<String, String>?) {
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }) {
-        SideTag(category, filled = false)
-        Spacer(Modifier.height(6.dp))
-        Text(reason, fontSize = 13.sp, lineHeight = 19.sp, color = Fl.Ink)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            group?.let { SideTag(it, filled = false) }
+            if (group != null && rationale != null) Spacer(Modifier.width(6.dp))
+            rationale?.let { SideTag(it.first, filled = false) }
+        }
+        rationale?.let {
+            Spacer(Modifier.height(6.dp))
+            Text(it.second, fontSize = 13.sp, lineHeight = 19.sp, color = Fl.Ink)
+        }
     }
 }
 

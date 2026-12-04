@@ -61,7 +61,8 @@ internal fun ApiArticleAnalysis.toUi(article: ArticleDetail): ArticleAnalysisUi 
                 publishedAt = target.publishedAt,
                 originalUrl = target.originalUrl,
                 body = target.body,
-                evidence = evidence
+                evidence = evidence,
+                group = target.group
             )
         }
         FindingUi(
@@ -75,7 +76,7 @@ internal fun ApiArticleAnalysis.toUi(article: ArticleDetail): ArticleAnalysisUi 
             explanation = finding.explanation,
             comparisonOverview = finding.comparisonOverview,
             comparisons = comparisons,
-            otherWordings = finding.otherWordings
+            groups = finding.groups
         )
     }
     return ArticleAnalysisUi(state, version, mappedFindings, discarded, economic?.toUi(article), viewCard)
