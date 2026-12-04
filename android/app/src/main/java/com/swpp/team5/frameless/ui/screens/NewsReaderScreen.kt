@@ -599,11 +599,15 @@ private fun NewsReaderContent(
                 )
                 economic?.let {
                     Spacer(Modifier.height(12.dp))
-                    EconomicLensCard(it)
+                    EconomicLensCard(it, publisherName = article.publisher.name)
                 }
                 viewCard?.let {
                     Spacer(Modifier.height(12.dp))
-                    ViewCard(it, onOpenArticle = { id -> onOpenRelatedArticle(id, scroll.value, selected?.id) })
+                    ViewCard(
+                        it,
+                        publisherName = article.publisher.name,
+                        onOpenArticle = { id -> onOpenRelatedArticle(id, scroll.value, selected?.id) }
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 HorizontalDivider(color = Fl.Line)
@@ -1436,16 +1440,31 @@ private fun EconomicViewRow(view: EconomicViewUi) {
     }
 }
 
+/** Names the outlet of the article being read, so a perspective card stays identifiable after the header scrolls
+ *  away. Null when the stored publisher name is blank. */
+internal fun currentArticleLabel(publisherName: String): String? =
+    publisherName.trim().takeIf { it.isNotEmpty() }?.let { "현재 읽는 기사 · $it" }
+
+/** Secondary line under a perspective card's heading: theme-aware ink, wraps under large text. */
+@Composable
+private fun CurrentArticleLabel(publisherName: String) {
+    currentArticleLabel(publisherName)?.let { label ->
+        Spacer(Modifier.height(2.dp))
+        Text(label, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = Fl.Ink2)
+    }
+}
+
 /** What a politics or society article focuses on and how the other outlets lean (server/view_card.py), boxed like the
  *  economic lens. */
 @Composable
-private fun ViewCard(card: ViewCardUi, onOpenArticle: (String) -> Unit) {
+internal fun ViewCard(card: ViewCardUi, publisherName: String, onOpenArticle: (String) -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(EconomicTint, RoundedCornerShape(8.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp)
             .semantics { contentDescription = "이 기사의 시각" }
     ) {
         Text("이 기사의 시각", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EconomicInk)
+        CurrentArticleLabel(publisherName)
         Spacer(Modifier.height(6.dp))
         Text(card.sentence, fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink)
         if (card.sides.isNotEmpty()) {
@@ -1493,13 +1512,14 @@ private fun ViewCardItemRow(item: ViewCardItemUi, onOpenArticle: (String) -> Uni
 
 /** The event and this article's view of it (specs/features/economic-lens.md). */
 @Composable
-private fun EconomicLensCard(lens: EconomicLensUi) {
+internal fun EconomicLensCard(lens: EconomicLensUi, publisherName: String) {
     Column(
         Modifier.fillMaxWidth().background(EconomicTint, RoundedCornerShape(8.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp)
             .semantics { contentDescription = "경제 관점" }
     ) {
         Text("경제 관점", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EconomicInk)
+        CurrentArticleLabel(publisherName)
         Spacer(Modifier.height(6.dp))
         Text("사건", fontSize = 11.sp, color = Fl.Muted)
         Text(lens.event, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)

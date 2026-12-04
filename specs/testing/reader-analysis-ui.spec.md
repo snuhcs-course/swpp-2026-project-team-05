@@ -121,6 +121,20 @@ precedes an expanded comparison sheet, while direct marker taps remain available
   and does not repeat pair prose after paging.\
   Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage analysis rail > separates finding navigation from named comparison sources`
 
+### Android perspective cards
+
+- [Component] The politics/society card (`이 기사의 시각`) and the economy card
+  (`경제 관점`) each show `현재 읽는 기사 · <publisher>` directly under their
+  heading and above their main insight, using the stored publisher name, while
+  keeping their existing content.\
+  Tested by: `android/app/src/test/java/com/swpp/team5/frameless/ui/screens/ReaderPerspectiveCardLabelTest.kt › viewCardShowsTheCurrentPublisherUnderItsHeadingAndKeepsItsContent`,
+  `android/app/src/test/java/com/swpp/team5/frameless/ui/screens/ReaderPerspectiveCardLabelTest.kt › economicLensCardShowsTheCurrentPublisherUnderItsHeadingAndKeepsItsContent`
+- [Component] The label stays present in the dark theme at 2× font scale.\
+  Tested by: `android/app/src/test/java/com/swpp/team5/frameless/ui/screens/ReaderPerspectiveCardLabelTest.kt › labelStaysVisibleInDarkThemeAndAtLargeText`
+- [Unit] A blank stored publisher name adds no label rather than a placeholder.\
+  Tested by: `android/app/src/test/java/com/swpp/team5/frameless/ui/screens/ReaderPerspectiveCardLabelTest.kt › labelTextNamesTheStoredPublisherOrNothing`,
+  `android/app/src/test/java/com/swpp/team5/frameless/ui/screens/ReaderPerspectiveCardLabelTest.kt › blankPublisherAddsNoLabel`
+
 ### Reader language
 
 - [Unit] Known A–G categories become reviewed natural-language labels, and an

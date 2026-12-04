@@ -123,6 +123,8 @@ each outlet also carry `position` (an object as above, or `null`); an outlet wit
 
 - Reader, under the analysis notice: a "경제 관점" card with the event (사건) and this article's view (이 기사의 시각):
   the position's stance label and summary when it has one, otherwise its views.
+  Under its heading, a secondary line `현재 읽는 기사 · <publisher>` names the outlet being read (the politics/society
+  "이 기사의 시각" card shows the same line), so the card stays identifiable after the article header scrolls away.
 - Title and body: with 표현 분석 on, each view sentence is underlined and its phrase is tinted.
 - An economy article with a view card shows the "이 기사의 시각" card instead of the "경제 관점" card and without the
   underlines, like politics and society; tapping an outlet logo in the card opens its article. There is no table of the
