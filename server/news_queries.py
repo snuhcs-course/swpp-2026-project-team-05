@@ -19,6 +19,7 @@ from .article_images import article_images_payload, safe_image_url, thumbnail_ur
 from .economic_lens import economic_payload
 from .event_issues import frame_payload
 from .view_card import view_card_payload
+from .wording_tone import page_tones, stored_tones
 from .models import (
     AnalysisStatus,
     Article,
@@ -664,6 +665,7 @@ def article_analysis_payload(article: Article) -> dict:
                         .prefetch_related(Prefetch("comparisons", queryset=comparison_queryset))
                         .order_by("display_order", "source_sentence_start", "marker_start"))
 
+    tones = stored_tones(article)
     findings = []
     for finding in finding_queryset:
         if not _valid_finding(finding, article):
@@ -671,6 +673,7 @@ def article_analysis_payload(article: Article) -> dict:
         findings.append({
             "id": str(finding.id),
             "categories": finding.categories,
+            "tone": tones.get(str(finding.id), ""),
             "source": {
                 "scope": finding.source_scope,
                 "sentence": {
@@ -691,6 +694,7 @@ def article_analysis_payload(article: Article) -> dict:
             ),
             "comparison_articles": _comparison_pages(finding, article),
         })
+    page_tones([page for finding in findings for page in finding["comparison_articles"]])
     return {
         "state": cluster.analysis_status,
         "version": cluster.analysis_version,

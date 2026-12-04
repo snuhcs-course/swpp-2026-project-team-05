@@ -51,6 +51,42 @@ class ExpressionPairTest {
     }
 
     @Test
+    fun excerptKeepsOneSentenceOnEachSideAndPointsAtTheComparedWords() {
+        val body = "첫 문장이다. 앞 문장이다. 수입이 크게 늘었다. 뒤 문장이다. 마지막 문장이다."
+        val s = body.indexOf("수입이")
+        val sentence = TextRange(s, s + "수입이 크게 늘었다.".length)
+        val m = body.indexOf("크게 늘었다")
+        val excerpt = passageExcerpt(body, sentence, TextRange(m, m + "크게 늘었다".length))!!
+        assertEquals("앞 문장이다. 수입이 크게 늘었다. 뒤 문장이다.", excerpt.text)
+        assertEquals("수입이 크게 늘었다.", excerpt.text.substring(excerpt.sentence.first, excerpt.sentence.last + 1))
+        assertEquals("크게 늘었다", excerpt.text.substring(excerpt.marker.first, excerpt.marker.last + 1))
+    }
+
+    @Test
+    fun excerptCutsALongNeighbourAndRejectsRangesOutsideTheBody() {
+        val body = "가".repeat(300) + ". 핵심 문장이다."
+        val s = body.indexOf("핵심")
+        val excerpt = passageExcerpt(body, TextRange(s, body.length), TextRange(s, s + 2), maxSide = 20)!!
+        assertTrue(excerpt.text.startsWith("…"))
+        assertEquals("핵심", excerpt.text.substring(excerpt.marker.first, excerpt.marker.last + 1))
+        assertNull(passageExcerpt(body, TextRange(0, body.length + 1), TextRange(0, 1)))
+    }
+
+    @Test
+    fun toneOrderPutsThisArticlesToneFirstThenFactThenTheOtherTone() {
+        fun toned(id: String, tone: String) = page(evidence("BODY", "문장 $id", "문장")).copy(articleId = id, tone = tone)
+        val pages = listOf(toned("pos", "POS"), toned("none", ""), toned("fact", "FACT"), toned("neg", "NEG"))
+        val negative = finding("문장", "문장").copy(tone = "NEG", comparisons = pages)
+        assertEquals(listOf("neg", "fact", "pos", "none"), pagesInGlanceOrder(negative).map { it.articleId })
+        val factual = negative.copy(tone = "FACT")
+        assertEquals(listOf("fact", "neg", "pos", "none"), pagesInGlanceOrder(factual).map { it.articleId })
+        assertEquals("우려·비판으로 전한 곳", glanceHeading(negative, pages[3]))
+        assertNull(glanceHeading(negative, pages[1]))
+        val untoned = negative.copy(comparisons = pages.map { it.copy(tone = "") })
+        assertTrue(!groupsByTone(untoned))
+    }
+
+    @Test
     fun pagesByCategoryKeepsSameCategoryPagesTogetherAndUncategorisedLast() {
         fun categorised(id: String, summary: String) = page(evidence("BODY", "문장 $id", "문장")).let { base ->
             base.copy(articleId = id, evidence = base.evidence.map { it.copy(summary = summary) })

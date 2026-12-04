@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.swpp.team5.frameless.data.ComparisonArticleUi
 import com.swpp.team5.frameless.data.ComparisonEvidenceUi
 import com.swpp.team5.frameless.data.FindingUi
+import com.swpp.team5.frameless.data.TextRange
 import com.swpp.team5.frameless.ui.theme.Fl
 
 /** One side of a paired expression, taken verbatim from stored finding or comparison evidence. */
@@ -92,6 +93,97 @@ internal fun expressionPairFor(
 internal fun pairEvidence(page: ComparisonArticleUi): ComparisonEvidenceUi? =
     page.evidence.firstOrNull { it.scope == "BODY" && it.markerText.isNotBlank() }
         ?: page.evidence.firstOrNull { it.markerText.isNotBlank() }
+
+/** A stretch of an article: [text], and where the compared [sentence] and [marker] lie in it. */
+internal data class PassageExcerpt(val text: String, val sentence: IntRange, val marker: IntRange)
+
+private fun endsSentence(body: String, i: Int): Boolean =
+    body[i] == '\n' || (body[i] in ".?!" && (i + 1 == body.length || body[i + 1].isWhitespace()))
+
+/**
+ * The compared sentence of [body] with up to [around] sentences before and after it, each side capped at [maxSide]
+ * characters (cut with "…"). Null when the ranges do not fit the body. Characters are never altered.
+ */
+internal fun passageExcerpt(
+    body: String,
+    sentence: TextRange,
+    marker: TextRange,
+    around: Int = 1,
+    maxSide: Int = 220
+): PassageExcerpt? {
+    if (!sentence.isWithin(body) || !marker.isWithin(body) || marker.start < sentence.start || marker.end > sentence.end) {
+        return null
+    }
+    var start = sentence.start
+    repeat(around) {
+        var j = start - 1
+        while (j >= 0 && body[j].isWhitespace()) j--
+        if (j < 0) return@repeat
+        j--
+        while (j >= 0 && !endsSentence(body, j)) j--
+        start = j + 1
+    }
+    while (start < sentence.start && body[start].isWhitespace()) start++
+    var end = sentence.end
+    repeat(around) {
+        var j = end
+        while (j < body.length && body[j].isWhitespace()) j++
+        if (j >= body.length) return@repeat
+        while (j < body.length && !endsSentence(body, j)) j++
+        end = if (j < body.length && body[j] != '\n') j + 1 else j
+    }
+    while (end > sentence.end && body[end - 1].isWhitespace()) end--
+    val cutStart = start < sentence.start - maxSide
+    val cutEnd = end > sentence.end + maxSide
+    if (cutStart) start = sentence.start - maxSide
+    if (cutEnd) end = sentence.end + maxSide
+    val lead = if (cutStart) "…" else ""
+    val text = lead + body.substring(start, end) + if (cutEnd) "…" else ""
+    val shift = lead.length - start
+    return PassageExcerpt(
+        text,
+        (sentence.start + shift) until (sentence.end + shift),
+        (marker.start + shift) until (marker.end + shift)
+    )
+}
+
+/** The short name of a wording's tone (server/wording_tone.py); null for no or an unknown tone. */
+internal fun toneLabel(tone: String): String? = when (tone) {
+    "POS" -> "기대·긍정"
+    "FACT" -> "사실 전달"
+    "NEG" -> "우려·비판"
+    else -> null
+}
+
+/** The glance-list heading for the outlets whose wording has [tone]. */
+internal fun toneTitle(tone: String): String? = when (tone) {
+    "POS" -> "기대·긍정으로 전한 곳"
+    "FACT" -> "사실만 전한 곳"
+    "NEG" -> "우려·비판으로 전한 곳"
+    else -> null
+}
+
+/** Whether the glance list groups this highlight's outlets by tone (any page has one) rather than by category. */
+internal fun groupsByTone(finding: FindingUi): Boolean = finding.comparisons.any { toneTitle(it.tone) != null }
+
+/** The glance-list heading a page sits under: its tone's heading, or its category when the list is by category. */
+internal fun glanceHeading(finding: FindingUi, page: ComparisonArticleUi): String? =
+    if (groupsByTone(finding)) toneTitle(page.tone) else pageCategory(page)
+
+/**
+ * The comparison pages in glance-list order. By tone: the current article's own tone first, then 사실 전달, then the
+ * other tone (for a 사실 전달 article: 우려·비판, then 기대·긍정); pages without a tone last. Otherwise by category
+ * ([pagesByCategory]). Pages are only reordered.
+ */
+internal fun pagesInGlanceOrder(finding: FindingUi): List<ComparisonArticleUi> {
+    if (!groupsByTone(finding)) return pagesByCategory(finding.comparisons)
+    val order = when (finding.tone) {
+        "POS" -> listOf("POS", "FACT", "NEG")
+        "NEG" -> listOf("NEG", "FACT", "POS")
+        else -> listOf("FACT", "NEG", "POS")
+    }
+    return finding.comparisons.sortedBy { page -> order.indexOf(page.tone).let { if (it < 0) order.size else it } }
+}
 
 /** A page's own category label from its stored summary; null when the summary carries none. */
 internal fun pageCategory(page: ComparisonArticleUi): String? = pairEvidence(page)?.let { pairRationale(it.summary)?.first }
