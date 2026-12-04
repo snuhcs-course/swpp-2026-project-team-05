@@ -1,115 +1,64 @@
 # FrameLESS — Iteration 5 Working Demo
 
-FrameLESS lets a reader start with a normal news article and inspect how other
-outlets describe the same point. The app presents source-linked wording and
-explanations for readers to consider; it does not decide which report is true
-or label a publisher as biased.
+This branch starts from the Iteration 5 `main` snapshot (`d9872a2`). FrameLESS
+lets readers inspect source-linked wording differences across reports without
+giving a truth or publisher-bias verdict.
 
-This branch contains the application at the Iteration 5 demo baseline and the
-run guide for the TA demonstration. It starts from `main` at `d9872a2`.
+## Run on Android
 
-## Run the Android app
+Use Android Studio with JDK 21 and Android SDK 37. Check out
+`iteration-5-demo`, open `android/`, sync Gradle, and run the `app`
+configuration on a phone. Continue as a guest; the public feed, articles and
+stored analysis are available without signing in.
 
-Use Android Studio with JDK 21 and Android SDK 37.
+The standard Reader flow uses the team API at
+`https://frameless-team05-api.vercel.app`. No local backend or model key is
+needed.
 
-1. Clone the repository and check out `iteration-5-demo`.
-2. Open `android/` in Android Studio and let Gradle sync.
-3. Select the `app` run configuration and run it on an Android phone.
-4. Continue as a guest. Public feeds, articles and stored analysis are available
-   without signing in.
-
-The app uses the team's API at `https://frameless-team05-api.vercel.app` for the
-normal feed and Reader flow. No local backend or model key is required.
-
-To assemble a debug APK from the repository root:
+Build a debug APK from the repository root:
 
 ```bash
 cd android
 ./gradlew :app:assembleDebug
 ```
 
-The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
-Firebase telemetry is enabled when the build has the team's local
-`android/app/google-services.json`; that configuration is excluded from Git.
+Output: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-## Demo narrative
+## TA demo flow
 
-**A reader opens a report, notices a difference in wording, checks the evidence
-from another outlet, and follows that source into its article.** This single
-journey shows the product's core value and exercises the Android telemetry used
-to understand beta user stories.
+**A reader opens a report, notices a wording difference, checks another
+outlet's evidence and opens that outlet's article.** Rehearsal target: about two
+minutes; this is a suggested pace, not a course time limit.
 
-| Time | Action and narration | Evidence to show |
+| Time | Action | Show |
 | --- | --- | --- |
-| 0:00–0:12 | Start on the public feed as a guest. Say: “FrameLESS starts with the article, then lets readers inspect how other outlets cover the same point.” | Guest access and the ordinary news feed. |
-| 0:12–0:32 | Open a prechecked article with a complete body and at least one comparison-backed expression. | The selected headline, publisher and article body belong to the same story. |
-| 0:32–0:55 | Read and scroll naturally until the bottom annotation follows a highlighted expression. | The article remains readable while the relevant explanation updates with the reading position. |
-| 0:55–1:20 | Open the annotation and show the paired phrases, publisher names and stored explanation. | Both expressions and the explanation are grounded in the displayed source passages. The interface offers evidence without giving a truth or bias verdict. |
-| 1:20–1:42 | Open the compared article and return to the original article. | The compared outlet opens as a normal Reader article and navigation back to the source is coherent. |
-| 1:42–2:05 | Show Firebase DebugView for the same test session. Point out `article_open`, `analysis_view`, `comparison_open` and `other_outlet_open` when received. | The instrumented user journey can be observed without sending account identity, article text or search text as event parameters. |
-| 2:05–2:15 | Close with one sentence: “The same flow gives us task-completion, responsiveness and error signals to review during beta testing.” | Connects the demonstrated user story to Iteration 5's telemetry and beta goals. |
+| 0:00–0:12 | Enter the public feed as a guest. Introduce the app in one sentence. | A reader can start without an account. |
+| 0:12–0:32 | Open a prepared article with a complete body and a comparison-backed expression. | The selected title, outlet and body belong to one article. |
+| 0:32–0:55 | Read and scroll until the bottom note follows a highlighted expression. | The note updates with the expression in view while the article remains readable. |
+| 0:55–1:20 | Open the note; show both outlet phrases and the stored explanation. | The comparison points back to source passages and leaves judgment to the reader. |
+| 1:20–1:42 | Open the compared article, then return to the original. | The other outlet opens as a normal article and the return path works. |
+| 1:42–2:00 | Show Firebase DebugView for the same session, if configured. | Point out `article_open`, `analysis_view`, `comparison_open` and `other_outlet_open` when received. |
 
-The times are a rehearsal guide, not a course-imposed duration. The sequence
-follows the Iteration 5 working-demo instruction: bring the current working
-implementation to the TA meeting and demonstrate it.
+## Prepare the demo
 
-## Choose the demo article
+Choose an article already in the release dataset. Confirm that it opens as a
+guest, has a readable body and visible analysis, and has a comparison with a
+source phrase and displayed explanation. Check that the compared article opens
+and returns to the original. Keep a second confirmed article available.
 
-Use one article already available in the release dataset. Before the meeting,
-confirm that it:
+Before the TA meeting, rehearse on the exact build and network to be shown.
+Record its app version, build variant, APK SHA-256, install source, device,
+Android version and API deployment revision. Confirm the comparison flow and,
+for a Firebase-configured build, event receipt in DebugView. Note which alpha
+issues were fixed and retested, which remain open, and the release evidence for
+beta readiness.
 
-- opens from the public feed without account setup;
-- has a complete, readable article body;
-- contains a visible expression annotation;
-- has at least one comparison article with a source phrase and a displayed
-  explanation; and
-- opens the selected comparison in the Reader and returns to the original
-  article successfully.
+Firebase is included only when the local
+`android/app/google-services.json` is present; the file is excluded from Git.
+A build without it does not send Firebase telemetry.
 
-Keep a second article with the same properties ready in case the first one is
-temporarily unavailable. The demo uses stored, reviewed analysis; do not wait
-for or imply a live model generation.
-
-## Rehearsal and release checks
-
-Run the exact build and environment intended for the TA meeting through this
-checklist:
-
-1. Record the app version, build variant, APK SHA-256, install source, device and
-   Android version.
-2. Record the API deployment revision and confirm the device can reach the
-   public feed and selected article.
-3. Complete the demo narrative twice from a clean guest session, including
-   opening the compared article and returning to the source.
-4. For a Firebase-configured build, confirm the selected package appears in
-   DebugView and the journey events arrive. The Gradle build omits Firebase
-   when `google-services.json` is absent, so a local build without that file
-   cannot establish telemetry delivery.
-5. Review the alpha findings and distinguish fixes that were retested from
-   issues that remain open. State beta readiness using the release and
-   telemetry evidence for the build being shown.
-
-The course announcement asks teams to instrument the app, verify event receipt
-during alpha testing, and relate usage measures such as task completion, time
-and errors to user stories. The demo should show the observed event path; it
-must not present a DebugView screenshot or an automated test as proof of
-real-user behavior.
-
-## Privacy and presentation boundaries
-
-- Do not show passwords, API keys, tester identities or notification content.
-- Telemetry parameters are fixed event names, codes, counts, durations and
-  flags; do not expose account IDs, email addresses, article titles or bodies,
-  search text or pasted URLs.
-- Describe analysis as stored source-linked output. Do not claim that the app
-  verifies factual truth, detects publisher bias, or generates an answer during
-  the demonstrated reading flow.
-- If a live request fails, record the failure and rehearse with the alternate
-  verified article. Do not replace live behavior with a mock and call it a
-  successful live flow.
-
-## Verification record
-
-Tie release, API, telemetry and manual observations to the exact build shown at
-the TA meeting. Record CI and device checks in Testing Documentation; this
-README describes the demo flow and does not replace those results.
+The Reader uses stored analysis. Do not describe the demo as a live model run
+or claim that FrameLESS determines factual truth or publisher bias. Keep
+credentials, tester identities, article text and search terms out of view.
+If a request fails, record it and switch to the second confirmed article; do
+not substitute mock data as a live result.
