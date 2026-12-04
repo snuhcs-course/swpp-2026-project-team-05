@@ -166,14 +166,8 @@ internal data class ApiComparisonArticle(
     val publishedAt: String,
     val originalUrl: String,
     val body: String,
-    val evidence: List<ApiEvidence>,
-    /** The group this outlet's wording is shown in (server/fact_bundle.py); blank when the finding has no groups. */
-    val group: String = ""
+    val evidence: List<ApiEvidence>
 )
-/** One wording of the fact and the outlets (comparison pages, by article id) that use it. */
-internal data class ComparisonGroupRowUi(val phrase: String, val articleIds: List<String>)
-/** Outlets that word the fact alike, e.g. "이 기사와 다른 쪽" or "국내 산업·기업 관점 · 우려" (server/fact_bundle.py). */
-internal data class ComparisonGroupUi(val label: String, val rows: List<ComparisonGroupRowUi>)
 internal data class ApiFinding(
     val id: String,
     val categories: List<String>,
@@ -182,8 +176,7 @@ internal data class ApiFinding(
     val marker: ApiMarker,
     val explanation: String,
     val comparisonOverview: String,
-    val comparisons: List<ApiComparisonArticle>,
-    val groups: List<ComparisonGroupUi> = emptyList()
+    val comparisons: List<ApiComparisonArticle>
 )
 /** Economic lens (specs/features/economic-lens.md): the event and each outlet's view of it in its own words. */
 internal data class ApiEconomicView(
@@ -245,8 +238,7 @@ internal data class FindingUi(
     val markerText: String,
     val explanation: String,
     val comparisonOverview: String,
-    val comparisons: List<ComparisonArticleUi>,
-    val groups: List<ComparisonGroupUi> = emptyList()
+    val comparisons: List<ComparisonArticleUi>
 )
 
 internal data class ComparisonEvidenceUi(
@@ -267,8 +259,7 @@ internal data class ComparisonArticleUi(
     val publishedAt: String,
     val originalUrl: String,
     val body: String,
-    val evidence: List<ComparisonEvidenceUi>,
-    val group: String = ""
+    val evidence: List<ComparisonEvidenceUi>
 )
 
 /** A view of the current article carries its sentence and phrase ranges (UTF-16); other outlets' views do not. */
