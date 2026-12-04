@@ -563,6 +563,17 @@ internal fun PortalProfileScreen(
     onReportProblem: (() -> Unit)? = null,
     onAuthMethods: (() -> Unit)? = null
 ) {
+    val accountName = when {
+        session == null -> "FrameLESS 게스트"
+        session.user.username.isBlank() || session.user.username.startsWith("reader_", ignoreCase = true) ->
+            "로그인된 계정"
+        else -> session.user.username
+    }
+    val accountDetail = when {
+        session == null -> "로그인하면 구독과 저장 목록을 동기화할 수 있어요."
+        !session.user.email.isNullOrBlank() -> session.user.email
+        else -> "저장한 기사와 구독이 이 계정에 연결돼 있어요."
+    }
     LazyColumn(Modifier.fillMaxSize().background(PortalPage)) {
         item {
             Text(
@@ -583,7 +594,7 @@ internal fun PortalProfileScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        session?.user?.username?.take(1)?.uppercase() ?: "F",
+                        accountName.take(1).uppercase(),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = Fl.Ink
@@ -591,7 +602,7 @@ internal fun PortalProfileScreen(
                 }
                 Column(Modifier.padding(start = 14.dp).weight(1f)) {
                     Text(
-                        session?.user?.username ?: "FrameLESS 게스트",
+                        accountName,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Fl.Ink,
@@ -599,11 +610,11 @@ internal fun PortalProfileScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        session?.user?.email ?: "로그인하면 구독과 저장 목록을 동기화할 수 있어요.",
+                        accountDetail,
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
                         color = Fl.Muted,
-                        maxLines = if (session == null) 2 else 1,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp)
                     )
