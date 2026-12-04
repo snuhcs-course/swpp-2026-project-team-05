@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swpp.team5.frameless.data.ComparisonArticleUi
+import com.swpp.team5.frameless.data.ComparisonEvidenceUi
 import com.swpp.team5.frameless.data.FindingUi
 import com.swpp.team5.frameless.ui.theme.Fl
 
@@ -77,9 +78,7 @@ internal fun expressionPairFor(
     page: ComparisonArticleUi
 ): ExpressionPairUi? {
     if (finding.markerText.isBlank()) return null
-    val evidence = page.evidence.firstOrNull { it.scope == "BODY" && it.markerText.isNotBlank() }
-        ?: page.evidence.firstOrNull { it.markerText.isNotBlank() }
-        ?: return null
+    val evidence = pairEvidence(page) ?: return null
     val rationale = pairRationale(evidence.summary)
     return ExpressionPairUi(
         current = expressionSide(sourcePublisher, finding.markerText, finding.sentenceText),
@@ -87,6 +86,23 @@ internal fun expressionPairFor(
         category = rationale?.first,
         reason = rationale?.second
     )
+}
+
+/** The compared side of a page: its first BODY evidence with words, else its first evidence with words. */
+internal fun pairEvidence(page: ComparisonArticleUi): ComparisonEvidenceUi? =
+    page.evidence.firstOrNull { it.scope == "BODY" && it.markerText.isNotBlank() }
+        ?: page.evidence.firstOrNull { it.markerText.isNotBlank() }
+
+/** A page's own category label from its stored summary; null when the summary carries none. */
+internal fun pageCategory(page: ComparisonArticleUi): String? = pairEvidence(page)?.let { pairRationale(it.summary)?.first }
+
+/**
+ * The comparison pages with pages of the same category next to each other: categories in the order their first
+ * page appears, pages without a category last. Pages are only reordered; none is added, dropped, or changed.
+ */
+internal fun pagesByCategory(pages: List<ComparisonArticleUi>): List<ComparisonArticleUi> {
+    val order = pages.mapNotNull(::pageCategory).distinct()
+    return pages.sortedBy { page -> pageCategory(page)?.let(order::indexOf) ?: order.size }
 }
 
 private fun expressionSide(publisher: String, phrase: String, sentence: String): ExpressionSide {

@@ -8,12 +8,21 @@ import kotlin.math.abs
 internal const val PeekAnchorFraction = 0.55f
 internal const val MaxPeekComparisonPublishers = 2
 
-/** A distinct, short system tick; neither the app nor device preference is overridden. */
+/** Standard click: Samsung maps the segment/context/clock ticks to the same soft pattern. */
 internal fun annotationHapticFeedbackConstant(sdkInt: Int, enabled: Boolean): Int? = when {
     !enabled -> null
-    sdkInt >= 34 -> HapticFeedbackConstants.SEGMENT_TICK
-    sdkInt >= 27 -> HapticFeedbackConstants.CLOCK_TICK
+    sdkInt >= 27 -> HapticFeedbackConstants.VIRTUAL_KEY
     else -> null
+}
+
+/** Selection and its feedback share one path for drag, release and fling frames. */
+internal fun applyAutomaticFinding(
+    current: FindingUi?, candidate: FindingUi?, hapticsEnabled: Boolean,
+    select: (FindingUi) -> Unit, vibrate: () -> Unit
+) {
+    if (candidate == null || current?.id == candidate.id) return
+    select(candidate)
+    if (current != null && hapticsEnabled) vibrate()
 }
 
 /** Stable first-fragment centre in unscrolled Reader content coordinates. */

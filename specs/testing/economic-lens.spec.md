@@ -5,7 +5,7 @@
 | Status | Implemented for the mapped cases; formal intent review not recorded |
 | Owner | Analysis |
 | Source requirements | `specs/features/economic-lens.md`; `GET /api/v1/articles`; `GET /api/v1/articles/{id}/analysis`; Web feed and reader; Android reader |
-| Last reviewed | 2026-11-18 |
+| Last reviewed | 2026-12-04 (Android outlet press feedback); earlier lens oracles retained |
 
 ## Scope
 
@@ -63,6 +63,19 @@ in the reader analysis with the other outlets' views, and its display on the Web
 
 ### Android reader
 
+- [Component] Shared view-card outlet buttons retain 24dp artwork inside a
+  separate 48dp labeled touch target. A held press visibly changes the surround
+  in light and dark themes; cancellation returns to idle without opening an
+  article, and release opens exactly the corresponding article once.\
+  Tested by: `ViewCardPublisherButtonInstrumentedTest.pressFeedbackIsVisibleAndCancelledPressDoesNotNavigate`,
+  `ViewCardPublisherButtonInstrumentedTest.releasingEachLogoOpensOnlyItsOwnArticle`.
 - [Unit] The analysis decodes the event, this article's views with their title or body ranges (code points mapped to
   UTF-16; a view that no longer matches has none) and the other outlets' views.\
   Tested by: `android/app/src/test/java/com/swpp/team5/frameless/data/NewsAnalysisMapperTest.kt › economicLensDecodesAndMapsTheViewOntoTheArticle`
+
+## Android outlet feedback verification — 2026-12-04
+
+Both `ViewCardPublisherButtonInstrumentedTest` cases passed on the connected
+Galaxy S22. Held-press surround pixels changed in light and dark themes,
+cancelled presses returned to idle without navigation, artwork remained 24dp
+inside 48dp buttons, and each released button emitted its own article ID once.
