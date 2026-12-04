@@ -1098,8 +1098,9 @@ internal fun FindingDetailSheet(
                 }
                 if (pairRationales) {
                     // Every outlet's wording of this point at a glance; a row opens that outlet's page.
+                    // A row opens that outlet's article at its compared passage, like "이 기사 읽기".
                     AllOutletsAtAGlance(finding, sourcePublisher, sourceLogo, pagerState.currentPage) { index ->
-                        scope.launch { pagerState.animateScrollToPage(index) }
+                        closeSheet { onOpenArticle(finding.comparisons[index]) }
                     }
                 } else if (comparisonOverview.isNotBlank()) {
                     // Stored overview, unchanged; set as a quiet editorial note with a navy rule.
