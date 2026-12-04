@@ -760,9 +760,10 @@ height, with external spacing and room to grow for larger text. See
   and email addresses truncate within the available width. Guest guidance is
   shown only when there is no active session; its login action remains a
   separate row. For a signed-in social account whose server-generated username
-  starts with `reader_`, show a friendly `로그인된 계정` label instead of the
-  internal username. If its email is unavailable, show signed-in account
-  guidance, never the guest sign-in prompt.
+  starts with `reader_`, show `내 계정` instead of the internal username. Show
+  the email as secondary text when available; if it is unavailable, omit the
+  secondary text. Guest sign-in guidance appears only when there is no active
+  session.
 - Logout clears the local token and personalized state, then continues in the
   public Home or current public Reader. Saved becomes its guest sign-in state;
   subscription state is removed from the active UI.

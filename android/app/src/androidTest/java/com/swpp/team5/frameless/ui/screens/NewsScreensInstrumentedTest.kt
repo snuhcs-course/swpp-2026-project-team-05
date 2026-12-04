@@ -111,10 +111,11 @@ class NewsScreensInstrumentedTest {
             )
         }
 
-        compose.onNodeWithText("로그인된 계정").assertIsDisplayed()
-        compose.onNodeWithText("저장한 기사와 구독이 이 계정에 연결돼 있어요.").assertIsDisplayed()
+        compose.onNodeWithText("내 계정").assertIsDisplayed()
+        compose.onNodeWithText("저장한 기사와 구독이 이 계정에 연결돼 있어요.").assertDoesNotExist()
         compose.onNodeWithText("reader_0123456789abcdefabcd").assertDoesNotExist()
         compose.onNodeWithText("로그인하면 구독과 저장 목록을 동기화할 수 있어요.").assertDoesNotExist()
+        compose.onNodeWithText("reader_0123456789abcdefabcd").assertDoesNotExist()
         compose.onNodeWithText("로그인 방법").assertIsDisplayed()
     }
 
