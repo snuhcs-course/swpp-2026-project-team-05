@@ -92,6 +92,21 @@ class AuthEntryInstrumentedTest {
         compose.runOnIdle { assertNull(auth.pane); assertEquals(0, credentials.registrations) }
     }
 
+    @Test fun scrollHapticsSwitchWorksForGuestsAndTracksPreference() {
+        start()
+        compose.onNodeWithContentDescription("MY 탭").performClick()
+        compose.onNodeWithTag("scroll-haptics-setting").performScrollTo().assertIsOn().performClick().assertIsOff()
+        compose.runOnIdle {
+            assertFalse(news.scrollHapticsEnabled)
+            assertFalse(service.scrollHaptics)
+            assertTrue(news.reader.analysisEnabled)
+        }
+        compose.onNodeWithContentDescription("뉴스 탭").performClick()
+        compose.onNodeWithContentDescription("MY 탭").performClick()
+        compose.onNodeWithTag("scroll-haptics-setting").performScrollTo().assertIsOff().performClick().assertIsOn()
+        compose.runOnIdle { assertTrue(news.scrollHapticsEnabled); assertTrue(service.scrollHaptics) }
+    }
+
     @Test fun savedSignupReturnsToSavedAfterEmailVerification() {
         start()
         compose.onNodeWithContentDescription("저장 탭").performClick()
@@ -168,6 +183,7 @@ class AuthEntryInstrumentedTest {
     }
 
     private class GuestNews : NewsDataSource {
+        var scrollHaptics = true
         val follows = mutableListOf<Set<String>>()
         var savedReads = 0
         private var selected = emptySet<String>()
@@ -185,6 +201,8 @@ class AuthEntryInstrumentedTest {
         override suspend fun setArticleSaved(articleId: String, saved: Boolean) = Unit
         override fun savedCategory() = NewsCategory.POLITICS
         override fun savedAnalysisEnabled() = true
+        override fun savedScrollHapticsEnabled() = scrollHaptics
+        override fun saveScrollHapticsEnabled(enabled: Boolean) { scrollHaptics = enabled }
         override fun saveCategory(category: NewsCategory) = Unit
         override fun saveAnalysisEnabled(enabled: Boolean) = Unit
     }

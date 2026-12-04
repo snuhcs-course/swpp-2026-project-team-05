@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -549,6 +550,8 @@ private fun SearchGlyph() {
 internal fun PortalProfileScreen(
     session: AppSession?,
     analysisEnabled: Boolean,
+    scrollHapticsEnabled: Boolean,
+    onScrollHaptics: (Boolean) -> Unit,
     followedCount: Int = 0,
     onLogin: () -> Unit,
     onTutorial: () -> Unit,
@@ -624,9 +627,34 @@ internal fun PortalProfileScreen(
             ProfileAction(
                 "기본 분석 표시",
                 if (analysisEnabled) "기사에서 분석을 바로 표시해요" else "분석을 접은 상태로 열어요",
-                onAnalysis,
-                showDivider = false
+                onAnalysis
             )
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth()
+                    .toggleable(value = scrollHapticsEnabled, role = Role.Switch, onValueChange = onScrollHaptics)
+                    .testTag("scroll-haptics-setting")
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                    Text("진동 기능", fontSize = 15.sp, color = Fl.Ink)
+                    Text("하이라이트가 바뀔 때 진동으로 알려줘요.", fontSize = 11.sp, lineHeight = 17.sp,
+                        color = Fl.Muted, modifier = Modifier.padding(top = 4.dp))
+                }
+                Switch(
+                    checked = scrollHapticsEnabled,
+                    onCheckedChange = null,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Fl.OnAccent,
+                        checkedTrackColor = PortalAccent,
+                        uncheckedThumbColor = Fl.Muted,
+                        uncheckedTrackColor = PortalSoft,
+                        uncheckedBorderColor = PortalLine
+                    )
+                )
+            }
         }
         item { ProfileSectionLabel("앱") }
         item {

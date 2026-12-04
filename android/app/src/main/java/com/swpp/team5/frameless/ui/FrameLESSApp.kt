@@ -249,6 +249,7 @@ internal fun FrameLESSApp(
                         onComparisonShown = news::recordComparisonShown,
                         onReaderEvent = news::recordReaderEvent,
                         onReadingAnchor = news::updateReaderAnchor,
+                        scrollHapticsEnabled = news.scrollHapticsEnabled,
                         onToggleSaved = { articleId, saved ->
                             if (session == null) authPrompt = AuthPrompt.BOOKMARK
                             else news.toggleSaved(articleId, saved)
@@ -483,6 +484,8 @@ internal fun FrameLESSApp(
                                 ProfilePage.OVERVIEW -> PortalProfileScreen(
                                     session = session,
                                     analysisEnabled = news.reader.analysisEnabled,
+                                    scrollHapticsEnabled = news.scrollHapticsEnabled,
+                                    onScrollHaptics = news::updateScrollHapticsEnabled,
                                     followedCount = news.feed.publishers.count { it.isFollowed },
                                     onLogin = auth::openLogin,
                                     onAuthMethods = auth::openMethods,
