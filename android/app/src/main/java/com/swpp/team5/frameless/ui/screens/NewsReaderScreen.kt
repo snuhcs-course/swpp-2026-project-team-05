@@ -22,6 +22,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -87,6 +88,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -119,6 +121,7 @@ import androidx.compose.ui.draw.clip
 import com.swpp.team5.frameless.data.EconomicPositionUi
 import com.swpp.team5.frameless.data.EconomicViewUi
 import com.swpp.team5.frameless.data.FindingUi
+import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.data.StoredAnalysisState
 import com.swpp.team5.frameless.telemetry.TelemetryEvent
 import com.swpp.team5.frameless.ui.theme.Caption
@@ -754,6 +757,7 @@ private fun NewsReaderContent(
             coachVisible = coach.step == ReaderCoachStep.COMPARISON,
             onCoachDone = coach.onFinish,
             sourcePublisher = article.publisher.name,
+            sourceLogo = article.publisher,
             onReaderEvent = onReaderEvent
         )
     }
@@ -1007,9 +1011,13 @@ internal fun FindingDetailSheet(
     coachVisible: Boolean = false,
     onCoachDone: () -> Unit = {},
     sourcePublisher: String = "",
+    sourceLogo: PublisherItem? = null,
     onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> }
 ) {
     if (finding.comparisons.isEmpty()) return
+    // Pages of the same category sit together, so the glance list's groups and the pager follow one order.
+    @Suppress("NAME_SHADOWING")
+    val finding = remember(finding) { finding.copy(comparisons = pagesByCategory(finding.comparisons)) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val pagerState = rememberPagerState(pageCount = { finding.comparisons.size })
     // The first page is counted by comparison_open; each later page the reader moves to is one comparison_page.
@@ -1090,7 +1098,7 @@ internal fun FindingDetailSheet(
                 }
                 if (pairRationales) {
                     // Every outlet's wording of this point at a glance; a row opens that outlet's page.
-                    AllOutletsAtAGlance(finding, sourcePublisher, pagerState.currentPage) { index ->
+                    AllOutletsAtAGlance(finding, sourcePublisher, sourceLogo, pagerState.currentPage) { index ->
                         scope.launch { pagerState.animateScrollToPage(index) }
                     }
                 } else if (comparisonOverview.isNotBlank()) {
@@ -1299,46 +1307,95 @@ private fun NewsComparisonPage(
     }
 }
 
-/** One row per outlet: the current article first, then every compared publisher with its words and category. */
+/**
+ * The current article in its own box, then one box per category with its outlets' logos and words. Pages arrive
+ * ordered by category ([pagesByCategory]); pages without a category share the last box, without a heading.
+ */
 @Composable
 private fun AllOutletsAtAGlance(
     finding: FindingUi,
     sourcePublisher: String,
+    sourceLogo: PublisherItem?,
     currentPage: Int,
     onSelect: (Int) -> Unit
 ) {
+    val groups = remember(finding) {
+        finding.comparisons.indices.fold(mutableListOf<Pair<String?, MutableList<Int>>>()) { acc, index ->
+            val category = pageCategory(finding.comparisons[index])
+            val last = acc.lastOrNull()
+            if (last != null && last.first == category) last.second += index
+            else acc += category to mutableListOf(index)
+            acc
+        }
+    }
     Column(
         Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 12.dp)
-            .background(Fl.Inset, RoundedCornerShape(10.dp))
-            .border(1.dp, Fl.Line, RoundedCornerShape(10.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .semantics { contentDescription = "모든 언론사 표현 한눈에 보기" }
+            .testTag("comparison-glance")
+            .semantics { contentDescription = "모든 언론사 표현 한눈에 보기" },
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        GlanceRow(sourcePublisher.ifBlank { "현재 기사" }, finding.markerText, "현재 기사", selected = false, onClick = null)
-        finding.comparisons.forEachIndexed { index, page ->
-            val evidence = page.evidence.firstOrNull { it.scope == "BODY" && it.markerText.isNotBlank() }
-                ?: page.evidence.firstOrNull { it.markerText.isNotBlank() }
-            GlanceRow(
-                page.publisher.name, evidence?.markerText.orEmpty(),
-                evidence?.let { pairRationale(it.summary)?.first }.orEmpty(),
-                selected = index == currentPage, onClick = { onSelect(index) }
-            )
+        GlanceBox(tinted = true) {
+            GlanceRow(sourcePublisher.ifBlank { "현재 기사" }, finding.markerText, "현재 기사",
+                selected = false, onClick = null, logo = sourceLogo)
+        }
+        groups.forEach { (category, indices) ->
+            GlanceBox(tinted = false) {
+                if (category != null) {
+                    Text(category, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = HomeTokens.Navy,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 2.dp).semantics { heading() })
+                }
+                indices.forEach { index ->
+                    val page = finding.comparisons[index]
+                    GlanceRow(
+                        page.publisher.name, pairEvidence(page)?.markerText.orEmpty(), "",
+                        selected = index == currentPage, onClick = { onSelect(index) }, logo = page.publisher
+                    )
+                }
+            }
         }
     }
 }
 
+/** One group of the glance list: the current article (tinted) or one category's outlets. */
 @Composable
-private fun GlanceRow(publisher: String, phrase: String, note: String, selected: Boolean, onClick: (() -> Unit)?) {
+private fun GlanceBox(tinted: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth()
+            .background(if (tinted) Fl.TintDiff.copy(alpha = 0.18f) else Fl.Inset, RoundedCornerShape(10.dp))
+            .border(1.dp, Fl.Line, RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        content = content
+    )
+}
+
+/** An outlet's logo (its name when no logo item is known) and its words; the name is the row's accessible label. */
+@Composable
+private fun GlanceRow(
+    publisher: String,
+    phrase: String,
+    note: String,
+    selected: Boolean,
+    onClick: (() -> Unit)?,
+    logo: PublisherItem? = null
+) {
     Row(
         Modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .background(if (selected) Fl.TintDiff.copy(alpha = 0.35f) else Color.Transparent, RoundedCornerShape(6.dp))
-            .padding(horizontal = 4.dp, vertical = 5.dp)
-            .semantics(mergeDescendants = true) { if (onClick != null) role = Role.Button },
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = publisher
+                if (onClick != null) role = Role.Button
+            },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(publisher, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Ink, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.width(76.dp))
+        if (logo != null) {
+            PublisherLogo(logo, Modifier.size(24.dp))
+            Spacer(Modifier.width(10.dp))
+        } else {
+            Text(publisher, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Ink, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.width(76.dp))
+        }
         Text("“$phrase”", fontFamily = Fl.Serif, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Fl.InkDiff,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (note.isNotBlank()) {

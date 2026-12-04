@@ -51,6 +51,24 @@ class ExpressionPairTest {
     }
 
     @Test
+    fun pagesByCategoryKeepsSameCategoryPagesTogetherAndUncategorisedLast() {
+        fun categorised(id: String, summary: String) = page(evidence("BODY", "문장 $id", "문장")).let { base ->
+            base.copy(articleId = id, evidence = base.evidence.map { it.copy(summary = summary) })
+        }
+        val a = categoryLabel("A")
+        val d = categoryLabel("D")
+        val pages = listOf(
+            categorised("1", "$d: 정도를 키웠다"),
+            categorised("2", "설명 없음"),
+            categorised("3", "$a: 태도가 다르다"),
+            categorised("4", "$d: 더 강하게 말했다")
+        )
+        val ordered = pagesByCategory(pages)
+        assertEquals(listOf("1", "4", "3", "2"), ordered.map { it.articleId })
+        assertEquals(listOf(d, d, a, null), ordered.map(::pageCategory))
+    }
+
+    @Test
     fun fallsBackToTitleEvidenceWhenThereIsNoBodyEvidence() {
         val pair = expressionPairFor(finding("확장", "확장"), "연합뉴스",
             page(evidence("TITLE", "사업 영역 확대", "확대")))!!
