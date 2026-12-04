@@ -595,8 +595,11 @@ Do not describe the article as neutral.
 - Scrolling back to the physical top restores the initial first finding (TITLE
   first, otherwise BODY), even outside the ordinary reading band. An idle manual
   selection at the top is retained until the user scrolls again.
-- When a direct finger drag changes the active finding, Android may emit one
-  low-intensity system haptic. Fling inertia, programmatic movement, tutorial
+- MY's News settings has a `진동 기능` switch, on by default and persisted
+  locally for guests and signed-in users. Its description is `하이라이트가 바뀔
+  때 진동으로 알려줘요.` and its whole row has one switch action. With it enabled,
+  a direct finger drag changing the active finding may emit one short,
+  distinct system tick (subject to the phone's haptic setting). Fling inertia, programmatic movement, tutorial
   movement, and direct marker taps do not emit this feedback.
 - A comparison-backed dock shows `다른 보도 N곳 ›`; tapping it opens the
   existing comparison sheet directly. A source-only dock has no comparison

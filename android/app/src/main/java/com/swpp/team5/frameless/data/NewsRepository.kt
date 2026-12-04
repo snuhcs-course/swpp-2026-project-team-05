@@ -48,8 +48,10 @@ internal interface NewsDataSource {
     suspend fun clearSavedCache(userId: String) = Unit
     fun savedCategory(): NewsCategory
     fun savedAnalysisEnabled(): Boolean
+    fun savedScrollHapticsEnabled(): Boolean
     fun saveCategory(category: NewsCategory)
     fun saveAnalysisEnabled(enabled: Boolean)
+    fun saveScrollHapticsEnabled(enabled: Boolean)
     /** Analyses a pasted article link and returns the article id the reader opens. */
     suspend fun analyzeLink(url: String): String =
         throw NewsApiException("UNSUPPORTED", "링크 분석을 사용할 수 없어요.")
@@ -263,12 +265,18 @@ internal class NewsRepository(
 
     override fun savedAnalysisEnabled(): Boolean = preferences.getBoolean("analysis_enabled", true)
 
+    override fun savedScrollHapticsEnabled(): Boolean = preferences.getBoolean("scroll_haptics_enabled", true)
+
     override fun saveCategory(category: NewsCategory) {
         preferences.edit().putString("category", category.wire).remove("publishers").apply()
     }
 
     override fun saveAnalysisEnabled(enabled: Boolean) {
         preferences.edit().putBoolean("analysis_enabled", enabled).apply()
+    }
+
+    override fun saveScrollHapticsEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean("scroll_haptics_enabled", enabled).apply()
     }
 
     private companion object {

@@ -15,16 +15,23 @@ import org.junit.Test
 class ScrollSyncedAnalysisPeekTest {
 
     @Test
-    fun annotationHapticUsesOnlyGentleSupportedConstants() {
-        assertEquals(null, annotationHapticFeedbackConstant(26))
+    fun annotationHapticRespectsPreferenceAndSupportedTick() {
+        assertEquals(null, annotationHapticFeedbackConstant(26, enabled = true))
         assertEquals(
-            HapticFeedbackConstants.TEXT_HANDLE_MOVE,
-            annotationHapticFeedbackConstant(27)
+            HapticFeedbackConstants.CLOCK_TICK,
+            annotationHapticFeedbackConstant(27, enabled = true)
         )
         assertEquals(
-            HapticFeedbackConstants.SEGMENT_FREQUENT_TICK,
-            annotationHapticFeedbackConstant(34)
+            HapticFeedbackConstants.CLOCK_TICK,
+            annotationHapticFeedbackConstant(33, enabled = true)
         )
+        for (sdk in listOf(34, 35, 37)) {
+            assertEquals(HapticFeedbackConstants.SEGMENT_TICK,
+                annotationHapticFeedbackConstant(sdk, enabled = true))
+        }
+        for (sdk in listOf(26, 27, 33, 34, 37)) {
+            assertNull(annotationHapticFeedbackConstant(sdk, enabled = false))
+        }
     }
     @Test fun ordinaryTargetsKeepCentralSelectionAndGapRetention() {
         val markers = listOf(PeekMarkerPosition("first", 700f, 0), PeekMarkerPosition("last", 1900f, 1))

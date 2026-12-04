@@ -250,6 +250,8 @@ internal class NewsViewModel(
         private set
     var reader by mutableStateOf(ArticleReaderState(analysisEnabled = repository.savedAnalysisEnabled()))
         private set
+    var scrollHapticsEnabled by mutableStateOf(repository.savedScrollHapticsEnabled())
+        private set
     var saved by mutableStateOf(SavedArticlesState())
         private set
     var discovery by mutableStateOf(PortalDiscoveryState())
@@ -1652,6 +1654,12 @@ internal class NewsViewModel(
         if (enabled != reader.analysisEnabled) record(TelemetryEvent.ANALYSIS_TOGGLE, "enabled" to enabled)
         reader = reader.copy(analysisEnabled = enabled)
         repository.saveAnalysisEnabled(enabled)
+    }
+
+    fun updateScrollHapticsEnabled(enabled: Boolean) {
+        if (scrollHapticsEnabled == enabled) return
+        repository.saveScrollHapticsEnabled(enabled)
+        scrollHapticsEnabled = enabled
     }
 
     fun consumeAuthExpired() {

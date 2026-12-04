@@ -61,9 +61,17 @@ comparison sheet, target-article navigation, or saving behavior.
   gaps retain the active annotation. No dwell timer or arbitrary cycling exists.
 - Multi-line markers have one stable first-fragment anchor. Selection geometry
   does not jump between fragments as the user scrolls.
-- A direct finger drag emits one low-intensity system haptic when the active
-  finding actually changes. It is throttled to at least 150 ms, respects the
-  device haptic setting, and stays silent for fling inertia, initial/restored
+- MY's News settings includes a `진동 기능` switch. It defaults to on for
+  existing and new installations and is stored on the device using the existing
+  news preferences. It works for guests/offline reading, survives app restarts
+  and account changes, and affects feedback immediately without changing
+  automatic finding selection. Toggling it does not emit a preview vibration.
+- With scroll vibration enabled, a direct finger drag emits one short system
+  tick when the active finding actually changes. Use `SEGMENT_TICK` on API 34+
+  (more distinct than the previous `SEGMENT_FREQUENT_TICK`) and `CLOCK_TICK` on
+  API 27–33; API 26 remains silent. Emit immediately for each actual finding
+  transition, without a dwell timer or minimum interval between ticks. It respects
+  the device haptic setting and stays silent for fling inertia, initial/restored
   position, programmatic movement, tutorial movement, and direct marker taps.
 - Long gaps retain the last active annotation rather than flashing an empty
   state. Initial layout, restored scroll, coach movement, and comparison-focus
@@ -91,7 +99,7 @@ comparison sheet, target-article navigation, or saving behavior.
   comparison tap target. No extra tap haptic is added.
 - Scroll-driven selection, restoration, programmatic movement and initial layout
   never open the comparison sheet. The candidate schedule, immediate selection,
-  fixed dock bounds and gentle scroll haptics are unchanged.
+  fixed dock bounds and the configured scroll-haptic policy are unchanged.
 - Tapping a comparison-backed dock opens the existing `FindingDetailSheet` for
   the active finding. Closing the sheet returns to the same Reader and leaves
   the annotation selected.

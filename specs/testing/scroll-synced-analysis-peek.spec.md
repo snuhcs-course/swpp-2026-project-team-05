@@ -40,11 +40,20 @@ selection, and routing into the existing Android comparison flow.
   selection. The fixed dock stays the same height and returns to the first
   finding on a complete upward scroll.\
   Tested by: `NewsScreensInstrumentedTest.readerKeepsFixedAnnotationDockAndUpdatesItDuringUserScroll`.
-- [Unit] Haptics select the gentle segmented tick on API 34+, the text-handle
-  tick on API 27–33, and stay silent on API 26.\
-  Tested by: `com.swpp.team5.frameless.ui.screens.ScrollSyncedAnalysisPeekTest.annotationHapticUsesOnlyGentleSupportedConstants`
-- [Integration] Haptic emission is limited to active-finding changes during a
-  direct drag, with a 150 ms minimum interval; fling, programmatic movement,
+- [Unit] Haptics select `SEGMENT_TICK` on API 34+, `CLOCK_TICK` on API 27–33,
+  and stay silent on API 26 or when the app preference is off. No system-ignore
+  flags or direct vibrator patterns override the device setting.\
+  Tested by: `ScrollSyncedAnalysisPeekTest.annotationHapticRespectsPreferenceAndSupportedTick`.
+- [Persistence] Scroll vibration defaults to on; both off and on survive a new
+  repository/ViewModel instance, including guest and account-state changes.\
+  Tested by: `NewsRepositoryTest.scrollHapticsPreferenceSurvivesRepositoryRecreation`,
+  `NewsViewModelTest.scrollHapticsPreferenceSurvivesNavigationViewerChangesAndRecreation`.
+- [Component] MY News settings exposes one labeled switch whose whole row is
+  operable, reflects the current value, and does not change analysis selection.\
+  Tested by: `AuthEntryInstrumentedTest.scrollHapticsSwitchWorksForGuestsAndTracksPreference`.
+- [Integration] Haptic emission is immediate on each active-finding change during a
+  direct drag, even when consecutive changes are less than 150 ms apart. There is
+  no dwell or interval suppression; fling, programmatic movement,
   tutorial movement, and direct marker taps remain silent.\
   Tip: verify with a physical-device interaction test or manual acceptance pass.
 
@@ -95,7 +104,7 @@ selection, and routing into the existing Android comparison flow.
 | Risk | Representative cases | Oracle |
 | --- | --- | --- |
 | Eligibility | centre window; edge/same-line clusters; tie | feature §4 |
-| Stability | immediate change during scroll; long gap; haptic throttle | feature §4 |
+| Stability | immediate change during scroll; long gap; rapid haptic transitions | feature §4 |
 | Data shape | source-only; one/two/three publishers | feature §3 |
 | Layout | initial/updated dock has identical height | feature §3 |
 | Navigation | marker; dock; target Reader | feature §5 |
@@ -126,3 +135,17 @@ direct and guided paths, and the existing comparison/target-article flow.
 The scroll test traverses down and back to the first finding while asserting
 that automatic selection never opens a sheet. The scroll candidate and haptic
 implementation is unchanged.
+
+## Vibration preference verification — 2026-12-04
+
+Android JVM tests passed 276/276 with the same empty Kakao-key configuration as
+CI (`-PframelessKakaoNativeKey=`); a configured local Kakao SDK otherwise fails
+before Robolectric tests can start because the host has no signing certificate.
+The data, presentation-state and ViewModel coverage gates passed. Debug lint
+reported no errors, and both the application and instrumentation APKs built.
+
+On the connected Galaxy S22, the guest MY switch regression and the existing
+scroll-down/back-to-first-finding regression passed (2/2). The installed app's
+device preference also retained off after force-stop and relaunch. These checks
+cover setting state and selection behavior; physical perceived intensity and
+sub-150ms motor responses remain a manual device acceptance check.

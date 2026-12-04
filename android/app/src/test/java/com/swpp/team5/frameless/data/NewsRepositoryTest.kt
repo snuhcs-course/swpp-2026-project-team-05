@@ -138,6 +138,25 @@ class NewsRepositoryTest {
     }
 
     @Test
+    fun scrollHapticsPreferenceSurvivesRepositoryRecreation() {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("frameless_news_preferences", Context.MODE_PRIVATE).edit().clear().commit()
+        val source = FakeNewsService()
+        fun newRepository() = onlineRepository(context, source, FakeAuthDataSource(null), FakeNewsCache())
+        val initial = newRepository()
+        assertTrue(initial.savedScrollHapticsEnabled())
+        initial.saveScrollHapticsEnabled(false)
+        val restored = newRepository()
+        assertFalse(restored.savedScrollHapticsEnabled())
+        restored.saveAnalysisEnabled(false)
+        assertFalse(restored.savedScrollHapticsEnabled())
+        restored.saveScrollHapticsEnabled(true)
+        assertTrue(newRepository().savedScrollHapticsEnabled())
+        assertFalse(restored.savedAnalysisEnabled())
+        assertEquals(null, source.lastArticleId)
+    }
+
+    @Test
     fun preferencesRoundTripAndNetworkCallsUseAuthenticatedService() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val preferences = context.getSharedPreferences(

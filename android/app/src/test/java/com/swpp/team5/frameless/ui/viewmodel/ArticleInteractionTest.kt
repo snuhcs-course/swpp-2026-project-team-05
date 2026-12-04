@@ -146,6 +146,8 @@ class ArticleInteractionTest {
         override suspend fun setArticleSaved(articleId: String, saved: Boolean) = Unit
         override fun savedCategory() = NewsCategory.POLITICS
         override fun savedAnalysisEnabled() = true
+        override fun savedScrollHapticsEnabled() = true
+        override fun saveScrollHapticsEnabled(enabled: Boolean) = Unit
         override fun saveCategory(category: NewsCategory) = Unit
         override fun saveAnalysisEnabled(enabled: Boolean) = Unit
     }

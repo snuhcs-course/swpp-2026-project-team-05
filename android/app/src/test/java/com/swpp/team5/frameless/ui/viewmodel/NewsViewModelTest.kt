@@ -892,6 +892,27 @@ class NewsViewModelTest {
     }
 
     @Test
+    fun scrollHapticsPreferenceSurvivesNavigationViewerChangesAndRecreation() {
+        val repository = FakeNewsDataSource()
+        val viewModel = NewsViewModel(repository)
+        assertTrue(viewModel.scrollHapticsEnabled)
+        viewModel.updateScrollHapticsEnabled(false)
+        assertFalse(repository.savedScrollHapticsEnabledValue)
+        viewModel.openArticle("a")
+        mainLooper.idle()
+        viewModel.setAnalysisEnabled(false)
+        viewModel.closeReader()
+        viewModel.onViewerChanged()
+        mainLooper.idle()
+        assertFalse(viewModel.scrollHapticsEnabled)
+        val restored = NewsViewModel(repository)
+        assertFalse(restored.scrollHapticsEnabled)
+        restored.updateScrollHapticsEnabled(true)
+        assertTrue(NewsViewModel(repository).scrollHapticsEnabled)
+        assertFalse(restored.reader.analysisEnabled)
+    }
+
+    @Test
     fun comparisonReaderNavigationPreservesSourceBackStackAndFocus() {
         val repository = FakeNewsDataSource()
         val viewModel = NewsViewModel(repository)
@@ -1495,6 +1516,7 @@ class NewsViewModelTest {
         var offlineFailure: Exception? = null
         var savedCategoryValue = NewsCategory.POLITICS
         var savedAnalysisEnabledValue = true
+        var savedScrollHapticsEnabledValue = true
         var followedCodes = emptySet<String>()
         val sourceWrites = mutableListOf<Set<String>>()
         var sourceWriteHandler: (suspend (Set<String>) -> Set<String>)? = null
@@ -1562,6 +1584,8 @@ class NewsViewModelTest {
         }
         override fun savedCategory() = savedCategoryValue
         override fun savedAnalysisEnabled() = savedAnalysisEnabledValue
+        override fun savedScrollHapticsEnabled() = savedScrollHapticsEnabledValue
+        override fun saveScrollHapticsEnabled(enabled: Boolean) { savedScrollHapticsEnabledValue = enabled }
         override fun saveCategory(category: NewsCategory) {
             savedCategoryValue = category
             savedCategories += category

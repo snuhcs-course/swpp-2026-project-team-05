@@ -4,7 +4,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import com.swpp.team5.frameless.ui.components.ReaderArticleImage
 import android.os.Build
-import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -183,7 +182,8 @@ internal fun NewsReaderScreen(
     onReactionRetry: () -> Unit = {},
     onComparisonShown: (Int) -> Unit = {},
     onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> },
-    onReadingAnchor: (ReaderTextAnchor?) -> Unit = {}
+    onReadingAnchor: (ReaderTextAnchor?) -> Unit = {},
+    scrollHapticsEnabled: Boolean = true
 ) {
     when {
         state.isArticleLoading -> {
@@ -198,7 +198,7 @@ internal fun NewsReaderScreen(
             state.isAnalysisLoading, state.analysisError, state.isOffline, onBack, onAnalysisEnabled,
             onToggleSaved, savedPending, saveError, state.comparisonFocus,
             state.initialScrollOffset, state.initialSelectedFindingId,
-            onOpenComparisonArticle, onOpenRelatedArticle, coach, reactionState, onReaction, onReactionRetry, onComparisonShown, onReaderEvent, state.readingAnchor, onReadingAnchor)
+            onOpenComparisonArticle, onOpenRelatedArticle, coach, reactionState, onReaction, onReactionRetry, onComparisonShown, onReaderEvent, state.readingAnchor, onReadingAnchor, scrollHapticsEnabled)
     }
 }
 
@@ -227,7 +227,8 @@ private fun NewsReaderContent(
     onComparisonShown: (Int) -> Unit,
     onReaderEvent: (String, Map<String, Any>) -> Unit,
     initialReadingAnchor: ReaderTextAnchor?,
-    onReadingAnchor: (ReaderTextAnchor?) -> Unit
+    onReadingAnchor: (ReaderTextAnchor?) -> Unit,
+    scrollHapticsEnabled: Boolean
 ) {
     val uriHandler = LocalUriHandler.current
     val visibleFindings = remember(analysis, analysisEnabled) {
@@ -304,7 +305,6 @@ private fun NewsReaderContent(
     var readerRootTopPx by remember(article.id) { mutableFloatStateOf(0f) }
     var userScrollArmed by remember(article.id) { mutableStateOf(false) }
     var directUserDragActive by remember(article.id) { mutableStateOf(false) }
-    var lastAnnotationHapticAt by remember(article.id) { mutableStateOf(0L) }
     val coachFinding = titleFindings.firstOrNull() ?: bodyFindings.firstOrNull()
     var annotationFeedback by remember(article.id) { mutableStateOf(0) }
     fun selectFinding(finding: FindingUi, openComparison: Boolean) {
@@ -426,12 +426,9 @@ private fun NewsReaderContent(
         )
         if (candidateId == null || candidateId == selected?.id) return@LaunchedEffect
         val candidate = visibleFindings.firstOrNull { it.id == candidateId } ?: return@LaunchedEffect
-        val now = SystemClock.elapsedRealtime()
-        val hapticConstant = annotationHapticFeedbackConstant(Build.VERSION.SDK_INT)
-        if (directUserDragActive && selected != null && hapticConstant != null &&
-            now - lastAnnotationHapticAt >= AnnotationHapticMinIntervalMillis) {
+        val hapticConstant = annotationHapticFeedbackConstant(Build.VERSION.SDK_INT, scrollHapticsEnabled)
+        if (directUserDragActive && selected != null && hapticConstant != null) {
             readerView.performHapticFeedback(hapticConstant)
-            lastAnnotationHapticAt = now
         }
         selected = candidate
     }
