@@ -637,18 +637,8 @@ private fun decodeArticleAnalysis(root: JSONObject) = ApiArticleAnalysis(
                             },
                             comparisonSummary = evidence.optString("comparison_summary")
                         )
-                    },
-                    group = target.optString("group")
+                    }
                 )
-            },
-            groups = finding.optJSONArray("comparison_groups").orEmptyObjects().mapNotNull { group ->
-                val rows = group.optJSONArray("rows").orEmptyObjects().mapNotNull { row ->
-                    val ids = row.optJSONArray("article_ids").orEmptyStrings().filter(String::isNotBlank)
-                    val phrase = row.optString("phrase")
-                    if (phrase.isBlank() || ids.isEmpty()) null else ComparisonGroupRowUi(phrase, ids)
-                }
-                val label = group.optString("label")
-                if (label.isBlank() || rows.isEmpty()) null else ComparisonGroupUi(label, rows)
             }
         )
     },
