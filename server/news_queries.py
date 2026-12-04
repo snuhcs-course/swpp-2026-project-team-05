@@ -18,6 +18,7 @@ from .article_body_formatting import body_formatting_payload
 from .article_images import article_images_payload, safe_image_url, thumbnail_url_expression
 from .economic_lens import economic_payload
 from .event_issues import frame_payload
+from .fact_bundle import other_wordings, other_wordings_by_finding
 from .view_card import view_card_payload
 from .models import (
     AnalysisStatus,
@@ -664,10 +665,12 @@ def article_analysis_payload(article: Article) -> dict:
                         .prefetch_related(Prefetch("comparisons", queryset=comparison_queryset))
                         .order_by("display_order", "source_sentence_start", "marker_start"))
 
+    bundles = other_wordings_by_finding(article, publisher_payload)
     findings = []
     for finding in finding_queryset:
         if not _valid_finding(finding, article):
             continue
+        pages = _comparison_pages(finding, article)
         findings.append({
             "id": str(finding.id),
             "categories": finding.categories,
@@ -689,7 +692,8 @@ def article_analysis_payload(article: Article) -> dict:
                 finding.shared_proposition.comparison_overview
                 if finding.shared_proposition_id else ""
             ),
-            "comparison_articles": _comparison_pages(finding, article),
+            "comparison_articles": pages,
+            "other_wordings": other_wordings(bundles.get(str(finding.id), []), pages, article),
         })
     return {
         "state": cluster.analysis_status,

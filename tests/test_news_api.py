@@ -1126,6 +1126,36 @@ class NewsApiTests(TestCase):
         response = self.client.get(f"/api/v1/articles/{self.source.id}/analysis", **self.auth)
         self.assertEqual(response.json()["findings"][0]["comparison_articles"], [])
 
+    def test_other_wordings_skip_compared_hidden_and_own_outlets(self):
+        finding = self._finding()
+        self._comparison(finding, self.target)
+        others = []
+        for index in range(3):
+            publisher = Publisher.objects.create(
+                code=f"w{index}", name_ko=f"표현사{index}",
+                domain=f"w{index}.example.com", display_order=20 + index,
+            )
+            others.append(self._article(
+                publisher=publisher, title=f"표현 기사 {index}", body="정부는 정책을 밀어붙인다.",
+                published_at=timezone.now() - timedelta(minutes=20 + index),
+                url=f"https://example.com/wording-{index}",
+            ))
+        others[2].visibility = ArticleVisibility.HIDDEN
+        others[2].save(update_fields=["visibility"])
+        self.source.frame_context = {"fact_bundles": {str(finding.id): [
+            {"article": str(self.target.id), "phrases": ["빠르게"]},  # already a comparison page
+            {"article": str(others[0].id), "phrases": ["밀어붙인다", "밀어붙인다", ""]},
+            {"article": str(others[1].id), "phrases": []},  # nothing to show
+            {"article": str(others[2].id), "phrases": ["강행한다"]},  # hidden
+        ]}}
+        self.source.save(update_fields=["frame_context"])
+
+        response = self.client.get(f"/api/v1/articles/{self.source.id}/analysis", **self.auth)
+        rows = response.json()["findings"][0]["other_wordings"]
+        self.assertEqual(rows, [{"article_id": str(others[0].id), "publisher": rows[0]["publisher"],
+                                 "phrases": ["밀어붙인다"]}])
+        self.assertEqual(rows[0]["publisher"]["code"], "w0")
+
     def test_malformed_stored_offsets_fail_closed(self):
         finding = self._finding()
         finding.marker_text = "다른 문구"

@@ -120,6 +120,7 @@ import androidx.compose.ui.draw.clip
 import com.swpp.team5.frameless.data.EconomicPositionUi
 import com.swpp.team5.frameless.data.EconomicViewUi
 import com.swpp.team5.frameless.data.FindingUi
+import com.swpp.team5.frameless.data.OtherWordingUi
 import com.swpp.team5.frameless.data.StoredAnalysisState
 import com.swpp.team5.frameless.telemetry.TelemetryEvent
 import com.swpp.team5.frameless.ui.theme.Caption
@@ -754,6 +755,7 @@ private fun NewsReaderContent(
                 coach.onFinish()
             },
             onOpenArticle = { onOpenComparisonArticle(it, scroll.value, finding.id) },
+            onOpenRelated = { id -> onOpenRelatedArticle(id, scroll.value, finding.id) },
             coachVisible = coach.step == ReaderCoachStep.COMPARISON,
             onCoachDone = coach.onFinish,
             sourcePublisher = article.publisher.name,
@@ -1007,6 +1009,7 @@ internal fun FindingDetailSheet(
     finding: FindingUi,
     onDismiss: () -> Unit,
     onOpenArticle: (ComparisonArticleUi) -> Unit = {},
+    onOpenRelated: (String) -> Unit = {},
     coachVisible: Boolean = false,
     onCoachDone: () -> Unit = {},
     sourcePublisher: String = "",
@@ -1142,6 +1145,8 @@ internal fun FindingDetailSheet(
                         sheetState = sheetState,
                         onDismiss = dismissSheet,
                         onOpenArticle = { page -> closeSheet { onOpenArticle(page) } },
+                        otherWordings = finding.otherWordings,
+                        onOpenRelated = { id -> closeSheet { onOpenRelated(id) } },
                         hasFloatingNavigator = finding.comparisons.size > 1,
                         onOriginalOpen = {
                             onReaderEvent(TelemetryEvent.ORIGINAL_OPEN, mapOf("from" to "comparison"))
@@ -1261,6 +1266,8 @@ private fun NewsComparisonPage(
     onDismiss: () -> Unit,
     onOpenArticle: (ComparisonArticleUi) -> Unit,
     hasFloatingNavigator: Boolean,
+    otherWordings: List<OtherWordingUi> = emptyList(),
+    onOpenRelated: (String) -> Unit = {},
     onOriginalOpen: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
@@ -1279,7 +1286,7 @@ private fun NewsComparisonPage(
             .verticalScroll(scroll, enabled = sheetState.currentValue == SheetValue.Expanded)
             .padding(bottom = if (hasFloatingNavigator) 64.dp else 16.dp)
     ) {
-        pair?.let { ExpressionPairPanel(it) }
+        pair?.let { ExpressionPairPanel(it, onOpenCompared = { onOpenArticle(page) }) }
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
             if (speakerLabels.isNotEmpty()) {
                 Caption(speakerLabels.joinToString(" · ") { "$it 표현" }, color = Fl.InkDiff)
@@ -1297,6 +1304,39 @@ private fun NewsComparisonPage(
                     onOriginalOpen()
                     uriHandler.openUri(page.originalUrl)
                 })
+            }
+            if (otherWordings.isNotEmpty()) OtherWordings(otherWordings, onOpenRelated)
+        }
+    }
+}
+
+internal const val OTHER_WORDINGS_TITLE = "같은 사실, 다른 표현"
+
+/** Other outlets that tell the same fact in different words; a row opens that outlet's article. */
+@Composable
+private fun OtherWordings(rows: List<OtherWordingUi>, onOpen: (String) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(top = 16.dp)
+            .background(Fl.Inset, RoundedCornerShape(10.dp))
+            .border(1.dp, Fl.Line, RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag("other-wordings")
+    ) {
+        Text(OTHER_WORDINGS_TITLE, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = HomeTokens.Navy,
+            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+        rows.forEach { row ->
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable(onClickLabel = "이 기사 읽기", role = Role.Button) { onOpen(row.articleId) }
+                    .padding(horizontal = 4.dp, vertical = 6.dp)
+                    .semantics(mergeDescendants = true) { },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(row.publisher.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Ink, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.width(76.dp))
+                Text(row.phrases.joinToString(" / ") { "“$it”" }, fontFamily = Fl.Serif, fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold, color = Fl.InkDiff, modifier = Modifier.weight(1f))
+                Text("›", fontSize = 14.sp, color = Fl.Muted, modifier = Modifier.padding(start = 6.dp))
             }
         }
     }

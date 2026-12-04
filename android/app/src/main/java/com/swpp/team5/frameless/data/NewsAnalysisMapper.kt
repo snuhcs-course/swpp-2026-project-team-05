@@ -74,7 +74,8 @@ internal fun ApiArticleAnalysis.toUi(article: ArticleDetail): ArticleAnalysisUi 
             markerText = finding.marker.text,
             explanation = finding.explanation,
             comparisonOverview = finding.comparisonOverview,
-            comparisons = comparisons
+            comparisons = comparisons,
+            otherWordings = finding.otherWordings
         )
     }
     return ArticleAnalysisUi(state, version, mappedFindings, discarded, economic?.toUi(article), viewCard)

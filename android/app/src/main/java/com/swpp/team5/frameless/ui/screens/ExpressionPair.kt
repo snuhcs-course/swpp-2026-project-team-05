@@ -2,6 +2,7 @@ package com.swpp.team5.frameless.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -63,6 +65,7 @@ internal const val PAIR_HEADING = "표현 비교"
 internal const val PAIR_CURRENT_ROLE = "현재 기사"
 internal const val PAIR_COMPARED_ROLE = "다른 보도"
 internal const val PAIR_CONNECTOR = "같은 내용을 이렇게 다르게"
+internal const val PAIR_OPEN_COMPARED = "기사 보기 ›"
 
 /**
  * Pairs the selected finding's phrase with the matching phrase in one compared article.
@@ -126,9 +129,14 @@ private object PairTokens {
  * article's expression, a centred connector between hairlines, and the other report's expression. Both sides use
  * one shared layout (pill, publisher, phrase, one context line); the filled versus outlined pill only marks which
  * article is open, never a judgment. Each side is read by screen readers as one unit; the hairlines are silent.
+ * With [onOpenCompared], tapping the other report's side opens that article, like "이 기사 읽기".
  */
 @Composable
-internal fun ExpressionPairPanel(pair: ExpressionPairUi, modifier: Modifier = Modifier) {
+internal fun ExpressionPairPanel(
+    pair: ExpressionPairUi,
+    modifier: Modifier = Modifier,
+    onOpenCompared: (() -> Unit)? = null
+) {
     val shape = RoundedCornerShape(14.dp)
     Column(modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 14.dp)) {
         Text(PAIR_HEADING, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = HomeTokens.Navy)
@@ -141,7 +149,7 @@ internal fun ExpressionPairPanel(pair: ExpressionPairUi, modifier: Modifier = Mo
         ) {
             ExpressionSideBlock(PAIR_CURRENT_ROLE, filledTag = true, side = pair.current)
             PairConnector()
-            ExpressionSideBlock(PAIR_COMPARED_ROLE, filledTag = false, side = pair.compared)
+            ExpressionSideBlock(PAIR_COMPARED_ROLE, filledTag = false, side = pair.compared, onClick = onOpenCompared)
         }
         if (pair.category != null && pair.reason != null) {
             Spacer(Modifier.height(10.dp))
@@ -178,7 +186,12 @@ private fun SideTag(text: String, filled: Boolean) {
 }
 
 @Composable
-private fun ExpressionSideBlock(role: String, filledTag: Boolean, side: ExpressionSide) {
+private fun ExpressionSideBlock(
+    role: String,
+    filledTag: Boolean,
+    side: ExpressionSide,
+    onClick: (() -> Unit)? = null
+) {
     val phraseMarker = PairTokens.PhraseMark
     val phrase = remember(side, phraseMarker) {
         buildAnnotatedString {
@@ -201,7 +214,12 @@ private fun ExpressionSideBlock(role: String, filledTag: Boolean, side: Expressi
             }
         }
     }
-    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }) {
+    val tap = if (onClick != null) {
+        Modifier.clickable(onClickLabel = "이 기사 읽기", role = Role.Button, onClick = onClick)
+    } else {
+        Modifier
+    }
+    Column(Modifier.fillMaxWidth().then(tap).semantics(mergeDescendants = true) { }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SideTag(role, filledTag)
             if (side.publisher.isNotEmpty()) {
@@ -212,8 +230,13 @@ private fun ExpressionSideBlock(role: String, filledTag: Boolean, side: Expressi
                     fontWeight = FontWeight.SemiBold,
                     color = Fl.Ink2,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
+            }
+            if (onClick != null) {
+                Spacer(Modifier.weight(1f))
+                Text(PAIR_OPEN_COMPARED, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = HomeTokens.Navy)
             }
         }
         Spacer(Modifier.height(8.dp))

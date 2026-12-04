@@ -639,6 +639,14 @@ private fun decodeArticleAnalysis(root: JSONObject) = ApiArticleAnalysis(
                         )
                     }
                 )
+            },
+            otherWordings = finding.optJSONArray("other_wordings").orEmptyObjects().mapNotNull { row ->
+                val phrases = row.optJSONArray("phrases").orEmptyStrings().filter(String::isNotBlank)
+                if (phrases.isEmpty()) null else OtherWordingUi(
+                    articleId = row.requireString("article_id"),
+                    publisher = parsePublisher(row.requireObject("publisher")),
+                    phrases = phrases
+                )
             }
         )
     },

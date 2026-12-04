@@ -168,6 +168,8 @@ internal data class ApiComparisonArticle(
     val body: String,
     val evidence: List<ApiEvidence>
 )
+/** Another outlet's wording of the same fact (server/fact_bundle.py), opened as that outlet's article. */
+internal data class OtherWordingUi(val articleId: String, val publisher: PublisherItem, val phrases: List<String>)
 internal data class ApiFinding(
     val id: String,
     val categories: List<String>,
@@ -176,7 +178,8 @@ internal data class ApiFinding(
     val marker: ApiMarker,
     val explanation: String,
     val comparisonOverview: String,
-    val comparisons: List<ApiComparisonArticle>
+    val comparisons: List<ApiComparisonArticle>,
+    val otherWordings: List<OtherWordingUi> = emptyList()
 )
 /** Economic lens (specs/features/economic-lens.md): the event and each outlet's view of it in its own words. */
 internal data class ApiEconomicView(
@@ -238,7 +241,8 @@ internal data class FindingUi(
     val markerText: String,
     val explanation: String,
     val comparisonOverview: String,
-    val comparisons: List<ComparisonArticleUi>
+    val comparisons: List<ComparisonArticleUi>,
+    val otherWordings: List<OtherWordingUi> = emptyList()
 )
 
 internal data class ComparisonEvidenceUi(
