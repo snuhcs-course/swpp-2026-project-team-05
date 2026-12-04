@@ -18,20 +18,47 @@ class ScrollSyncedAnalysisPeekTest {
     fun annotationHapticRespectsPreferenceAndSupportedTick() {
         assertEquals(null, annotationHapticFeedbackConstant(26, enabled = true))
         assertEquals(
-            HapticFeedbackConstants.CLOCK_TICK,
+            HapticFeedbackConstants.VIRTUAL_KEY,
             annotationHapticFeedbackConstant(27, enabled = true)
         )
         assertEquals(
-            HapticFeedbackConstants.CLOCK_TICK,
+            HapticFeedbackConstants.VIRTUAL_KEY,
             annotationHapticFeedbackConstant(33, enabled = true)
         )
         for (sdk in listOf(34, 35, 37)) {
-            assertEquals(HapticFeedbackConstants.SEGMENT_TICK,
+            assertEquals(HapticFeedbackConstants.VIRTUAL_KEY,
                 annotationHapticFeedbackConstant(sdk, enabled = true))
         }
         for (sdk in listOf(26, 27, 33, 34, 37)) {
             assertNull(annotationHapticFeedbackConstant(sdk, enabled = false))
         }
+    }
+
+    @Test fun automaticSelectionAndFeedbackAreOneImmediateTransition() {
+        val a = finding(emptyList()).copy(id = "a")
+        val b = a.copy(id = "b")
+        val c = a.copy(id = "c")
+        var selected: FindingUi? = null
+        val events = mutableListOf<String>()
+        fun update(next: FindingUi?, enabled: Boolean = true) = applyAutomaticFinding(
+            selected, next, enabled,
+            select = { selected = it; events += "select:${it.id}" },
+            vibrate = { events += "haptic:${selected?.id}" }
+        )
+        update(null)
+        update(a) // Initial selection is silent.
+        update(a) // Idle/repeated candidates are silent.
+        update(b)
+        update(c) // An immediate subsequent change is never throttled.
+        update(b) // Reverse scrolling is another real transition.
+        assertEquals(listOf("select:a", "select:b", "haptic:b", "select:c", "haptic:c",
+            "select:b", "haptic:b"), events)
+        events.clear()
+        update(c, enabled = false)
+        update(c) // Enabling feedback never replays a previous change.
+        update(null)
+        assertEquals(listOf("select:c"), events)
+        assertEquals(c, selected)
     }
     @Test fun ordinaryTargetsKeepCentralSelectionAndGapRetention() {
         val markers = listOf(PeekMarkerPosition("first", 700f, 0), PeekMarkerPosition("last", 1900f, 1))

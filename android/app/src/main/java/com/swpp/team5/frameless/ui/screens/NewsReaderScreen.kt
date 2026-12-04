@@ -15,8 +15,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -71,7 +69,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -112,7 +109,7 @@ import com.swpp.team5.frameless.data.EconomicLensUi
 import com.swpp.team5.frameless.data.ViewCardItemUi
 import androidx.compose.foundation.layout.widthIn
 import com.swpp.team5.frameless.data.ViewCardUi
-import com.swpp.team5.frameless.ui.components.PublisherLogo
+import com.swpp.team5.frameless.ui.components.ViewCardPublisherButton
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.draw.clip
@@ -183,7 +180,8 @@ internal fun NewsReaderScreen(
     onComparisonShown: (Int) -> Unit = {},
     onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> },
     onReadingAnchor: (ReaderTextAnchor?) -> Unit = {},
-    scrollHapticsEnabled: Boolean = true
+    scrollHapticsEnabled: Boolean = true,
+    onScrollHaptic: ((Int) -> Unit)? = null
 ) {
     when {
         state.isArticleLoading -> {
@@ -198,7 +196,7 @@ internal fun NewsReaderScreen(
             state.isAnalysisLoading, state.analysisError, state.isOffline, onBack, onAnalysisEnabled,
             onToggleSaved, savedPending, saveError, state.comparisonFocus,
             state.initialScrollOffset, state.initialSelectedFindingId,
-            onOpenComparisonArticle, onOpenRelatedArticle, coach, reactionState, onReaction, onReactionRetry, onComparisonShown, onReaderEvent, state.readingAnchor, onReadingAnchor, scrollHapticsEnabled)
+            onOpenComparisonArticle, onOpenRelatedArticle, coach, reactionState, onReaction, onReactionRetry, onComparisonShown, onReaderEvent, state.readingAnchor, onReadingAnchor, scrollHapticsEnabled, onScrollHaptic)
     }
 }
 
@@ -228,7 +226,8 @@ private fun NewsReaderContent(
     onReaderEvent: (String, Map<String, Any>) -> Unit,
     initialReadingAnchor: ReaderTextAnchor?,
     onReadingAnchor: (ReaderTextAnchor?) -> Unit,
-    scrollHapticsEnabled: Boolean
+    scrollHapticsEnabled: Boolean,
+    onScrollHaptic: ((Int) -> Unit)?
 ) {
     val uriHandler = LocalUriHandler.current
     val visibleFindings = remember(analysis, analysisEnabled) {
@@ -277,6 +276,7 @@ private fun NewsReaderContent(
     val bodyContentPadding = 22.dp
     val bodyContentInset = with(density) { bodyContentPadding.toPx() }
     val readerView = LocalView.current
+    val readerHaptics = remember(readerView) { ReaderHaptics(readerView) }
     val scroll = remember(article.id, article.contentHash) { ScrollState(initialScrollOffset) }
     val bodyBlocks = remember(article.body, article.images, article.bodyFormatting) { readerBodyBlocks(article.body, article.images, article.bodyFormatting) }
     val blockGeometry = remember(article.id, article.contentHash) { mutableStateMapOf<Int, ReaderTextGeometry>() }
@@ -304,7 +304,6 @@ private fun NewsReaderContent(
     var readerViewportBounds by remember(article.id) { mutableStateOf<Rect?>(null) }
     var readerRootTopPx by remember(article.id) { mutableFloatStateOf(0f) }
     var userScrollArmed by remember(article.id) { mutableStateOf(false) }
-    var directUserDragActive by remember(article.id) { mutableStateOf(false) }
     val coachFinding = titleFindings.firstOrNull() ?: bodyFindings.firstOrNull()
     var annotationFeedback by remember(article.id) { mutableStateOf(0) }
     fun selectFinding(finding: FindingUi, openComparison: Boolean) {
@@ -340,10 +339,6 @@ private fun NewsReaderContent(
                 return Offset.Zero
             }
         }
-    }
-
-    LaunchedEffect(scroll.isScrollInProgress) {
-        if (!scroll.isScrollInProgress) userScrollArmed = false
     }
 
     LaunchedEffect(article.id, analysisEnabled, visibleFindings) {
@@ -417,20 +412,27 @@ private fun NewsReaderContent(
         if (scroll.maxValue == Int.MAX_VALUE) emptyList() else buildPeekScrollTargets(
             automaticMarkers, viewportHeight, scroll.maxValue.toFloat(), with(density) { 20.dp.toPx() })
     }
-    LaunchedEffect(article.id, userScrollArmed, analysisEnabled, scroll.value, automaticTargets) {
-        if (geometryRestoring || restoreAnchor != null || !userScrollArmed || !analysisEnabled ||
-            detailOpen || coach.step != null) return@LaunchedEffect
-        val candidateId = selectScrollSyncedPeekCandidate(
-            automaticTargets, scroll.value.toFloat(), viewportHeight, scroll.maxValue.toFloat(),
-            firstFindingId = orderedAutomaticFindings.firstOrNull()?.id
-        )
-        if (candidateId == null || candidateId == selected?.id) return@LaunchedEffect
-        val candidate = visibleFindings.firstOrNull { it.id == candidateId } ?: return@LaunchedEffect
-        val hapticConstant = annotationHapticFeedbackConstant(Build.VERSION.SDK_INT, scrollHapticsEnabled)
-        if (directUserDragActive && selected != null && hapticConstant != null) {
-            readerView.performHapticFeedback(hapticConstant)
+    LaunchedEffect(article.id, userScrollArmed, analysisEnabled, scroll.value,
+        scroll.isScrollInProgress, automaticTargets) {
+        if (!geometryRestoring && restoreAnchor == null && userScrollArmed && analysisEnabled &&
+            !detailOpen && coach.step == null) {
+            val candidateId = selectScrollSyncedPeekCandidate(
+                automaticTargets, scroll.value.toFloat(), viewportHeight, scroll.maxValue.toFloat(),
+                firstFindingId = orderedAutomaticFindings.firstOrNull()?.id
+            )
+            val candidate = visibleFindings.firstOrNull { it.id == candidateId }
+            applyAutomaticFinding(selected, candidate, scrollHapticsEnabled,
+                select = { selected = it },
+                vibrate = {
+                    annotationHapticFeedbackConstant(Build.VERSION.SDK_INT, enabled = true)?.let { constant ->
+                        if (onScrollHaptic != null) onScrollHaptic(constant)
+                        else readerHaptics.perform()
+                    }
+                })
         }
-        selected = candidate
+        // Process the final scroll position before disarming. A separate idle
+        // effect could run first and discard this frame after finger release.
+        if (!scroll.isScrollInProgress) userScrollArmed = false
     }
 
     LaunchedEffect(analysisEnabled) {
@@ -524,24 +526,6 @@ private fun NewsReaderContent(
             Column(
                 Modifier.weight(1f).fillMaxWidth()
                     .testTag("article-reader-scroll")
-                    .pointerInput(article.id) {
-                        awaitEachGesture {
-                            awaitFirstDown(requireUnconsumed = false)
-                            directUserDragActive = false
-                            try {
-                                do {
-                                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                                    if (event.changes.any {
-                                            it.position.y != it.previousPosition.y
-                                        }) {
-                                        directUserDragActive = true
-                                    }
-                                } while (event.changes.any { it.pressed })
-                            } finally {
-                                directUserDragActive = false
-                            }
-                        }
-                    }
                     .nestedScroll(readerScrollConnection)
                     .onGloballyPositioned { readerViewportBounds = it.boundsInRoot() }
                     .verticalScroll(scroll)
@@ -1478,12 +1462,7 @@ private fun ViewCardItemRow(item: ViewCardItemUi, onOpenArticle: (String) -> Uni
         Text("• ${item.label}", fontSize = 13.sp, lineHeight = 19.sp, color = Fl.Ink,
             modifier = Modifier.padding(end = 2.dp))
         item.articles.forEach { article ->
-            PublisherLogo(
-                article.publisher,
-                Modifier.size(24.dp)
-                    .clickable { onOpenArticle(article.articleId) }
-                    .semantics { role = Role.Button; contentDescription = "${article.publisher.name} 기사 열기" }
-            )
+            ViewCardPublisherButton(article, onOpenArticle)
         }
     }
 }
