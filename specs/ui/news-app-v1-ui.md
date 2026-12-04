@@ -598,9 +598,14 @@ Do not describe the article as neutral.
 - MY's News settings has a `진동 기능` switch, on by default and persisted
   locally for guests and signed-in users. Its description is `하이라이트가 바뀔
   때 진동으로 알려줘요.` and its whole row has one switch action. With it enabled,
-  a direct finger drag changing the active finding may emit one short,
-  distinct system tick (subject to the phone's haptic setting). Fling inertia, programmatic movement, tutorial
-  movement, and direct marker taps do not emit this feedback.
+  each automatic active-finding change during user scrolling emits one short
+  system click, including fling inertia and its final settling frame (subject to
+  the phone's haptic setting). Initial layout, programmatic/tutorial movement
+  and direct marker taps stay silent. There is no dwell or interval limit.
+- In `이 기사의 시각`, outlet artwork stays 24dp inside a standard 48dp icon
+  button. A pressed tonal surround and Material ripple make the touched outlet
+  visible in either theme. Release opens its article once; cancellation clears
+  feedback without navigation, delay or an added vibration.
 - A comparison-backed dock shows `다른 보도 N곳 ›`; tapping it opens the
   existing comparison sheet directly. A source-only dock has no comparison
   action and never opens an empty sheet.

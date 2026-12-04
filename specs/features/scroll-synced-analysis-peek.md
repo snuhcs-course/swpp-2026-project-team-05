@@ -66,13 +66,23 @@ comparison sheet, target-article navigation, or saving behavior.
   news preferences. It works for guests/offline reading, survives app restarts
   and account changes, and affects feedback immediately without changing
   automatic finding selection. Toggling it does not emit a preview vibration.
-- With scroll vibration enabled, a direct finger drag emits one short system
-  tick when the active finding actually changes. Use `SEGMENT_TICK` on API 34+
-  (more distinct than the previous `SEGMENT_FREQUENT_TICK`) and `CLOCK_TICK` on
-  API 27–33; API 26 remains silent. Emit immediately for each actual finding
-  transition, without a dwell timer or minimum interval between ticks. It respects
-  the device haptic setting and stays silent for fling inertia, initial/restored
-  position, programmatic movement, tutorial movement, and direct marker taps.
+- With vibration enabled, each actual automatic finding change caused by user
+  scrolling emits one short system click, including fling inertia after release
+  and the final settling frame. Selection and feedback are applied together;
+  clearing the user-scroll flag at rest happens after processing that frame.
+  On API 30+ devices supporting the native CLICK primitive, play one immediate
+  CLICK at 0.70 scale to keep it noticeable but moderate. This uses the normal
+  `VIBRATE` manifest permission, TOUCH usage, and no bypass flags. Check the
+  system touch-feedback switch as well as the app preference. Unsupported
+  devices on API 27+ fall back to `VIRTUAL_KEY`; API 26 remains silent. The
+  connected Galaxy S22 maps segment/context/clock ticks to the same pattern
+  50065, so changing between those tick constants does not tune this phone's
+  strength. No long one-shot vibration, waveform or additional setting is added.
+- No dwell timer, debounce, minimum interval or delayed playback queue exists.
+  Only findings actually selected are signaled; skipped intermediate findings
+  during a fast fling do not generate queued vibrations. Initial/restored
+  positions, idle reflow, programmatic/tutorial movement, direct marker taps,
+  unchanged candidates and the off preference remain silent.
 - Long gaps retain the last active annotation rather than flashing an empty
   state. Initial layout, restored scroll, coach movement, and comparison-focus
   movement do not change the annotation automatically.

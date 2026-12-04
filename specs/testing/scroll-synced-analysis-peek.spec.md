@@ -40,10 +40,16 @@ selection, and routing into the existing Android comparison flow.
   selection. The fixed dock stays the same height and returns to the first
   finding on a complete upward scroll.\
   Tested by: `NewsScreensInstrumentedTest.readerKeepsFixedAnnotationDockAndUpdatesItDuringUserScroll`.
-- [Unit] Haptics select `SEGMENT_TICK` on API 34+, `CLOCK_TICK` on API 27–33,
-  and stay silent on API 26 or when the app preference is off. No system-ignore
-  flags or direct vibrator patterns override the device setting.\
+- [Unit] The platform boundary supports feedback on API 27+ and stays silent on
+  API 26 or when the app preference is off.\
   Tested by: `ScrollSyncedAnalysisPeekTest.annotationHapticRespectsPreferenceAndSupportedTick`.
+- [Unit] A supported native CLICK has scale 0.70, no delay and TOUCH usage with
+  no bypass flags. A disabled system touch-feedback switch emits neither a
+  composed effect nor a fallback. Unsupported primitives fall back once to the
+  standard system click.\
+  Tested by: `ReaderHapticsTest.nativeClickUsesModeratedScaleWithoutBypassingTouchSettings`,
+  `ReaderHapticsTest.disabledSystemTouchFeedbackEmitsNothing`,
+  `ReaderHapticsTest.unsupportedNativeClickFallsBackOnceToTheSystemClick`.
 - [Persistence] Scroll vibration defaults to on; both off and on survive a new
   repository/ViewModel instance, including guest and account-state changes.\
   Tested by: `NewsRepositoryTest.scrollHapticsPreferenceSurvivesRepositoryRecreation`,
@@ -51,11 +57,18 @@ selection, and routing into the existing Android comparison flow.
 - [Component] MY News settings exposes one labeled switch whose whole row is
   operable, reflects the current value, and does not change analysis selection.\
   Tested by: `AuthEntryInstrumentedTest.scrollHapticsSwitchWorksForGuestsAndTracksPreference`.
-- [Integration] Haptic emission is immediate on each active-finding change during a
-  direct drag, even when consecutive changes are less than 150 ms apart. There is
-  no dwell or interval suppression; fling, programmatic movement,
-  tutorial movement, and direct marker taps remain silent.\
-  Tip: verify with a physical-device interaction test or manual acceptance pass.
+- [Unit] Each distinct automatic selection applies the finding before emitting
+  exactly one enabled haptic. Back-to-back changes have no time limit or queue;
+  null/unchanged candidates, initial selection and preference-off stay silent.\
+  Tested by: `ScrollSyncedAnalysisPeekTest.automaticSelectionAndFeedbackAreOneImmediateTransition`.
+- [Integration] Automatic transitions after finger release, including the final
+  settling frame, request feedback through the same path as direct dragging.
+  Programmatic/tutorial movement and direct marker taps remain silent. Clearing
+  the user-scroll flag cannot discard the final selected candidate.\
+  Tested by: `NewsScreensInstrumentedTest.readerFlingSelectionEmitsHapticsAfterRelease`.
+- [Integration] Turning vibration off does not stop automatic selection during a
+  fling and produces no feedback requests.\
+  Tested by: `NewsScreensInstrumentedTest.readerFlingKeepsSelectionWorkingWithVibrationOff`.
 
 ### Fixed presentation
 
@@ -149,3 +162,21 @@ scroll-down/back-to-first-finding regression passed (2/2). The installed app's
 device preference also retained off after force-stop and relaunch. These checks
 cover setting state and selection behavior; physical perceived intensity and
 sub-150ms motor responses remain a manual device acceptance check.
+
+## Fling synchronization and moderated click verification — 2026-12-04
+
+The user requested feedback during fling inertia and a slightly reduced strength.
+The implementation now processes automatic selection and its feedback together,
+then disarms at rest after the final position. Supported devices use one native
+CLICK at 0.70 scale rather than the previous Samsung system-click pattern.
+
+The final Android JVM run passed 280/280 with all enforced coverage gates;
+debug lint and both APK builds passed. An earlier full run failed to extract
+Robolectric fonts because the disk was full; after space became available the
+complete suite passed without excluding tests.
+
+Six instrumented cases passed on the connected Galaxy S22: fling feedback after
+release, selection with vibration off, the existing scroll/down-to-top case,
+the MY preference switch, and two outlet-button feedback cases. Device vibration
+records independently confirmed TOUCH-use native CLICK at 0.70 with zero added
+delay and no bypass flags. Subjective intensity still depends on the device.

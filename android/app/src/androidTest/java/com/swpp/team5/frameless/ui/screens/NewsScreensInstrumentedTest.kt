@@ -721,6 +721,54 @@ class NewsScreensInstrumentedTest {
         assertEquals(targetMarker, openedComparison?.evidence?.single()?.markerText)
     }
 
+    @Test fun readerFlingSelectionEmitsHapticsAfterRelease() = assertFlingFeedback(enabled = true)
+
+    @Test fun readerFlingKeepsSelectionWorkingWithVibrationOff() = assertFlingFeedback(enabled = false)
+
+    private fun assertFlingFeedback(enabled: Boolean) {
+        val paragraphs = (0 until 80).map { i -> "문단 $i 의 표현$i 을 차분히 읽으며 다른 보도와 비교합니다." }
+        val body = paragraphs.joinToString("\n\n")
+        val findings = (2 until 80 step 2).map { i ->
+            val marker = "표현$i"
+            val start = body.indexOf(marker)
+            FindingUi("fling-$i", listOf("D"), "BODY", TextRange(start, start + marker.length), marker,
+                TextRange(start, start + marker.length), marker, "표현 설명", "", emptyList())
+        }
+        val article = ArticleDetail("fling-haptics", publisher, "관성 스크롤 진동", body,
+            NewsCategory.POLITICS, "2026-12-04T00:00:00Z", "https://example.com/fling", StoredAnalysisState.READY)
+        val calls = mutableListOf<Int>()
+        compose.setContent {
+            NewsReaderScreen(
+                state = ArticleReaderState(articleId = article.id, article = article,
+                    analysis = ArticleAnalysisUi(StoredAnalysisState.READY, "fixture", findings)),
+                onBack = {}, onRetry = {}, onAnalysisEnabled = {}, onToggleSaved = { _, _ -> },
+                savedPending = false, saveError = null, scrollHapticsEnabled = enabled,
+                onScrollHaptic = { calls += it }
+            )
+        }
+        compose.waitForIdle()
+        assertTrue(calls.isEmpty()) // Layout and initial selection never vibrate.
+        compose.mainClock.autoAdvance = false
+        val reader = compose.onNodeWithTag("article-reader-scroll")
+        reader.performTouchInput { swipeUp(durationMillis = 100) }
+        val countAtRelease = calls.size
+        val positionAtRelease = reader.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        repeat(45) { compose.mainClock.advanceTimeByFrame() }
+        val positionAfterFling = reader.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        assertTrue("The article keeps moving after release", positionAfterFling > positionAtRelease)
+        compose.onAllNodesWithText("“표현2”").assertCountEquals(0)
+        if (enabled) {
+            assertTrue("Fling transitions emit feedback after release", calls.size > countAtRelease)
+            assertTrue(calls.all { it == android.view.HapticFeedbackConstants.VIRTUAL_KEY })
+        } else assertTrue("Selection changes without vibration when off", calls.isEmpty())
+        // Stop the gesture and settle: idle frames must not duplicate feedback.
+        repeat(180) { compose.mainClock.advanceTimeByFrame() }
+        val settledCalls = calls.size
+        repeat(10) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals(settledCalls, calls.size)
+        compose.mainClock.autoAdvance = true
+    }
+
     @Test
     fun readerKeepsFixedAnnotationDockAndUpdatesItDuringUserScroll() {
         val paragraphs = (0 until 24).map { index ->
