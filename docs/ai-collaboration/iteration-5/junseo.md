@@ -134,7 +134,7 @@ That number measured how much an embedding method recovers, not whether shown pa
 
 **Integrate**
 * Kept: Embedding candidates plus one Opus call per event.
-* Modified: I kept borderline strength pairs (경고했다/예고했다, 직격/반박, 금지/제한) as felt, to keep the counts up. This was reversed in Example 3.
+* Modified: I kept borderline strength pairs (경고했다/예고했다, 직격/반박, 금지/제한) as felt, to keep the counts up. After the alpha test, 175 of these were removed when two separate Opus passes both judged them the same act told more strongly.
 * Discarded:
   * Embeddings or the reranker as the judge.
   * A bundle alignment with Best–Worst Scaling (Kiritchenko & Mohammad, ACL 2017): it was started on three events and stopped.
@@ -205,78 +205,7 @@ The focus version builds the card in these steps:
   * Cards are on 62 of 63 politics/society and 16 of 16 economy feed articles. Of the economy cards, 7 have a focus sentence and 9 read "사실 전달 위주". One has a doubled particle, and one has a group labelled only "다른 초점".
   * In the alpha test, one tester named this card the most useful part of the app.
 
-### **Example 3 — Removing low-level pairs after the alpha test (T6)**
-
-**Define** — Two testers said synonyms (저항해 / 맞서) and stock phrases («여권의 사법부 압박이 거세지면서») were being compared, and that this lowered their trust in the highlights. Remove these pairs from the DB and stop generating them.
-
-**Context provided** — The alpha feedback summary, the shown pairs in the DB, and `expand_compare2.py`.
-
-**Prompts**
-
-```
-지금 우리가 하고 있는거 너무 low level은 반영하지 않고 있는건가?너무 유사하다는 피드백이 C:\Users\LG\Desktop\소개원실 팀플\FrameLESS Alpha Testing 피드백 정리 (Team 5).md 여기 있어서 그래
-```
-
-```
-db는 건드리지말고 이렇게 했을 때의 예시들이 괜찮은지 봐보자
-```
-
-```
-«증가 ↔ 급증», «요청 ↔ 촉구»는 지울 쪽 이런것도 지우는게 나을려나?
-```
-
-```
-그럼 분류해봐. 무조건 지울 것들만 지워보자
-```
-
-**Output (excerpt)** — `strict_filter.py` (read-only, Opus, 40 pairs per call, 5 threads) labelled the 1,799 shown pairs:
-* A pair is kept if the difference changes the reader's judgment of the actor or event (naming, evaluation, reporting verb, a different kind of act, focus).
-* Paraphrase follows the MRPC definition.
-
-```
-keep 983 | low level 692 | different content 67 | marker on the wrong words 55
-low level: synonym 236, degree adverb 194, detail 122, stock phrase 107, number format 33
-```
-
-Synonym and degree-adverb pairs were split again (`refine_lowlevel.py`). The 249 left on the border were judged twice by `strength_split.py`, in shuffled order; a pair was removed only when both passes said "same act". Each stage removed both directions of a pair and any highlight left with no comparison:
-
-| Stage | Removed | Highlights | Comparisons | Feed articles with highlights |
-| ----- | ----- | ----- | ----- | ----- |
-| Before | — | 2,108 | 3,388 | 80 |
-| Detail, stock phrase, number format, different content | 329 pairs | 1,753 | 2,774 | 74 |
-| One added adverb, same outlook, particle, same meaning | 150 pairs | 1,601 | 2,493 | 71 |
-| Same act told stronger (both passes agree) | 175 of 249 | 1,402 | 2,163 | 69 |
-
-For the 55 misplaced markers, `respan_apply.py` worked in two steps:
-* Plan: Opus proposes new words, a second Opus call checks them, and code checks that they do not overlap another highlight.
-* Apply: each move is one of three kinds:
-  * moving the marker in place, when the finding has no other comparison;
-  * cloning the finding;
-  * reusing a finding that already sits on those words.
-
-**Verify**
-* I read examples of every category before each deletion, and approved the stages one by one.
-* In the second pass, 54 pairs were "judgment changes" both times and 20 were split, and all of these stayed.
-* The first respan apply failed on the unique constraint (article, scope, marker_start, marker_end). Two pairs were moving onto the same new words in one run. The transaction rolled back, and the reuse case was added before rerunning.
-* Result of the respan:
-  * 24 moved;
-  * 17 rejected by the check and deleted, including the testers' «운영위원회 논의를 거쳐» ↔ «압박이 거세지면서»;
-  * 14 skipped for overlap, which are still in the DB.
-* Generation now applies the same bar. `expand_compare2.py` has a `low` enum (synonym, stock phrase, particle, one adverb, same act stronger, number format, same outlook, detail, quote vs reporter, difference outside the marker), and a pair is kept only when it is "none". The `direct_ag.py` prompt lists what not to pick.
-* On a copy of one event, the new generation kept 29 of 30 pairs. It also dropped «직격했다 ↔ 라고 물었다», which should stay.
-
-**Integrate**
-* Kept: The staged removal, the respan, and the generation bar.
-* Modified: The borderline rule of Example 1 is reversed.
-* Discarded: 654 pairs, plus the 17 rejected moves.
-* Before this, two other changes had already been made. Both used backups and journals.
-  * Two Opus checks of all shown pairs had removed 419 and then 166 pairs (different content, quote vs reporter, marker misses the difference).
-  * [#149](https://github.com/snuhcs-course/swpp-2026-project-team-05/pull/149) had added a category and one-line reason per pair (3,326 rows).
-  * #149 also lifted the API's three-publisher cap.
-  * `mirror_links.py` had made every link two-way, after a tester found an article whose highlight had no explanation.
-  * `group_links.py` had linked outlets inside one highlight's group (307 comparisons after an Opus check). The share of highlights with one comparison went from 66% to 58%.
-
-### **Example 4 — Telemetry and release for the alpha test (T2)**
+### **Example 3 — Telemetry and release for the alpha test (T2)**
 
 **Define** — The course requires crash and ANR reporting, feature usage, response time, and metrics specific to our app before the alpha. Nothing may identify the reader or what they read.
 
@@ -379,7 +308,7 @@ Release signing reads a properties file outside the repository. The problem repo
 **Team workflow**
 * Seungmin Kim's repair script for one-way links ([#142](https://github.com/snuhcs-course/swpp-2026-project-team-05/pull/142)) needed a per-pair explanation, so #149 added one to every pair.
 * The grouped card with logos came from a teammate's suggestion.
-* The alpha feedback summary assigned the low-level issue to my prompts, which started Example 3.
+* The alpha feedback summary assigned the low-level issue to my prompts.
 * I changed the shared DB directly, with backups, and merged my PRs without a teammate's review. This changed what the team and the testers saw.
 
 **Learning** — I measured success by counts (comparisons per highlight, highlights per article), and these were easy to raise. Whether a reader notices a difference was what mattered, and only the testers' feedback showed that the counts had gone the wrong way. I also learned that code checks on quotes catch a kind of error that a second model call does not: the second call accepted the paraphrased "reporter's evaluation", and the substring check did not.
