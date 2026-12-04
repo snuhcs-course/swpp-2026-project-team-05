@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.swpp.team5.frameless.data.ComparisonArticleUi
 import com.swpp.team5.frameless.data.ComparisonEvidenceUi
 import com.swpp.team5.frameless.data.FindingUi
+import com.swpp.team5.frameless.data.TextRange
 import com.swpp.team5.frameless.ui.theme.Fl
 
 /** One side of a paired expression, taken verbatim from stored finding or comparison evidence. */
@@ -92,6 +93,59 @@ internal fun expressionPairFor(
 internal fun pairEvidence(page: ComparisonArticleUi): ComparisonEvidenceUi? =
     page.evidence.firstOrNull { it.scope == "BODY" && it.markerText.isNotBlank() }
         ?: page.evidence.firstOrNull { it.markerText.isNotBlank() }
+
+/** A stretch of an article: [text], and where the compared [sentence] and [marker] lie in it. */
+internal data class PassageExcerpt(val text: String, val sentence: IntRange, val marker: IntRange)
+
+private fun endsSentence(body: String, i: Int): Boolean =
+    body[i] == '\n' || (body[i] in ".?!" && (i + 1 == body.length || body[i + 1].isWhitespace()))
+
+/**
+ * The compared sentence of [body] with up to [around] sentences before and after it, each side capped at [maxSide]
+ * characters (cut with "…"). Null when the ranges do not fit the body. Characters are never altered.
+ */
+internal fun passageExcerpt(
+    body: String,
+    sentence: TextRange,
+    marker: TextRange,
+    around: Int = 1,
+    maxSide: Int = 220
+): PassageExcerpt? {
+    if (!sentence.isWithin(body) || !marker.isWithin(body) || marker.start < sentence.start || marker.end > sentence.end) {
+        return null
+    }
+    var start = sentence.start
+    repeat(around) {
+        var j = start - 1
+        while (j >= 0 && body[j].isWhitespace()) j--
+        if (j < 0) return@repeat
+        j--
+        while (j >= 0 && !endsSentence(body, j)) j--
+        start = j + 1
+    }
+    while (start < sentence.start && body[start].isWhitespace()) start++
+    var end = sentence.end
+    repeat(around) {
+        var j = end
+        while (j < body.length && body[j].isWhitespace()) j++
+        if (j >= body.length) return@repeat
+        while (j < body.length && !endsSentence(body, j)) j++
+        end = if (j < body.length && body[j] != '\n') j + 1 else j
+    }
+    while (end > sentence.end && body[end - 1].isWhitespace()) end--
+    val cutStart = start < sentence.start - maxSide
+    val cutEnd = end > sentence.end + maxSide
+    if (cutStart) start = sentence.start - maxSide
+    if (cutEnd) end = sentence.end + maxSide
+    val lead = if (cutStart) "…" else ""
+    val text = lead + body.substring(start, end) + if (cutEnd) "…" else ""
+    val shift = lead.length - start
+    return PassageExcerpt(
+        text,
+        (sentence.start + shift) until (sentence.end + shift),
+        (marker.start + shift) until (marker.end + shift)
+    )
+}
 
 /** A page's own category label from its stored summary; null when the summary carries none. */
 internal fun pageCategory(page: ComparisonArticleUi): String? = pairEvidence(page)?.let { pairRationale(it.summary)?.first }

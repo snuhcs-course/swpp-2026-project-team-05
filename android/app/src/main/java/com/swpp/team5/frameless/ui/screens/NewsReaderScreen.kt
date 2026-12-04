@@ -1126,9 +1126,6 @@ internal fun FindingDetailSheet(
                     val page = finding.comparisons[index]
                     NewsComparisonPage(
                         page = page,
-                        pair = remember(finding, page, sourcePublisher) {
-                            expressionPairFor(finding, sourcePublisher, page)
-                        },
                         sheetState = sheetState,
                         onDismiss = dismissSheet,
                         onOpenArticle = { page -> closeSheet { onOpenArticle(page) } },
@@ -1246,7 +1243,6 @@ private fun rememberPullDownDismissConnection(
 @OptIn(ExperimentalMaterial3Api::class)
 private fun NewsComparisonPage(
     page: ComparisonArticleUi,
-    pair: ExpressionPairUi?,
     sheetState: SheetState,
     onDismiss: () -> Unit,
     onOpenArticle: (ComparisonArticleUi) -> Unit,
@@ -1263,20 +1259,42 @@ private fun NewsComparisonPage(
         page.evidence.mapNotNull { it.speakerLabel?.takeIf(String::isNotBlank) }
             .distinct()
     }
+    val evidence = remember(page) { pairEvidence(page) }
+    val rationale = remember(evidence) { evidence?.let { pairRationale(it.summary) } }
+    // The compared sentence with the sentence before and after it, instead of the whole article.
+    val excerpt = remember(page, evidence, highlightColors) {
+        evidence?.takeIf { it.scope == "BODY" }
+            ?.let { passageExcerpt(page.body, it.sentenceRange, it.markerRange) }
+            ?.let { annotatedExcerpt(it, highlightColors) }
+    }
 
     Column(
         Modifier.fillMaxWidth().nestedScroll(pullDismissConnection)
             .verticalScroll(scroll, enabled = sheetState.currentValue == SheetValue.Expanded)
             .padding(bottom = if (hasFloatingNavigator) 64.dp else 16.dp)
     ) {
-        pair?.let { ExpressionPairPanel(it) }
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
+            rationale?.let { (category, reason) ->
+                Text(category, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = HomeTokens.Navy)
+                Spacer(Modifier.height(4.dp))
+                Text(reason, fontSize = 13.sp, lineHeight = 19.sp, color = Fl.Ink)
+                Spacer(Modifier.height(12.dp))
+            }
             if (speakerLabels.isNotEmpty()) {
                 Caption(speakerLabels.joinToString(" · ") { "$it 표현" }, color = Fl.InkDiff)
             }
             Caption("${page.publisher.name} · ${formatNewsTimestamp(page.publishedAt)}")
             Text(title, fontFamily = Fl.Serif, fontSize = 18.sp, lineHeight = 25.sp,
                 fontWeight = FontWeight.Bold, color = Fl.Ink)
+            excerpt?.let {
+                Spacer(Modifier.height(10.dp))
+                Text(it, fontFamily = Fl.Serif, fontSize = 15.sp, lineHeight = 24.sp, color = Fl.Ink2,
+                    modifier = Modifier.fillMaxWidth()
+                        .background(Fl.Inset, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .testTag("comparison-excerpt"))
+                Spacer(Modifier.height(6.dp))
+            }
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1390,6 +1408,15 @@ private fun GlanceRow(
         }
     }
 }
+
+private fun annotatedExcerpt(excerpt: PassageExcerpt, colors: ReaderHighlightColors) =
+    buildAnnotatedString {
+        append(excerpt.text)
+        addStyle(SpanStyle(background = colors.finding, textDecoration = TextDecoration.Underline),
+            excerpt.sentence.first, excerpt.sentence.last + 1)
+        addStyle(SpanStyle(background = colors.selected, fontWeight = FontWeight.Bold),
+            excerpt.marker.first, excerpt.marker.last + 1)
+    }
 
 private fun annotatedTarget(text: String, evidence: List<com.swpp.team5.frameless.data.ComparisonEvidenceUi>, colors: ReaderHighlightColors) =
     buildAnnotatedString {
