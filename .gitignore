@@ -16,3 +16,7 @@ db.sqlite3
 *.jks
 *.keystore
 keystore.properties
+
+# Analysis pipeline work folders (article bodies, model logs, backups)
+pipeline/econ_events/
+pipeline/gold2/
