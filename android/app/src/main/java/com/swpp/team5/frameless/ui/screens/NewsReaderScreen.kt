@@ -112,6 +112,7 @@ import com.swpp.team5.frameless.data.ViewCardItemUi
 import androidx.compose.foundation.layout.widthIn
 import com.swpp.team5.frameless.data.ViewCardUi
 import com.swpp.team5.frameless.ui.components.ViewCardPublisherButton
+import com.swpp.team5.frameless.ui.components.PublisherLogo
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.draw.clip
