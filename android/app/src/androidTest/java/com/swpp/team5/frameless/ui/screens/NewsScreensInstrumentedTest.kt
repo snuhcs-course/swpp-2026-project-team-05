@@ -37,6 +37,7 @@ import com.swpp.team5.frameless.data.AppSession
 import com.swpp.team5.frameless.data.ArticleAnalysisUi
 import com.swpp.team5.frameless.data.ArticleDetail
 import com.swpp.team5.frameless.data.ArticleSummary
+import com.swpp.team5.frameless.data.AppearanceMode
 import com.swpp.team5.frameless.data.ComparisonArticleUi
 import com.swpp.team5.frameless.data.ComparisonEvidenceUi
 import com.swpp.team5.frameless.data.FeedScope
@@ -92,6 +93,46 @@ class NewsScreensInstrumentedTest {
         compose.runOnIdle { assertEquals("article-1", selectedId) }
         compose.onNodeWithContentDescription("계정 메뉴").performClick()
         compose.onNodeWithText("reader").assertIsDisplayed()
+    }
+
+    @Test
+    fun profileHidesGeneratedSocialUsernameAndGuestPromptForSignedInAccount() {
+        val session = AppSession(
+            NewsUser("social-user", null, "reader_0123456789abcdefabcd", false),
+            "token", "expiry"
+        )
+        compose.setContent {
+            PortalProfileScreen(
+                session = session,
+                analysisEnabled = false,
+                scrollHapticsEnabled = false, onScrollHaptics = {},
+                onLogin = {}, onTutorial = {}, onLogout = {}, onSources = {}, onAnalysis = {},
+                appearanceMode = AppearanceMode.SYSTEM, onAppearance = {}, onAuthMethods = {}
+            )
+        }
+
+        compose.onNodeWithText("로그인된 계정").assertIsDisplayed()
+        compose.onNodeWithText("저장한 기사와 구독이 이 계정에 연결돼 있어요.").assertIsDisplayed()
+        compose.onNodeWithText("reader_0123456789abcdefabcd").assertDoesNotExist()
+        compose.onNodeWithText("로그인하면 구독과 저장 목록을 동기화할 수 있어요.").assertDoesNotExist()
+        compose.onNodeWithText("로그인 방법").assertIsDisplayed()
+    }
+
+    @Test
+    fun guestProfileRetainsSignInGuidance() {
+        compose.setContent {
+            PortalProfileScreen(
+                session = null,
+                analysisEnabled = false,
+                scrollHapticsEnabled = false, onScrollHaptics = {},
+                onLogin = {}, onTutorial = {}, onLogout = {}, onSources = {}, onAnalysis = {},
+                appearanceMode = AppearanceMode.SYSTEM, onAppearance = {}
+            )
+        }
+
+        compose.onNodeWithText("FrameLESS 게스트").assertIsDisplayed()
+        compose.onNodeWithText("로그인하면 구독과 저장 목록을 동기화할 수 있어요.").assertIsDisplayed()
+        compose.onNodeWithText("로그인 또는 회원가입").assertIsDisplayed()
     }
 
     @Test
