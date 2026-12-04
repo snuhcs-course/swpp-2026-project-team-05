@@ -87,6 +87,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -1010,6 +1011,9 @@ internal fun FindingDetailSheet(
     onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> }
 ) {
     if (finding.comparisons.isEmpty()) return
+    // Pages of the same category sit together, so the glance list's groups and the pager follow one order.
+    @Suppress("NAME_SHADOWING")
+    val finding = remember(finding) { finding.copy(comparisons = pagesByCategory(finding.comparisons)) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val pagerState = rememberPagerState(pageCount = { finding.comparisons.size })
     // The first page is counted by comparison_open; each later page the reader moves to is one comparison_page.
@@ -1299,7 +1303,10 @@ private fun NewsComparisonPage(
     }
 }
 
-/** One row per outlet: the current article first, then every compared publisher with its words and category. */
+/**
+ * The current article first, then every compared publisher with its words, under its category's heading. Pages
+ * arrive ordered by category ([pagesByCategory]); pages without a category come last, without a heading.
+ */
 @Composable
 private fun AllOutletsAtAGlance(
     finding: FindingUi,
@@ -1312,15 +1319,20 @@ private fun AllOutletsAtAGlance(
             .background(Fl.Inset, RoundedCornerShape(10.dp))
             .border(1.dp, Fl.Line, RoundedCornerShape(10.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag("comparison-glance")
             .semantics { contentDescription = "모든 언론사 표현 한눈에 보기" }
     ) {
         GlanceRow(sourcePublisher.ifBlank { "현재 기사" }, finding.markerText, "현재 기사", selected = false, onClick = null)
+        var previous: String? = null
         finding.comparisons.forEachIndexed { index, page ->
-            val evidence = page.evidence.firstOrNull { it.scope == "BODY" && it.markerText.isNotBlank() }
-                ?: page.evidence.firstOrNull { it.markerText.isNotBlank() }
+            val category = pageCategory(page)
+            if (category != null && category != previous) {
+                Text(category, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = HomeTokens.Navy,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp).semantics { heading() })
+            }
+            previous = category
             GlanceRow(
-                page.publisher.name, evidence?.markerText.orEmpty(),
-                evidence?.let { pairRationale(it.summary)?.first }.orEmpty(),
+                page.publisher.name, pairEvidence(page)?.markerText.orEmpty(), "",
                 selected = index == currentPage, onClick = { onSelect(index) }
             )
         }
