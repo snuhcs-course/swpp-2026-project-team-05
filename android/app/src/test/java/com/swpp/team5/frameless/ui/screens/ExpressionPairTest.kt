@@ -51,6 +51,28 @@ class ExpressionPairTest {
     }
 
     @Test
+    fun excerptKeepsOneSentenceOnEachSideAndPointsAtTheComparedWords() {
+        val body = "첫 문장이다. 앞 문장이다. 수입이 크게 늘었다. 뒤 문장이다. 마지막 문장이다."
+        val s = body.indexOf("수입이")
+        val sentence = TextRange(s, s + "수입이 크게 늘었다.".length)
+        val m = body.indexOf("크게 늘었다")
+        val excerpt = passageExcerpt(body, sentence, TextRange(m, m + "크게 늘었다".length))!!
+        assertEquals("앞 문장이다. 수입이 크게 늘었다. 뒤 문장이다.", excerpt.text)
+        assertEquals("수입이 크게 늘었다.", excerpt.text.substring(excerpt.sentence.first, excerpt.sentence.last + 1))
+        assertEquals("크게 늘었다", excerpt.text.substring(excerpt.marker.first, excerpt.marker.last + 1))
+    }
+
+    @Test
+    fun excerptCutsALongNeighbourAndRejectsRangesOutsideTheBody() {
+        val body = "가".repeat(300) + ". 핵심 문장이다."
+        val s = body.indexOf("핵심")
+        val excerpt = passageExcerpt(body, TextRange(s, body.length), TextRange(s, s + 2), maxSide = 20)!!
+        assertTrue(excerpt.text.startsWith("…"))
+        assertEquals("핵심", excerpt.text.substring(excerpt.marker.first, excerpt.marker.last + 1))
+        assertNull(passageExcerpt(body, TextRange(0, body.length + 1), TextRange(0, 1)))
+    }
+
+    @Test
     fun pagesByCategoryKeepsSameCategoryPagesTogetherAndUncategorisedLast() {
         fun categorised(id: String, summary: String) = page(evidence("BODY", "문장 $id", "문장")).let { base ->
             base.copy(articleId = id, evidence = base.evidence.map { it.copy(summary = summary) })

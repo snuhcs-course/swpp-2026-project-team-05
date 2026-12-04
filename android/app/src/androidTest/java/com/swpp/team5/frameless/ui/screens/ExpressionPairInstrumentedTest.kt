@@ -51,7 +51,7 @@ class ExpressionPairInstrumentedTest {
     )
 
     @Test
-    fun bothPhrasesAppearTogetherWithOutletsAndThePagerSwapsOnlyTheComparedSide() {
+    fun eachPageShowsTheComparedSentenceWithoutThePairCard() {
         var opened: ComparisonArticleUi? = null
         var dismissed = false
         compose.setContent {
@@ -68,18 +68,14 @@ class ExpressionPairInstrumentedTest {
         compose.onNodeWithText(categoryLabel("C")).assertIsDisplayed()
         compose.onNodeWithText("현재 기사 · 연합뉴스").assertIsDisplayed()
         compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(1)
-        compose.onNode(hasText(PAIR_CURRENT_ROLE) and hasText("연합뉴스") and hasText("“$sourceMarker”"))
-            .assertIsDisplayed()
-        compose.onNode(hasText(PAIR_COMPARED_ROLE) and hasText("MBC") and hasText("“넓히고 있다”"))
-            .assertIsDisplayed()
+        compose.onAllNodesWithText(PAIR_HEADING).assertCountEquals(0)
+        compose.onNodeWithText(first.body).assertIsDisplayed()
         compose.onAllNodesWithText("표시하지 않는 요약").assertCountEquals(0)
 
         compose.onNodeWithContentDescription("다음 비교 기사").performClick()
         compose.onNodeWithText("2 / 2").assertIsDisplayed()
         compose.onNodeWithText("현재 기사 · 연합뉴스").assertIsDisplayed()
-        compose.onNode(hasText(PAIR_COMPARED_ROLE) and hasText("한겨레") and hasText("“키우는 중이다”"))
-            .assertIsDisplayed()
-        compose.onNode(hasText(PAIR_CURRENT_ROLE) and hasText("“$sourceMarker”")).assertIsDisplayed()
+        compose.onNodeWithText(second.body).assertIsDisplayed()
 
         compose.onNodeWithText("이 기사 읽기").performClick()
         compose.waitUntil { opened != null }
@@ -90,7 +86,7 @@ class ExpressionPairInstrumentedTest {
     @Test
     fun eachSideReadsAsOneUnitAndTheConnectorAddsNoExtraSpokenText() {
         compose.setContent {
-            FindingDetailSheet(finding = finding, onDismiss = {}, sourcePublisher = "연합뉴스")
+            ExpressionPairPanel(expressionPairFor(finding, "연합뉴스", first)!!)
         }
 
         listOf(
@@ -106,9 +102,17 @@ class ExpressionPairInstrumentedTest {
     }
 
     @Test
-    fun comparisonSheetOmitsFullBodyAndKeepsOriginalArticleActions() {
+    fun comparisonSheetShowsOnlyTheNeighbouringSentencesAndKeepsOriginalArticleActions() {
         val bodyOnlyText = "전문에만 있는 별도의 문단입니다."
-        val page = first.copy(body = first.body + "\n\n" + bodyOnlyText.repeat(30))
+        val before = "앞 문단이다.\n"
+        val body = before + first.body + "\n뒤 문단이다.\n" + bodyOnlyText.repeat(30)
+        val shift = before.length
+        val page = first.copy(body = body, evidence = first.evidence.map {
+            it.copy(
+                sentenceRange = TextRange(it.sentenceRange.start + shift, it.sentenceRange.end + shift),
+                markerRange = TextRange(it.markerRange.start + shift, it.markerRange.end + shift)
+            )
+        })
         var opened: ComparisonArticleUi? = null
         var dismissed = false
         compose.setContent {
@@ -120,8 +124,7 @@ class ExpressionPairInstrumentedTest {
             )
         }
         compose.onAllNodesWithText(bodyOnlyText, substring = true).assertCountEquals(0)
-        compose.onNode(hasText(PAIR_COMPARED_ROLE) and hasText("“넓히고 있다”"))
-            .assertIsDisplayed()
+        compose.onNodeWithText("앞 문단이다.\n" + first.body + "\n뒤 문단이다.").assertIsDisplayed()
         compose.onNodeWithText(page.title).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("원문 보기").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("이 기사 읽기").performScrollTo().performClick()
@@ -139,7 +142,7 @@ class ExpressionPairInstrumentedTest {
             comparisons = listOf(comparison("cmp-long", "MBC", longBody, longMarker))
         )
         compose.setContent {
-            FindingDetailSheet(finding = longFinding, onDismiss = {}, sourcePublisher = "연합뉴스")
+            ExpressionPairPanel(expressionPairFor(longFinding, "연합뉴스", longFinding.comparisons.single())!!)
         }
 
         val nodes = compose.onAllNodesWithText("“$longMarker”", useUnmergedTree = true)
