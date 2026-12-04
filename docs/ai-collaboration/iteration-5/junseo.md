@@ -17,7 +17,7 @@ I used Claude Code (Claude Opus 5.5) for design, code, experiments, DB patches a
 * view cards;
 * quality checks.
 
-I decided what to show in the app, read the results before every DB change, and approved each deletion step.
+I decided what to show in the app, read the results before every DB change, and approved each deletion step. When Opus marked a pair or a card as ambiguous, I read the case myself and decided whether to keep or remove it. Nothing Opus marked as ambiguous went into or out of the DB without my approval.
 
 Human evaluation this iteration was the team's alpha test on 11/30: 4 testers, 20/20 scenarios completed, SUS 74.4. It was run without AI. No human labels were collected for comparison pairs. All accuracy figures below are against Opus judgments, or between two Opus calls.
 
@@ -292,7 +292,7 @@ Release signing reads a properties file outside the repository. The problem repo
 * [x] Wrote or ran tests for AI-generated code (CI on every PR; server tests for the economic position; web tests for the view card on economy articles; ViewModel tests for telemetry events)
 * [x] Checked output against the requirements / design spec (`specs/features/economic-lens.md`, `specs/features/telemetry.md`)
 * [x] Cross-checked facts with official documentation (Firebase Crashlytics and Performance setup; the papers named above)
-* [x] Other: team alpha test with four testers, run without AI
+* [x] Other: team alpha test with four testers, run without AI; cases Opus marked as ambiguous were judged and approved by me before any DB change
 
 ---
 
