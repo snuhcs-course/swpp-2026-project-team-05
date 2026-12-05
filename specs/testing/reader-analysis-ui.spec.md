@@ -5,7 +5,7 @@
 | Status | Implemented; intent reviewed from HE feedback |
 | Owner | Reader feature owner |
 | Source requirements | [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §§6.1–6.5 |
-| Last reviewed | 2026-12-01 |
+| Last reviewed | 2026-12-03 |
 
 ## Scope
 
@@ -58,6 +58,16 @@ precedes an expanded comparison sheet, while direct marker taps remain available
   the multi-publisher gold note is not copied into every pair summary.\
   Tested by: `tests.test_gold_dataset.GoldDatasetConversionTests.test_complete_reviewed_set_is_projected`,
   `tests.test_gold_dataset.GoldDatasetConversionTests.test_product_projection_keeps_only_displayable_gold_differences`
+- [Data projection] Comparison pages are grouped by publisher and include every
+  eligible compared publisher without a fixed three-page cap; supporting
+  sentences from one publisher remain on that publisher's page.\
+  Tested by: `tests.test_news_api.NewsApiTests.test_comparison_pages_are_publisher_diverse_grouped_and_show_every_publisher`,
+  `tests.test_comparison_repair.ComparisonRepairTests.test_existing_pages_are_preserved_and_every_publisher_gets_a_page`
+- [Unit] A pair's stored `comparison_summary` becomes a category and reason
+  only when its displayed evidence starts with a known natural-language A–G
+  label followed by a colon and nonblank reason. Blank, malformed, and
+  unrecognized summaries stay absent; the client does not invent a fallback.\
+  Tested by: `android/app/src/test/java/com/swpp/team5/frameless/ui/screens/ExpressionPairTest.kt > pairRationaleSplitsLabelAndReasonOnlyForRubricSummaries`
 
 ### Android progressive disclosure
 
@@ -83,10 +93,21 @@ precedes an expanded comparison sheet, while direct marker taps remain available
   not depend on instructional gesture copy; closing it returns to the same
   persistent dock while preserving the Reader.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
-- [Component] The shared comparison overview appears once above the publisher
-  pager and remains unchanged while pages move. Publisher pages do not repeat
-  that prose, and generic reporter attribution is omitted.\
+- [Component] When no page's displayed evidence has a recognized structured
+  pair rationale, the shared comparison overview appears once above the
+  publisher pager and remains unchanged while pages move. Publisher pages do
+  not repeat that prose, and generic reporter attribution is omitted.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
+- [Component] When at least one page's displayed evidence has a recognized
+  structured pair rationale, Android replaces that overview with
+  `모든 언론사 표현 한눈에 보기`: the current article first, then every
+  comparison publisher. A row always shows its displayed expression and shows a
+  category only when that row has a valid displayed rationale. Activating a
+  comparison-publisher row selects its pager page; the selected detail exposes
+  only that pair's valid category and reason.\
+  Tip: add a Compose test for the all-outlets list, row-to-pager selection,
+  fallback to the shared overview, and a later non-displayed evidence rationale
+  that must not choose the list mode.
 - [Component] A source-only finding shows its explanation and labels in the dock
   and exposes no comparison-detail action or empty surface.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > sourceOnlyFindingStaysInDockWithoutDetailAction`
@@ -117,9 +138,15 @@ precedes an expanded comparison sheet, while direct marker taps remain available
 - [Component] Comparison navigation uses publisher names and exposes the active
   publisher as a tab; it does not add a second `n / m` numeric pager.\
   Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage analysis rail > separates finding navigation from named comparison sources`
-- [Component] Desktop shows the proposition overview once above publisher tabs
-  and does not repeat pair prose after paging.\
+- [Component] Desktop shows the proposition overview once above publisher tabs;
+  changing pages does not repeat that overview.\
   Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage analysis rail > separates finding navigation from named comparison sources`
+- [Component] With more than one comparison and at least one recognized
+  structured pair rationale, desktop also exposes a comparison-publisher list
+  above named tabs. Activating a row selects the matching tab; each detail
+  shows only its own valid category and reason below the exact quote.\
+  Tip: add a web component test for list-to-tab selection, hidden malformed
+  summaries, and the displayed-evidence rationale rule.
 
 ### Reader language
 

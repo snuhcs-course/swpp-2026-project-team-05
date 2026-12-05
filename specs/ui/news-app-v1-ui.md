@@ -651,10 +651,28 @@ Comparison behavior:
 - Keep an explicit `×` close action in the fixed heading. Do not render gesture
   instructions such as swipe or pull-to-close copy; the pager, handle, and
   controls communicate those interactions directly.
-- Show the proposition-level comparison overview once between the fixed heading
-  and pageable evidence. It remains visible while publisher pages change and
-  must not be duplicated inside those pages.
-- Return at most three publisher-diverse pages.
+- The region between the fixed heading and pageable evidence has two data-driven
+  modes:
+  - When no page's displayed evidence has a recognized reviewed
+    `<natural-language category>: <reason>` summary, show the stored
+    proposition-level comparison overview once. It remains visible while
+    publisher pages change and is not duplicated inside those pages.
+  - When at least one page's displayed evidence has that summary, Android
+    replaces the overview with `모든 언론사 표현 한눈에 보기`: the current
+    article first, then every comparison publisher. Each row shows the
+    displayed expression, and only a row with a valid displayed rationale shows
+    its category label. Activating a comparison-publisher row selects that
+    publisher's pager page.
+  - Web keeps the stored overview. When it has more than one comparison and at
+    least one page has a valid displayed rationale, it also shows a
+    comparison-publisher list above named tabs; activating a row selects the
+    matching tab.
+- On each publisher detail, show that pair's category label and reason below the
+  paired expressions only when its displayed evidence has a known category
+  label and a nonblank reason. Hide blank, malformed, and unrecognized
+  summaries.
+- Return one publisher-diverse page for every eligible compared publisher; there
+  is no fixed three-page cap.
 - One publisher occupies one horizontal page.
 - Multiple supporting sentences from one publisher remain in that page.
 - Show publisher, publication time, exact target marker, a filled primary
@@ -721,6 +739,11 @@ right rail. Its two navigation levels must use different controls:
 - Move between comparison articles with publisher-named tabs such as
   `연합뉴스`, `MBC`, and `뉴스1`. Do not use a second numeric pager.
 - Show the number of comparison sources as supporting metadata, not as a control.
+- Every eligible comparison publisher has a named tab; tabs are not capped at
+  three publishers, and same-publisher evidence stays on that publisher's page.
+- Below the exact compared quote, show the page's category and reason only for a
+  valid reviewed structured summary; keep blank, malformed, and unrecognized
+  summaries hidden.
 - Product copy shows natural-language finding labels and publisher names. Raw
   A–G codes and evaluation-only article IDs such as `S`, `A1`, or `A2` never
   appear in the Reader.
@@ -813,7 +836,8 @@ The existing legacy URL-analysis capability is not linked from this v1 UI. A dev
 - Screen reader marker label: `{marker}, 표현 분석 보기`.
 - Comparison-page announcement includes its publisher name and page position.
 - Icons need Korean descriptions unless decorative.
-- Test long publisher names, three-line headlines, long paragraphs, long explanations, and three comparison publishers.
+- Test long publisher names, long category labels, three-line headlines, long
+  paragraphs, long explanations, and more than three comparison publishers.
 - No automatic scrolling while the user is reading. Updating the dock never moves the article.
   A comparison page, or a Reader opened directly from that page, may move once
   to its first body evidence when first shown; after that, it preserves the
@@ -926,7 +950,7 @@ NewsFeedViewModel + ArticleReaderViewModel ─> normal product routes
 - One marker with multiple labels remains one target
 - READY with zero findings
 - Source-only finding has no empty comparison section
-- At most three publisher pages
+- Every eligible publisher has one page
 - Same-publisher evidence stays on one page
 - Attribution and publication time appear
 - Manual marker selection and scheduled finding changes update the dock immediately
