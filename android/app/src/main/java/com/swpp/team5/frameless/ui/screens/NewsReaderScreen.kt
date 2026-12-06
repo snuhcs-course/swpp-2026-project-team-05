@@ -1416,18 +1416,17 @@ private fun GroupedGlance(
 ) {
     @Composable
     fun versionRow(version: GlanceVersion, framed: Boolean) {
-        // The current article keeps its own row (opening its passage, or going back to it without a page), so the
-        // outlets sharing its wording stay one tap away on the next row.
-        if (version.includesCurrent) {
-            GlanceRow(listOf(sourcePublisher.ifBlank { "현재 기사" }), version.phrase, "현재 기사",
-                selected = currentPage < 0, onClick = onCurrent, logos = listOfNotNull(sourceLogo), framed = framed)
-        }
         val pages = version.pages.map { finding.comparisons[it] }
-        if (pages.isNotEmpty()) {
-            GlanceRow(pages.map { it.publisher.name }, version.phrase, "",
-                selected = currentPage in version.pages, onClick = { onSelect(version.pages.first()) },
-                logos = pages.map { it.publisher }, framed = framed)
-        }
+        val names = (if (version.includesCurrent) listOf(sourcePublisher.ifBlank { "현재 기사" }) else emptyList()) +
+            pages.map { it.publisher.name }
+        val logos = (if (version.includesCurrent) listOfNotNull(sourceLogo) else emptyList()) + pages.map { it.publisher }
+        // A row shared with other outlets opens the first of them; the current article's own row opens its passage
+        // (or, without a page for it, goes back to it).
+        val currentOnly = version.includesCurrent && pages.isEmpty()
+        GlanceRow(names, version.phrase, if (version.includesCurrent) "현재 기사" else "",
+            selected = currentPage in version.pages || (currentOnly && currentPage < 0),
+            onClick = if (currentOnly) onCurrent else version.pages.firstOrNull()?.let { first -> { onSelect(first) } },
+            logos = logos, framed = framed)
     }
     Column(
         Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 12.dp)
