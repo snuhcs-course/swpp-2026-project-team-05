@@ -111,7 +111,8 @@ import com.swpp.team5.frameless.data.EconomicLensUi
 import com.swpp.team5.frameless.data.ViewCardItemUi
 import androidx.compose.foundation.layout.widthIn
 import com.swpp.team5.frameless.data.ViewCardUi
-import com.swpp.team5.frameless.ui.components.ViewCardPublisherButton
+import com.swpp.team5.frameless.ui.components.LogoItem
+import com.swpp.team5.frameless.ui.components.PackedLogos
 import com.swpp.team5.frameless.ui.components.PublisherLogo
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -133,8 +134,6 @@ import com.swpp.team5.frameless.ui.theme.OutlinedPill
 import com.swpp.team5.frameless.ui.theme.SourceLink
 import com.swpp.team5.frameless.ui.theme.ORIGINAL_ARTICLE_LINK
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.zIndex
 import com.swpp.team5.frameless.ui.theme.TagPill
 import com.swpp.team5.frameless.ui.viewmodel.ArticleReaderState
 import com.swpp.team5.frameless.ui.viewmodel.ReaderCoachStep
@@ -1410,27 +1409,33 @@ private fun GroupedGlance(
         }
         rail.forEachIndexed { i, section ->
             val color = if (section.kind == GlanceKind.GROUP) stanceColor(section.stance) else Fl.Line
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).testTag("glance-group")) {
-                Column(Modifier.width(20.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.width(2.dp).height(16.dp).background(Fl.Line))
-                    Box(Modifier.padding(top = 2.dp).size(14.dp).border(1.dp, color, RoundedCornerShape(7.dp))
-                        .padding(3.dp).background(color, RoundedCornerShape(4.dp)))
-                    if (i < rail.lastIndex) Box(Modifier.width(2.dp).weight(1f).background(Fl.Line))
+            RailStop(color, last = i == rail.lastIndex, modifier = Modifier.testTag("glance-group")) {
+                if (section.kind == GlanceKind.GROUP) {
+                    Text(stanceLabel(section.stance), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = color)
+                    Text(section.headline, fontFamily = Fl.Serif, fontSize = 18.sp, lineHeight = 25.sp,
+                        fontWeight = FontWeight.Bold, color = Fl.Ink, modifier = Modifier.semantics { heading() })
+                } else {
+                    Text("그 밖의 표현", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Muted)
                 }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f).padding(top = 12.dp, bottom = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (section.kind == GlanceKind.GROUP) {
-                        Text(stanceLabel(section.stance), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = color)
-                        Text(section.headline, fontFamily = Fl.Serif, fontSize = 18.sp, lineHeight = 25.sp,
-                            fontWeight = FontWeight.Bold, color = Fl.Ink, modifier = Modifier.semantics { heading() })
-                    } else {
-                        Text("그 밖의 표현", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Muted)
-                    }
-                    section.versions.forEach { versionRow(it, framed = true) }
-                }
+                section.versions.forEach { versionRow(it, framed = true) }
             }
         }
+    }
+}
+
+/** One stop on the vertical line under a top box: a dot in [color], the line running on unless [last], and content. */
+@Composable
+private fun RailStop(color: Color, last: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Column(Modifier.width(20.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.width(2.dp).height(16.dp).background(Fl.Line))
+            Box(Modifier.padding(top = 2.dp).size(14.dp).border(1.dp, color, RoundedCornerShape(7.dp))
+                .padding(3.dp).background(color, RoundedCornerShape(4.dp)))
+            if (!last) Box(Modifier.width(2.dp).weight(1f).background(Fl.Line))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f).padding(top = 12.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
     }
 }
 
@@ -1480,7 +1485,7 @@ private fun GlanceRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (logos.isNotEmpty()) {
-            PackedLogos(logos)
+            PackedLogos(logos.map { LogoItem(it) })
             Spacer(Modifier.width(10.dp))
         } else {
             Text(publishers.joinToString(", "), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Ink,
@@ -1492,35 +1497,6 @@ private fun GlanceRow(
             Spacer(Modifier.width(6.dp))
             Text(note, fontSize = 10.5.sp, color = Fl.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 132.dp))
-        }
-    }
-}
-
-/**
- * Logos side by side with each one overlapping the previous, so outlets sharing a wording read as one cluster. Each
- * logo sits on a ring of the card colour; past [max] logos the rest are counted as "+N".
- */
-@Composable
-private fun PackedLogos(publishers: List<PublisherItem>, size: Dp = 24.dp, max: Int = 6) {
-    val shown = publishers.take(max)
-    val step = size * 0.62f
-    val ring = 2.dp
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(step * (shown.size - 1) + size + ring * 2).height(size + ring * 2)) {
-            shown.forEachIndexed { i, publisher ->
-                Box(
-                    Modifier.offset(x = step * i).zIndex((shown.size - i).toFloat())
-                        .size(size + ring * 2)
-                        .background(Fl.Card, RoundedCornerShape(percent = 22)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    PublisherLogo(publisher, Modifier.size(size))
-                }
-            }
-        }
-        if (publishers.size > shown.size) {
-            Text("+${publishers.size - shown.size}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                color = Fl.Muted, modifier = Modifier.padding(start = 4.dp))
         }
     }
 }
@@ -1618,53 +1594,69 @@ private fun EconomicViewRow(view: EconomicViewUi) {
     }
 }
 
-/** What a politics or society article focuses on and how the other outlets lean (server/view_card.py), boxed like the
- *  economic lens. */
+/** A view-card side's colour: favor / against as in the comparison glance, this article's side in the analysis tint. */
+@Composable
+@ReadOnlyComposable
+private fun sideColor(side: String): Color = when (side) {
+    "favor" -> stanceColor("FAVOR")
+    "against" -> stanceColor("AGAINST")
+    "same" -> Fl.InkDiff
+    "opposite" -> Fl.InkSame
+    else -> Fl.Muted
+}
+
+/**
+ * What a politics or society article focuses on and how the other outlets lean (server/view_card.py), laid out like
+ * the comparison glance: the article's view in a top box, then a vertical line with one stop per side (its title as
+ * the label) and, under it, each label with the logos of the outlets carrying it packed together. A logo opens its
+ * article; the publisher name is its accessible label.
+ */
 @Composable
 private fun ViewCard(card: ViewCardUi, onOpenArticle: (String) -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().background(EconomicTint, RoundedCornerShape(8.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-            .semantics { contentDescription = "이 기사의 시각" }
-    ) {
-        Text("이 기사의 시각", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EconomicInk)
-        Spacer(Modifier.height(6.dp))
-        Text(card.sentence, fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink)
-        if (card.sides.isNotEmpty()) {
-            card.sides.forEach { side ->
-                Spacer(Modifier.height(10.dp))
-                Text(side.title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = EconomicInk)
-                if (side.items.isEmpty()) {
-                    Text("없음", fontSize = 12.sp, color = Fl.Muted, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
-                }
+    Column(Modifier.fillMaxWidth().semantics { contentDescription = "이 기사의 시각" }) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(Fl.TintDiff.copy(alpha = 0.18f), RoundedCornerShape(10.dp))
+                .border(1.dp, Fl.Line, RoundedCornerShape(10.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            Text("이 기사의 시각", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Fl.Ink,
+                modifier = Modifier.semantics { heading() })
+            Spacer(Modifier.height(6.dp))
+            Text(card.sentence, fontFamily = Fl.Serif, fontSize = 15.sp, lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold, color = Fl.Ink)
+            if (card.sides.isEmpty() && card.others.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "다른 언론사  " + card.others.joinToString(" · ") { "${it.label} ${it.count}" },
+                    fontSize = 12.sp, lineHeight = 18.sp, color = Fl.Muted
+                )
+            }
+        }
+        card.sides.forEachIndexed { i, side ->
+            val color = sideColor(side.side)
+            RailStop(color, last = i == card.sides.lastIndex) {
+                Text(side.title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = color,
+                    modifier = Modifier.semantics { heading() })
+                if (side.items.isEmpty()) Text("없음", fontSize = 13.sp, color = Fl.Muted)
                 side.items.forEach { item -> ViewCardItemRow(item, onOpenArticle) }
             }
-        } else if (card.others.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "다른 언론사  " + card.others.joinToString(" · ") { "${it.label} ${it.count}" },
-                fontSize = 12.sp, lineHeight = 18.sp, color = Fl.Muted
-            )
         }
     }
 }
 
-/** One label of a side and, right after it on the same line, the logos of the outlets carrying it; a logo opens its
- *  article (the publisher name is its accessible label). */
-@OptIn(ExperimentalLayoutApi::class)
+/** One label of a side, then the logos of the outlets carrying it, packed together; each logo opens its article. */
 @Composable
 private fun ViewCardItemRow(item: ViewCardItemUi, onOpenArticle: (String) -> Unit) {
-    FlowRow(
-        Modifier.fillMaxWidth().padding(start = 4.dp, top = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-        itemVerticalAlignment = Alignment.CenterVertically
-    ) {
-        Text("• ${item.label}", fontSize = 13.sp, lineHeight = 19.sp, color = Fl.Ink,
-            modifier = Modifier.padding(end = 2.dp))
-        item.articles.forEach { article ->
-            ViewCardPublisherButton(article, onOpenArticle)
-        }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(item.label, fontFamily = Fl.Serif, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold,
+            color = Fl.Ink, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        PackedLogos(item.articles.map { article ->
+            LogoItem(article.publisher, "${article.publisher.name} 기사 열기", "view-card-article-${article.articleId}") {
+                onOpenArticle(article.articleId)
+            }
+        }, max = 10)
     }
 }
 
