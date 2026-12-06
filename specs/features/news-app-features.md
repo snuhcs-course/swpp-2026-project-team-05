@@ -165,6 +165,9 @@ rank order and stop after filling the page plus its continuation probe. Every
 tier still covers the complete eligible corpus. Same-tier order and excerpts
 are identical to the counted mode. Android derives its existing telemetry
 bucket from first-page size and continuation when the count is omitted.
+Short queries consisting only of Hangul syllables can search the title and
+body directly because those syllables have no letter case. Other queries keep
+case folding.
 
 PostgreSQL indexes visible article ordering and uppercase title and body
 substrings. Database writes maintain indexes automatically, including articles

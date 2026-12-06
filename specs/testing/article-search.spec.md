@@ -50,7 +50,8 @@ restoration of the ordinary feed.
 - [Integration] With `include_total=0`, search omits the count and performs no
   SQL count. One- and two-character queries preserve the counted mode's
   tier order, snippets, and subsequent pages, including ties and overlapping
-  matches. A bad flag is rejected without a search. Tested by:
+  matches. Short mixed-script and Latin terms still ignore letter case. A bad
+  flag is rejected without a search. Tested by:
   `tests.test_news_api.NewsApiTests.test_count_free_search_preserves_tiers_and_cursor`,
   `tests.test_news_api.NewsApiTests.test_search_rejects_invalid_include_total`.
 - New client requests opt out only when searching, and Android's All-search

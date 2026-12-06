@@ -252,8 +252,9 @@ def list_articles(*, user: UserAccount | None, category: str | None,
     if query:
         publisher_ids = list(Publisher.objects.filter(is_active=True, name_ko__icontains=query)
                              .values_list("pk", flat=True))
-        conditions = article_search_conditions(query, publisher_ids)
-        if not include_total and len(query) < 3:
+        short_page = not include_total and len(query) < 3
+        conditions = article_search_conditions(query, publisher_ids, short_page=short_page)
+        if short_page:
             rows = short_search_page(queryset, conditions, rank=rank, position=position, size=limit + 1)
         else:
             ranked = apply_article_search(queryset, conditions)

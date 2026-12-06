@@ -1141,8 +1141,14 @@ class NewsApiTests(TestCase):
                 page = self.client.get("/api/v1/articles", {"q": query, "include_total": "0"}).json()
             self.assertNotIn("total_count", page)
             self.assertFalse(any("COUNT(" in sql["sql"].upper() for sql in captured))
+        mixed = self._article(publisher=self.yna, title="달K와 영문 Q",
+                              body="영문 대문자를 포함합니다.", published_at=now,
+                              url="https://example.com/short-search/mixed")
+        for query in ("달k", "q"):
+            response = self.client.get("/api/v1/articles", {"q": query, "include_total": "0"})
+            self.assertEqual([item["id"] for item in response.json()["items"]], [str(mixed.id)])
         self.assertEqual(self.client.get("/api/v1/articles", {"q": "달", "include_total": "1"}).json()["total_count"],
-                         len(expected))
+                         len(expected) + 1)
 
     def test_search_rejects_invalid_include_total(self):
         with CaptureQueriesContext(connection) as captured:

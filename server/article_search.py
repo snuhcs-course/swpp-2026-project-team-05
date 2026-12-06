@@ -21,10 +21,15 @@ def normalize_search_query(raw: str | None) -> str:
     return re.sub(r"\s+", " ", normalized)
 
 
-def article_search_conditions(query: str, publisher_ids):
+def article_search_conditions(query: str, publisher_ids, *, short_page: bool):
     # Put all three alternatives on Article so PostgreSQL can combine their
     # indexes. The small publisher lookup runs independently of the corpus.
-    return (Q(title__icontains=query), Q(publisher_id__in=publisher_ids),
+    publisher = Q(publisher_id__in=publisher_ids)
+    if short_page and all("가" <= char <= "힣" for char in query):
+        # No case mapping is needed for Hangul syllables. Avoid uppercasing
+        # every stored body when a short query cannot use the trigram index.
+        return Q(title__contains=query), publisher, Q(body_text__contains=query)
+    return (Q(title__icontains=query), publisher,
             Q(body_text__icontains=query))
 
 
