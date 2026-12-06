@@ -5,7 +5,7 @@
 | Status | Implemented |
 | Owner | Reader / onboarding feature owner |
 | Related behavior | [`Publisher subscriptions`](news-app-features.md#11-publisher-subscriptions); [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §§4–6 |
-| Last reviewed | 2026-12-01 |
+| Last reviewed | 2026-12-06 |
 
 ## 0. Product decision
 
@@ -29,20 +29,22 @@ was worded differently.
   the reader coach is completed or skipped. It shows the intro again and
   re-arms the reader coach marks for the next article with findings. It is not
   repeated in `정치`, `사회`, `경제`, or `언론사`. MY also exposes
-  `튜토리얼 다시 보기`. On a replay while signed in, `로그인하러 가기` is
-  hidden.
-- Three pages in a horizontal pager:
-  1. *같은 사건, 다른 표현* — two example sentences with the differing phrase
-     highlighted, and the stance sentence above.
-  2. *이렇게 읽어요* — three steps (choose an article, follow the explanation as
-     you scroll, tap a purple phrase or the dock to compare) and a note that
-     signing in enables saving.
-  3. *7가지 표현 차이* — the A–G chip labels, each with a one-line summary.
-- `건너뛰기`, `시작하기`, and `로그인하러 가기` all mark onboarding as seen.
-  `로그인하러 가기` then opens the existing login screen.
-- System Back goes to the previous onboarding page. On the first page it closes
-  the intro through the same completion callback and returns to the preserved
-  origin, including MY when replay started there.
+  `튜토리얼 다시 보기`.
+- The single intro screen reveals the `조세일보` and `경기일보` examples in that
+  order. After each card finishes appearing, there is the same brief pause.
+  A short comparison labeled `비교 포인트:` then appears between the cards
+  with a subtle tinted background.
+  The group holds at the center of the reading area for about one and a half
+  seconds after the comparison appears, then moves upward together and stays
+  visible. The FrameLESS introduction enters below it, one sentence
+  at a time, followed by the footer actions. With system animations disabled,
+  the final content and actions appear immediately. Content can scroll at
+  larger font sizes.
+- `프레임 내려놓기`, `건너뛰기`, and system Back complete the intro and
+  return to the preserved origin, including MY on replay. On first launch
+  they lead to the home feed.
+- Signed-out readers can also choose `로그인하러 가기`. This completes the
+  intro and opens the existing login screen, which can return to the origin.
 
 ## 3. Reader coach marks (first analyzed article)
 
@@ -73,8 +75,8 @@ start or consume the coach.
 - The dock and expanded comparison sheet use the same natural-language category
   labels for the selected finding. The sheet shows every applicable category and
   identifies the current article's publisher while another outlet is paged.
-- The removed question-mark label-guide action stays removed. The intro's third
-  page still introduces the existing seven categories; the rubric is unchanged.
+- The dock and comparison sheet are where readers encounter the existing
+  seven categories.
 
 ## 5. Persistence
 
