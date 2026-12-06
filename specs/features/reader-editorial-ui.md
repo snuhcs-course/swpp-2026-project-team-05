@@ -33,8 +33,8 @@ groups use the existing tone/category grouping, or a plain publisher list.
 
 Selecting a wording opens its context and pair-specific explanation immediately
 under that row. Same-wording publishers share a row, but every publisher has its
-own labelled selector, so each underlying article can be read. The source row can
-show its own passage and return to the already open Reader. A horizontal swipe
+own labelled selector, so each underlying article can be read. The source reference is static: it shows the current phrase and explanation,
+without a chevron, click action, expanded passage or return-to-reader action. A horizontal swipe
 still moves between comparisons; selecting another row updates the same selected
 page state. Selection is keyed to the current finding, initially the first
 comparison with every detail initially collapsed, and never retains a previous finding's index.
@@ -56,9 +56,43 @@ is the selected page's stored evidence summary (structured prefixes may be parse
 by the existing formatter). Never reuse another page's explanation. Keep the article
 title available in the expanded detail and “이 기사 읽기” closing the sheet before
 navigating, with the full original page object and its evidence. No external-original
-link is added. The current-source action remains “이 기사로 돌아가기”.
+link is added. Only other outlets expose the read-article action; the current source is already open.
 
 Close/back/downward pull preserve the existing Reader and scroll position. Only
 pulling downward at the top of the list dismisses it. Large text and long content
 wrap/scroll rather than hiding publishers or actions. Empty comparisons open no
 sheet. Coach completion and comparison-page telemetry retain their existing roles.
+
+## Group hierarchy refinement (2026-12-07)
+
+The article disclosure coalesces repeated identical side keys, preserving their
+focus labels and every article link. Focus labels lead; logos align to the right
+and wrap within a bounded area. Every side heading shows its total distinct publisher count and no publisher
+logos. All stored focus labels, including generic labels, remain as child rows
+with their own right-aligned publisher links. Do not promote a subset of child
+publishers to the parent heading or merge away the parent/child distinction.
+
+Sentence comparison groups all message groups with the same stored stance into
+one visible section, in first-appearance order. Fallback tone/category sections
+likewise coalesce by the same exact heading; unknown categories remain separate.
+Message groups and same-wording versions remain intact inside that section.
+Their message headline appears only in the opened detail, above the original
+context and pair-specific explanation. Never infer stance from tone or wording.
+
+The stored base is an analysis grouping, not an objectivity or correctness verdict.
+Do not label it “담담한 표현” or “비교 기준”. Only the current reading reference
+has a softly tinted area. Other base outlets appear under “다른 표현” at the same
+visual level as the remaining classifications.
+The grey reference area contains only the currently read article, regardless
+of base membership. Every other outlet stays outside it, using that outlet’s
+actual evidence marker. Each article remains reachable once. Base is not an
+additional neutral message group. Sheet height and initially collapsed details
+remain unchanged. No stored analysis, API or DB changes are required.
+
+The current reference always includes the selected finding's original explanation
+beneath its phrase, including on initial open and when all comparison details
+are collapsed. It is the same text as the annotation dock, shown fully in the
+sheet's existing scroll region with no extra heading, card or read-more action.
+Other outlets keep their own pair-specific explanations in their expanded detail;
+never substitute or synthesize one explanation for the other. Blank source
+explanation adds no paragraph or reserved spacing.

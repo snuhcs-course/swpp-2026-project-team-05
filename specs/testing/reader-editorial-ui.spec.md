@@ -52,3 +52,39 @@ and pair explanations. No network or real model is required by deterministic tes
 
 Undefined: this change does not judge or rewrite generated classifications. An
 unknown stance keeps its stored message headline with a neutral visual treatment.
+
+## Group hierarchy follow-up
+
+Preconditions: interleaved FAVOR / AGAINST / NONE message groups; multiple
+versions per group; current article either inside or outside the base; repeated
+article-side keys and generic versus specific focus labels.
+
+- Equal stances (and equal fallback tone/category headings) appear together with
+  one heading, preserving distinct messages and all publishers. Tip: deferred
+  automated regression coverage under the user's no-additional-tests request.
+- The current source has a quiet reference area and appears once; stored base
+  outlets never receive a neutrality/correctness label or privileged emphasis.
+  Other base outlets are shown as “다른 표현”. Tip: inspect both source/base
+  states on device; additional testing was explicitly excluded by the user.
+- Each side heading shows its total distinct publisher count without logos;
+  every child keeps its stored label and its own right-aligned links, including
+  generic labels. A neutral side with three disjoint two-publisher children
+  shows 6 at the parent and two links per child. Tip: inspect this real-data
+  case and equivalent favor/against/relative-side cases when testing resumes.
+- Message headlines appear on opening their own detail only, with that page's
+  context and explanation; initial collapse, full sheet height and toggle
+  behavior persist. Tip: update UI automation for this presentation when
+  testing resumes; previous tests asserting initial headline visibility are
+  superseded by this explicitly approved interaction.
+
+- The selected finding's dock explanation is present verbatim in the current
+  reference on initial open, independent of the comparison expansion state.
+  Long text wraps in the existing scroll area; blank text adds no paragraph.
+  Other outlets retain their own expanded pair explanation. Tip: add a
+  regression for distinct source/pair texts and initial collapsed state when
+  testing resumes; the user explicitly requested no additional tests now.
+
+- The grey current reference is static and has no chevron, click action or
+  expanded duplicate passage. Swiping visits other comparison articles only.
+  Tip: update source-row/swipe UI regression assertions when testing resumes;
+  this approved behavior supersedes the previous source-row return action.

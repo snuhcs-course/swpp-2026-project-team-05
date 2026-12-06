@@ -61,6 +61,42 @@ internal fun editorialComparisonSections(finding: FindingUi): List<GlanceSection
     }
 }
 
+/** Keep swipe navigation in the same order as the visible stance buckets. */
+private fun editorialPagesInOrder(finding: FindingUi): List<ComparisonArticleUi> {
+    val groups = finding.groups ?: return pagesInGlanceOrder(finding)
+    val ids = (groups.base + groups.groups.groupBy { it.stance }.values.flatten()
+        .flatMap { it.versions.flatten() }).distinct()
+    val ranks = ids.withIndex().associate { it.value to it.index }
+    return finding.comparisons.sortedBy { ranks[it.articleId] ?: ids.size }
+}
+
+/** Presentation buckets preserve message/version membership and only coalesce identical classification keys. */
+internal fun editorialComparisonBuckets(sections: List<GlanceSection>): List<List<GlanceSection>> =
+    sections.groupBy { section -> section.kind to if (section.kind == GlanceKind.GROUP) section.stance else section.headline }
+        .values.toList()
+
+internal fun editorialViewSides(card: ViewCardUi): List<ViewCardSideUi> =
+    card.sides.groupBy { it.side }.values.mapNotNull { same ->
+        val items = same.flatMap { it.items }.filter { it.articles.isNotEmpty() }.groupBy { it.label }.map { (label, items) ->
+            ViewCardItemUi(label, items.flatMap { it.articles }.distinctBy { it.articleId })
+        }
+        same.first().copy(items = items).takeIf { items.isNotEmpty() }
+    }
+
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+private fun EditorialViewPublisherLinks(articles: List<ViewCardArticleUi>, onOpenArticle: (String) -> Unit) {
+    FlowRow(Modifier.widthIn(max = 144.dp), horizontalArrangement = Arrangement.End) {
+        articles.forEach { article ->
+            Box(Modifier.size(44.dp).clickable(role = Role.Button) { onOpenArticle(article.articleId) }
+                .testTag("view-card-article-${article.articleId}")
+                .semantics { contentDescription = "${article.publisher.name} 기사 열기" }, contentAlignment = Alignment.Center) {
+                PublisherLogo(article.publisher, Modifier.size(25.dp))
+            }
+        }
+    }
+}
+
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 internal fun EditorialViewCard(
@@ -71,7 +107,7 @@ internal fun EditorialViewCard(
     var expanded by remember(card) { mutableStateOf(false) }
     val publishers = remember(card) { viewCardPublishers(card) }
     val count = remember(card) { viewCardPublisherCount(card) }
-    val sides = remember(card) { card.sides.filter { side -> side.items.any { it.articles.isNotEmpty() } } }
+    val sides = remember(card) { editorialViewSides(card) }
     Column(Modifier.fillMaxWidth().testTag("reader-view-summary")) {
         HorizontalDivider(color = Fl.Line.copy(alpha = 0.65f))
         Column(Modifier.padding(vertical = 17.dp)) {
@@ -98,22 +134,18 @@ internal fun EditorialViewCard(
             if (expanded) {
                 sides.forEach { side ->
                     HorizontalDivider(color = Fl.Line.copy(alpha = 0.5f), modifier = Modifier.padding(vertical = 8.dp))
-                    Text(side.title, fontSize = 11.sp, lineHeight = 17.sp, color = Fl.Muted,
-                        fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-                    side.items.filter { it.articles.isNotEmpty() }.forEach { item ->
-                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val publisherCount = side.items.flatMap { it.articles }
+                        .distinctBy { it.publisher.code.ifBlank { it.publisher.name } }.size
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(side.title, fontSize = 11.sp, lineHeight = 17.sp, color = Fl.Muted,
+                            fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
+                        Text("${publisherCount}곳", fontSize = 11.sp, color = Fl.Muted)
+                    }
+                    side.items.forEach { item ->
+                        Row(Modifier.fillMaxWidth().padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(item.label, fontSize = 13.sp, lineHeight = 20.sp, color = Fl.Ink,
-                                modifier = Modifier.weight(1f).padding(end = 8.dp))
-                            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                item.articles.forEach { article ->
-                                    Box(Modifier.size(44.dp).clickable(role = Role.Button) { onOpenArticle(article.articleId) }
-                                        .testTag("view-card-article-${article.articleId}")
-                                        .semantics { contentDescription = "${article.publisher.name} 기사 열기" },
-                                        contentAlignment = Alignment.Center) {
-                                        PublisherLogo(article.publisher, Modifier.size(25.dp))
-                                    }
-                                }
-                            }
+                                modifier = Modifier.weight(1f).padding(end = 12.dp))
+                            EditorialViewPublisherLinks(item.articles, onOpenArticle)
                         }
                     }
                 }
@@ -141,7 +173,7 @@ internal fun EditorialFindingSheet(
     onReaderEvent: (String, Map<String, Any>) -> Unit
 ) {
     if (finding.comparisons.isEmpty()) return
-    val ordered = remember(finding) { finding.copy(comparisons = pagesInGlanceOrder(finding)) }
+    val ordered = remember(finding) { finding.copy(comparisons = editorialPagesInOrder(finding)) }
     val sections = remember(ordered) { editorialComparisonSections(ordered) }
     val currentSection = remember(ordered) {
         glanceSections(ordered)?.firstOrNull { section -> section.versions.any { it.includesCurrent } }
@@ -160,11 +192,10 @@ internal fun EditorialFindingSheet(
     }
     val dismiss: () -> Unit = { close {} }
     val select: (Int) -> Unit = { index ->
-        if (index in ordered.comparisons.indices || (index == -1 && sourcePage != null)) {
+        if (index in ordered.comparisons.indices) {
             selected = index
             expanded = true
         }
-        else if (index == -1) dismiss()
     }
     val toggle: (Int) -> Unit = { index ->
         if (selected == index && expanded) expanded = false else select(index)
@@ -200,38 +231,30 @@ internal fun EditorialFindingSheet(
                         onHorizontalDrag = { change, amount -> change.consume(); distance += amount },
                         onDragCancel = { distance = 0f }, onDragEnd = {
                             if (kotlin.math.abs(distance) >= swipeThreshold) {
-                                val minimum = if (sourcePage != null) -1 else 0
+                                val minimum = 0
                                 select((selected + if (distance < 0) 1 else -1).coerceIn(minimum, ordered.comparisons.lastIndex))
                             }
                         })
                 }
                 .verticalScroll(scroll).padding(horizontal = 22.dp).padding(bottom = 26.dp)
                 .testTag("comparison-glance")) {
-                Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { toggle(-1) }
-                    .padding(top = 7.dp, bottom = 18.dp).testTag("comparison-current-reference")) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        sourceLogo?.let { PublisherLogo(it, Modifier.size(23.dp)) }
-                        Text(if (sourcePublisher.isBlank()) "현재 기사" else "$sourcePublisher · 현재 기사",
-                            fontSize = 11.sp, color = Fl.Muted, modifier = Modifier.weight(1f).testTag("comparison-current-publisher"))
-                        if (sourcePage != null) Icon(painterResource(
-                            if (selected == -1 && expanded) R.drawable.ic_portal_chevron_down else R.drawable.ic_portal_chevron_right),
-                            null, tint = Fl.Muted, modifier = Modifier.size(15.dp))
-                    }
-                    Spacer(Modifier.height(9.dp))
-                    Text("“${finding.markerText}”", fontSize = 17.sp, lineHeight = 27.sp,
-                        fontWeight = FontWeight.Medium, color = Fl.InkDiff)
-                    currentSection?.let { section ->
-                        val membership = when (section.kind) {
-                            GlanceKind.BASE -> "기준 · $BASE_TITLE"
-                            GlanceKind.GROUP -> "${stanceLabel(section.stance)} · ${section.headline}"
-                            GlanceKind.OTHER -> section.headline
-                        }
-                        if (membership.isNotBlank()) Text(membership, fontSize = 11.sp, lineHeight = 18.sp,
-                            color = Fl.Muted, modifier = Modifier.padding(top = 7.dp))
-                    }
+                Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 22.dp)
+                    .background(Fl.Inset, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 13.dp)) {
+                    EditorialCurrentReference(finding, sourcePublisher, sourceLogo, currentSection)
                 }
-                if (expanded && selected == -1 && sourcePage != null) EditorialComparisonDetail(sourcePage, current = true) { dismiss() }
-                HorizontalDivider(color = Fl.Line.copy(alpha = 0.7f), modifier = Modifier.padding(bottom = 22.dp))
+                val base = sections.filter { it.kind == GlanceKind.BASE }.map { section ->
+                    section.copy(versions = section.versions.map { version ->
+                        version.copy(phrase = version.pages.firstOrNull()?.let { pairEvidence(ordered.comparisons[it])?.markerText }.orEmpty())
+                    })
+                }
+                if (base.isNotEmpty()) {
+                    Text("다른 표현", fontSize = 12.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold,
+                        color = Fl.Ink, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() })
+                    EditorialComparisonRows(base, ordered, sourcePublisher, sourceLogo, selected, expanded, select, toggle) { page ->
+                        close { onOpenArticle(page) }
+                    }
+                    Spacer(Modifier.height(22.dp))
+                }
                 if (coachVisible) CoachTooltip(step = 3, totalSteps = 3, title = "어떻게 다르게 썼을까요?",
                     body = "다른 표현을 누르면 기사 속 문맥과 차이를 볼 수 있어요.", primaryLabel = "완료",
                     onPrimary = onCoachDone, secondaryLabel = null, onSecondary = {},
@@ -240,18 +263,62 @@ internal fun EditorialFindingSheet(
                     Text(ordered.comparisonOverview, fontSize = 12.sp, lineHeight = 20.sp, color = Fl.Muted,
                         modifier = Modifier.padding(bottom = 18.dp))
                 }
-                sections.forEach { section ->
-                    EditorialSectionHeading(section, ordered, sourcePublisher)
-                    section.versions.forEach { version ->
-                        val active = expanded && selected in version.pages
-                        EditorialWordingRow(version, ordered, sourcePublisher, sourceLogo, selected, expanded, select, toggle)
-                        if (active) {
-                            val page = ordered.comparisons[selected]
-                            EditorialComparisonDetail(page, current = false) { close { onOpenArticle(page) } }
-                        }
+                editorialComparisonBuckets(sections.filter { it.kind != GlanceKind.BASE }).forEach { bucket ->
+                    val heading = bucket.first().copy(versions = bucket.flatMap { it.versions })
+                    EditorialSectionHeading(heading, ordered, sourcePublisher)
+                    EditorialComparisonRows(bucket, ordered, sourcePublisher, sourceLogo, selected, expanded, select, toggle) { page ->
+                        close { onOpenArticle(page) }
                     }
                     Spacer(Modifier.height(22.dp))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditorialCurrentReference(
+    finding: FindingUi, sourcePublisher: String, sourceLogo: PublisherItem?, currentSection: GlanceSection?
+) {
+    Column(Modifier.fillMaxWidth()
+        .padding(top = 7.dp, bottom = 18.dp).testTag("comparison-current-reference")) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            sourceLogo?.let { PublisherLogo(it, Modifier.size(23.dp)) }
+            Text(if (sourcePublisher.isBlank()) "현재 기사" else "$sourcePublisher · 현재 기사",
+                fontSize = 11.sp, color = Fl.Muted, modifier = Modifier.weight(1f).testTag("comparison-current-publisher"))
+
+        }
+        Spacer(Modifier.height(9.dp))
+        Text("“${finding.markerText}”", fontSize = 17.sp, lineHeight = 27.sp,
+            fontWeight = FontWeight.Medium, color = Fl.InkDiff)
+        currentSection?.takeIf { it.kind != GlanceKind.BASE }?.let { section ->
+            val membership = when (section.kind) {
+                GlanceKind.BASE -> ""
+                GlanceKind.GROUP -> stanceLabel(section.stance)
+                GlanceKind.OTHER -> section.headline
+            }
+            if (membership.isNotBlank()) Text(membership, fontSize = 11.sp, lineHeight = 18.sp,
+                color = Fl.Muted, modifier = Modifier.padding(top = 7.dp))
+        }
+        if (finding.explanation.isNotBlank()) Text(finding.explanation, fontSize = 12.sp, lineHeight = 21.sp,
+            color = Fl.Muted, modifier = Modifier.padding(top = 9.dp).testTag("comparison-current-explanation"))
+    }
+
+}
+
+@Composable
+private fun EditorialComparisonRows(
+    sections: List<GlanceSection>, ordered: FindingUi, sourcePublisher: String, sourceLogo: PublisherItem?,
+    selected: Int, expanded: Boolean, select: (Int) -> Unit, toggle: (Int) -> Unit,
+    onRead: (ComparisonArticleUi) -> Unit
+) {
+    sections.forEach { section ->
+        section.versions.forEach { version ->
+            val active = expanded && selected in version.pages
+            EditorialWordingRow(version, ordered, sourcePublisher, sourceLogo, selected, expanded, select, toggle)
+            if (active) {
+                val page = ordered.comparisons[selected]
+                EditorialComparisonDetail(page, current = false, headline = if (section.kind == GlanceKind.GROUP) section.headline else "") { onRead(page) }
             }
         }
     }
@@ -265,12 +332,8 @@ private fun EditorialSectionHeading(section: GlanceSection, finding: FindingUi, 
     }.distinct().size
     val title = when (section.kind) {
         GlanceKind.BASE -> "기준 · $BASE_TITLE"
-        GlanceKind.GROUP -> section.headline
+        GlanceKind.GROUP -> stanceLabel(section.stance)
         GlanceKind.OTHER -> section.headline.ifBlank { "다른 표현" }
-    }
-    if (section.kind == GlanceKind.GROUP) {
-        Text(stanceLabel(section.stance), fontSize = 11.sp, lineHeight = 17.sp, color = Fl.Muted,
-            modifier = Modifier.padding(bottom = 3.dp))
     }
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, fontSize = 12.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink,
@@ -312,10 +375,10 @@ private fun EditorialWordingRow(
             FlowRow(Modifier.fillMaxWidth().padding(start = 11.dp, bottom = 5.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (version.includesCurrent) EditorialPublisherSelector(sourcePublisher.ifBlank { "현재 기사" }, sourceLogo,
-                    selected == -1, onClick = { onSelect(-1) })
+                    expanded && selected == -1, onClick = { onSelect(-1) })
                 version.pages.forEach { index ->
                     val pub = finding.comparisons[index].publisher
-                    EditorialPublisherSelector(pub.name, pub, selected == index, onClick = { onSelect(index) })
+                    EditorialPublisherSelector(pub.name, pub, expanded && selected == index, onClick = { onSelect(index) })
                 }
             }
         }
@@ -334,7 +397,7 @@ private fun EditorialPublisherSelector(name: String, publisher: PublisherItem?, 
 }
 
 @Composable
-private fun EditorialComparisonDetail(page: ComparisonArticleUi, current: Boolean, onRead: () -> Unit) {
+private fun EditorialComparisonDetail(page: ComparisonArticleUi, current: Boolean, headline: String = "", onRead: () -> Unit) {
     val evidence = remember(page) { pairEvidence(page) }
     val ink = Fl.InkDiff
     val context = remember(page, ink) {
@@ -354,6 +417,8 @@ private fun EditorialComparisonDetail(page: ComparisonArticleUi, current: Boolea
     Column(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 10.dp)
         .background(Fl.Inset, RoundedCornerShape(12.dp)).padding(14.dp)
         .testTag("comparison-inline-detail")) {
+        if (headline.isNotBlank()) Text(headline, fontSize = 12.sp, lineHeight = 20.sp,
+            color = Fl.Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
         context?.let { Text(it, fontSize = 13.sp, lineHeight = 23.sp, color = Fl.Ink,
             modifier = Modifier.testTag("comparison-excerpt")) }
         if (reason.isNotBlank()) Text(reason, fontSize = 12.sp, lineHeight = 21.sp, color = Fl.Muted,
