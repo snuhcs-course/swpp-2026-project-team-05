@@ -5,7 +5,7 @@
 | Status | Removal intent approved by user request on 2026-12-01 |
 | Owner | Android Reader owner |
 | Source requirements | [`../features/reader-comparison-summary.md`](../features/reader-comparison-summary.md); [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §6 |
-| Last reviewed | 2026-12-01 |
+| Last reviewed | 2026-12-03 |
 
 ## Scope
 
@@ -34,9 +34,11 @@ layout and the analysis toggle may change while the Reader remains open.
   and selection of the first non-blank target marker. Tested by:
   `ScrollSyncedAnalysisPeekTest.peekContentKeepsTwoPublisherDiverseExactMarkersAndCountsTheRest`,
   `ScrollSyncedAnalysisPeekTest.sourceOnlyPeekHasNoComparisonRows`.
-- Tapping the dock opens the same comparison sheet, with its overview once and
-  existing publisher pager. Closing it returns to the populated dock; opening
-  it again still routes `이 기사 읽기` to the compared article. Tested by:
+- Tapping the dock opens the same comparison sheet with the current comparison
+  presentation and publisher pager defined in
+  [`news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §6.3. Closing it returns to
+  the populated dock; opening it again still routes `이 기사 읽기` to the
+  compared article. Tested by:
   `NewsScreensInstrumentedTest.readerDockKeepsComparisonNavigationWithoutTopPoints`,
   `NewsScreensInstrumentedTest.readerAnnotationOpensFullComparisonDetail`.
 - Repeated marker taps, scroll-driven selection, the 118 dp dock and return
