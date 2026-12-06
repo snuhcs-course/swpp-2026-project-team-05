@@ -43,6 +43,10 @@ comparison sheet, target-article navigation, or saving behavior.
 - When analysis is disabled or the completed result contains zero displayable
   findings, no dock is reserved. The existing analysis-state notice explains
   the zero-finding case.
+- Hiding a populated dock must preserve the article's reading position, including
+  at its bottom edge. A trailing compensation area inside the scroll content
+  offsets the extra viewport height while the dock is hidden; it is removed when
+  the dock returns. Articles without displayable findings receive no such area.
 
 ## 4. Scroll-synced selection
 
