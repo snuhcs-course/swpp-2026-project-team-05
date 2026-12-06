@@ -1089,7 +1089,8 @@ internal fun FindingDetailSheet(
                 }
                 if (sections != null) {
                     // Every outlet's wording at a glance, grouped by what it wants to say; a row opens its page.
-                    GroupedGlance(sections, finding, sourcePublisher, sourceLogo, pagerState.currentPage) { index ->
+                    GroupedGlance(sections, finding, sourcePublisher, sourceLogo, pagerState.currentPage,
+                        onCurrent = dismissSheet) { index ->
                         scope.launch { pagerState.animateScrollToPage(index) }
                     }
                 } else {
@@ -1113,7 +1114,8 @@ internal fun FindingDetailSheet(
                     // Every outlet's wording of this point at a glance; a row opens that outlet's page. With no page
                     // navigator, the list is how a reader reaches each page by touch.
                     if (pairRationales || finding.comparisons.size > 1) {
-                        AllOutletsAtAGlance(finding, sourcePublisher, sourceLogo, pagerState.currentPage) { index ->
+                        AllOutletsAtAGlance(finding, sourcePublisher, sourceLogo, pagerState.currentPage,
+                            onCurrent = dismissSheet) { index ->
                             scope.launch { pagerState.animateScrollToPage(index) }
                         }
                     }
@@ -1315,6 +1317,7 @@ private fun AllOutletsAtAGlance(
     sourcePublisher: String,
     sourceLogo: PublisherItem?,
     currentPage: Int,
+    onCurrent: () -> Unit,
     onSelect: (Int) -> Unit
 ) {
     val groups = remember(finding) {
@@ -1335,7 +1338,7 @@ private fun AllOutletsAtAGlance(
         GlanceBox(tinted = true) {
             GlanceRow(listOf(sourcePublisher.ifBlank { "현재 기사" }), finding.markerText,
                 toneLabel(finding.tone)?.let { "현재 기사 · $it" } ?: "현재 기사",
-                selected = false, onClick = null, logos = listOfNotNull(sourceLogo))
+                selected = false, onClick = onCurrent, logos = listOfNotNull(sourceLogo))
         }
         groups.forEach { (category, indices) ->
             GlanceBox(tinted = false) {
@@ -1381,6 +1384,7 @@ private fun GroupedGlance(
     sourcePublisher: String,
     sourceLogo: PublisherItem?,
     currentPage: Int,
+    onCurrent: () -> Unit,
     onSelect: (Int) -> Unit
 ) {
     @Composable
@@ -1391,7 +1395,9 @@ private fun GroupedGlance(
         val logos = (if (version.includesCurrent) listOfNotNull(sourceLogo) else emptyList()) + pages.map { it.publisher }
         GlanceRow(names, version.phrase, if (version.includesCurrent) "현재 기사" else "",
             selected = currentPage in version.pages,
-            onClick = version.pages.firstOrNull()?.let { first -> { onSelect(first) } },
+            // The current article has no page here: its own row takes the reader back to it.
+            onClick = version.pages.firstOrNull()?.let { first -> { onSelect(first) } }
+                ?: onCurrent.takeIf { version.includesCurrent },
             logos = logos, framed = framed)
     }
     Column(
@@ -1645,18 +1651,17 @@ private fun ViewCard(card: ViewCardUi, onOpenArticle: (String) -> Unit) {
     }
 }
 
-/** One label of a side, then the logos of the outlets carrying it, packed together; each logo opens its article. */
+/** One label of a side, then the logos of the outlets carrying it in a row, a little apart; each opens its article. */
 @Composable
 private fun ViewCardItemRow(item: ViewCardItemUi, onOpenArticle: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(item.label, fontFamily = Fl.Serif, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold,
-            color = Fl.Ink, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(8.dp))
+            color = Fl.Ink)
         PackedLogos(item.articles.map { article ->
             LogoItem(article.publisher, "${article.publisher.name} 기사 열기", "view-card-article-${article.articleId}") {
                 onOpenArticle(article.articleId)
             }
-        }, max = 10)
+        }, spacing = 3.dp)
     }
 }
 
