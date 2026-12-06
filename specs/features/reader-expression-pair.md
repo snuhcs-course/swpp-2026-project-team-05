@@ -83,12 +83,16 @@ block):
 ## 4. Article actions
 
 Publisher and time caption, speaker label rules (`기자 표현` omitted), article
-title, `이 기사 읽기` (closes the sheet, then opens the Reader), `원 기사 바로가기`, the
+title, `이 기사 읽기` (closes the sheet, then opens the Reader), the
 tutorial 3 / 3 callout, publisher paging, and all callbacks remain available.
 The full compared article is no longer rendered below these controls. Keep the
 existing paired markers and their context previews; do not add a replacement
 excerpt area. Full-text reading and comparison focus belong to the ordinary
 Reader reached through `이 기사 읽기`.
+
+The comparison sheet has no external-original link, including its tutorial.
+The current article's page keeps `이 기사로 돌아가기` instead. The ordinary
+Reader retains `원 기사 바로가기` below its title for opening the publisher site.
 
 The sheet fits its remaining comparison content up to the available screen
 height. Long pages can scroll. A downward pull at the top and the fixed close action retain their

@@ -97,6 +97,12 @@ class NewsScreensInstrumentedTest {
     }
 
     @Test
+    fun readerKeepsPublisherOriginalLinkOutsideComparisonSheet() {
+        setSummaryReader(summaryArticle("reader-original-link", "기사 본문입니다."), emptyList())
+        compose.onNodeWithText("원 기사 바로가기").assertIsDisplayed()
+    }
+
+    @Test
     fun profileHidesGeneratedSocialUsernameAndGuestPromptForSignedInAccount() {
         val session = mutableStateOf(AppSession(
             NewsUser("social-user", null, "reader_0123456789abcdefabcd", false),

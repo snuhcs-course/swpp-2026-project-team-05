@@ -633,7 +633,7 @@ adding information.
 │──────────────────────────────────────│
 │  연합뉴스 · 발행 시각                 │
 │  비교 기사 제목                       │
-│  [이 기사 읽기]             원문 보기 │
+│  [이 기사 읽기]                       │
 │                  ┌───────────┐ │
 │                  │  ‹  1 / 2  ›  │ │
 │                  └───────────┘ │
@@ -658,8 +658,8 @@ Comparison behavior:
 - One publisher occupies one horizontal page.
 - Multiple supporting sentences from one publisher remain in that page.
 - Show publisher, publication time, exact target marker, a filled primary
-  `이 기사 읽기`/`Read full article` action, and a visually quieter original
-  link. The article title comes before these actions so the destination is
+  `이 기사 읽기`/`Read full article` action. The original-source link is available
+  on the ordinary Reader, not in this sheet. The article title comes before the action so the destination is
   clear before navigation.
 - The primary action opens the existing article Reader for that comparison
   target. It does not create a second comparison-only article view.
