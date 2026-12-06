@@ -40,7 +40,7 @@ was worded differently.
   at a time, followed by the footer actions. With system animations disabled,
   the final content and actions appear immediately. Content can scroll at
   larger font sizes.
-- `프레임 내려놓기`, `건너뛰기`, and system Back complete the intro and
+- `시작하기` with a trailing right-arrow icon, `건너뛰기`, and system Back complete the intro and
   return to the preserved origin, including MY on replay. On first launch
   they lead to the home feed.
 - Signed-out readers can also choose `로그인하러 가기`. This completes the

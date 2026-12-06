@@ -43,8 +43,9 @@ category-label continuity. The removed question-mark action is not a replay entr
   `com.swpp.team5.frameless.ui.viewmodel.TutorialViewModelTest.readerGuideFollowsCoachCompletionPersistenceAndExplicitReplay`.
   Tip: retain manual app-shell checks for the MY origin and category exclusions.
 - [Acceptance] The intro presents two highlighted examples, the introduction,
-  and `프레임 내려놓기` on a single screen. The main action is reachable at
-  large font sizes. A signed-in replay hides `로그인하러 가기`.\
+  and `시작하기` with a trailing right-arrow icon on a single screen. The main
+  action is reachable at large font sizes. A signed-in replay hides `로그인하러 가기`.\
+  Tested by: `OnboardingScreenTest.comparisonHoldsThenMovesUpWithItsNoteBeforeActionsAppear`.\
   Tip: check the normal and large font layouts in both appearance modes.
 - [Component] Opening the intro reveals `조세일보`, then `경기일보`, then
   a short comparison note between them, with equal pauses after the cards.

@@ -3,6 +3,7 @@ package com.swpp.team5.frameless.ui.screens
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.swpp.team5.frameless.ui.theme.FrameLESSTheme
@@ -34,7 +35,7 @@ class OnboardingScreenTest {
         val second = compose.onNodeWithText("경기일보 · 정치")
         val comparison = compose.onNodeWithText("비교 포인트: 조세일보는 여권 내부의 이견을", substring = true)
         val explanation = compose.onNodeWithText("FrameLESS는 같은 사건을", substring = true)
-        val start = compose.onNodeWithText("프레임 내려놓기")
+        val start = compose.onNodeWithText("시작하기")
 
         compose.mainClock.advanceTimeBy(850)
         first.assertIsDisplayed()
@@ -76,6 +77,9 @@ class OnboardingScreenTest {
         compose.mainClock.advanceTimeBy(2150)
         compose.onNodeWithText("판단은 여러분의 몫이에요.").assertIsDisplayed()
         compose.onNodeWithText("로그인하러 가기").assertIsDisplayed()
+        val arrow = compose.onNodeWithTag("onboarding-start-arrow", useUnmergedTree = true).assertIsDisplayed()
+        assertTrue(arrow.fetchSemanticsNode().boundsInRoot.left >
+            compose.onNodeWithText("시작하기", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.right)
         start.assertIsDisplayed().performClick()
         assertTrue(finished)
     }

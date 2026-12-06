@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -37,8 +41,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.ui.components.BrandRow
-import com.swpp.team5.frameless.ui.theme.FilledPill
 import com.swpp.team5.frameless.ui.theme.Fl
 import com.swpp.team5.frameless.ui.theme.OutlinedPill
 import kotlin.math.roundToInt
@@ -126,7 +130,18 @@ internal fun OnboardingScreen(
                 .introEntrance(IntroActionsStartMillis, IntroDurationMillis, elapsedMillis),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FilledPill("프레임 내려놓기", onFinish, Modifier.fillMaxWidth().heightIn(min = 48.dp))
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .background(Fl.Accent, RoundedCornerShape(percent = 50))
+                    .clickable(role = Role.Button, onClick = onFinish)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("시작하기", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Fl.OnAccent)
+                Icon(painterResource(R.drawable.ic_portal_arrow_forward), contentDescription = null,
+                    tint = Fl.OnAccent, modifier = Modifier.size(16.dp).testTag("onboarding-start-arrow"))
+            }
             if (showLogin) {
                 OutlinedPill("로그인하러 가기", onLogin, Modifier.fillMaxWidth().heightIn(min = 48.dp))
             }
