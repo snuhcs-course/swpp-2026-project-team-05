@@ -14,6 +14,12 @@
   python pipeline/run.py import <batch> --yes          DATABASE_URL: backup, align, dry run, import
   python pipeline/run.py patch <batch> --yes           DATABASE_URL: highlights with their comparisons both ways,
                                                        same-fact links, tones, then view cards
+  python pipeline/run.py pairs <batch>|all             DATABASE_URL (read) + model: is every stored comparison about the
+                                                       same content? -> pair_review.json for a person to mark
+  python pipeline/run.py drop-pairs <batch>|all --yes  DATABASE_URL: deletes the marked comparisons
+  python pipeline/run.py wording <batch>|all           DATABASE_URL (read) + model: tones as a reader feels them, then
+                                                       each highlight's 기준 and message groups -> tone_review.json, ...
+  python pipeline/run.py write <batch>|all --yes       DATABASE_URL: tones and wording groups, then a served check
 
 <batch> is a folder name under pipeline/econ_events starting with ps_matrix (ps_matrix10, ...). The model is
 FRAMELESS_PIPELINE_MODEL (default claude-opus-5-5 through the Claude Code CLI). See pipeline/README.md.
@@ -178,6 +184,24 @@ def patch(name: str) -> None:
         env=env)
 
 
+def reader_work(name: str) -> Path:
+    """The work folder of the reader steps: <batch>/_reader, or econ_events/_reader_all for the whole database."""
+    return WORK / "_reader_all" if name == "all" else batch_dir(name) / "_reader"
+
+
+def reader(step: str, name: str) -> None:
+    work = reader_work(name)
+    if step == "pairs":
+        run(["reader_polish.py", "items", work, name])
+        run(["reader_polish.py", "pairs", MODEL, work])
+    elif step == "wording":  # rows read again, so comparisons dropped since `pairs` are left out
+        run(["reader_polish.py", "items", work, name])
+        for sub in ("tones", "versions", "messages"):
+            run(["reader_polish.py", sub, MODEL, work])
+    else:  # drop-pairs, write
+        run(["reader_polish.py", step, work, "--yes"])
+
+
 def main(argv: list) -> None:
     if len(argv) < 2:
         sys.exit(__doc__)
@@ -204,6 +228,14 @@ def main(argv: list) -> None:
     elif command == "patch":
         need_db(args)
         patch(args[0])
+    elif command in ("pairs", "wording"):
+        if not os.environ.get("DATABASE_URL"):
+            sys.exit("set DATABASE_URL in the environment (never in a file)")
+        os.environ.pop("FRAMELESS_USE_SQLITE", None)
+        reader(command, args[0])
+    elif command in ("drop-pairs", "write"):
+        need_db(args)
+        reader(command, args[0])
     else:
         sys.exit(__doc__)
 

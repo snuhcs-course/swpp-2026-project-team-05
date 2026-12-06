@@ -4,6 +4,7 @@
 
 ```
 days → pick → analyze → expand → dataset → cards → qc → (drop → dataset) → import → patch
+     → pairs → (사람이 읽고 표시) → drop-pairs → wording → (사람이 읽고 표시) → write
 ```
 
 | 단계 | 하는 일 | 모델 | DB |
@@ -18,6 +19,10 @@ days → pick → analyze → expand → dataset → cards → qc → (drop → 
 | `drop` | 하이라이트가 없거나 카드가 실패한 사건을 `_failed`로 빼고 `dataset`을 다시 만든다 | – | – |
 | `import` | 백업 → 언론사 정렬 → 드라이런 → 가져오기 | – | 쓰기 |
 | `patch` | 하이라이트·비교 저장(양방향), 같은 사실끼리 연결, 어조 저장, 시각 카드 저장 | – | 쓰기 |
+| `pairs` | 저장된 비교가 모두 같은 내용인지 모델이 판정하고, "다른 사실"로 본 것을 사람이 읽을 목록으로 쓴다 | ✔ | 읽기 |
+| `drop-pairs` | 사람이 `"drop": true`로 표시한 비교를 양방향으로 지운다 | – | 쓰기 |
+| `wording` | 표현마다 독자가 느끼는 어조를 다시 매기고, 하이라이트마다 기준과 "하고 싶은 말" 묶음을 만든다 | ✔ | 읽기 |
+| `write` | 어조와 표현 묶음을 저장하고 API가 내보내는 값을 확인한다 | – | 쓰기 |
 
 ## 준비
 
@@ -114,6 +119,41 @@ python pipeline/run.py patch ps_matrix10 --yes
 
 반영 뒤 운영 API(`/api/v1/articles/<id>/analysis`)에서 새 기사 하나를 열어 하이라이트, 비교, 카드, 어조가 오는지 본다.
 
+## 5. 독자가 보는 비교 다듬기 (`pairs`, `drop-pairs`, `wording`, `write`)
+
+2026-12-06에 DB의 모든 기사에 한 작업을 그대로 단계로 옮긴 것이다. `patch` 뒤에 돌린다. 배치 이름 대신 `all`을 주면 DB의 모든 기사를 대상으로 한다. 작업 파일은 `econ_events/<배치>/_reader/`(또는 `econ_events/_reader_all/`)에 남고, 모델 단계는 이미 받은 답을 다시 묻지 않는다. 실패한 묶음은 다음 실행에서 다시 묻는다.
+
+```
+python pipeline/run.py pairs ps_matrix10
+python pipeline/run.py drop-pairs ps_matrix10 --yes
+python pipeline/run.py wording ps_matrix10
+python pipeline/run.py write ps_matrix10 --yes
+```
+
+1. `pairs`
+   - API가 내보내는 그대로 비교 한 줄씩을 `items.json`에 쓴다.
+   - 모델이 비교마다 네 가지를 고른다(`prompts/pair_check.md`): 같은 사실인지, 말한 주체가 같은지, 차이가 느껴지는지, 표시 구절이 차이를 담는지.
+   - "다른 사실"로 본 비교만 `pair_review.json`에 `"drop": false`로 모인다. 사람이 하나씩 읽고, B가 정말 다른 내용일 때만 `true`로 바꾼다.
+   - 이 판정은 엄격하다. 12월 6일 피드 판정에서는 "다른 사실" 59건 중 정말 다른 내용은 9건이었고, 같은 쟁점의 다른 측면이 15건, 판정이 지나친 것이 35건이었다.
+2. `drop-pairs`
+   - 표시한 비교를 양방향으로 지우고, 비교가 하나도 남지 않은 하이라이트도 지운다.
+   - 백업은 `_reader/pairs_backup.json`이다. 되돌릴 때는 `python manage.py loaddata <그 파일>`.
+3. `wording`: 비교를 다시 읽은 뒤 세 번의 모델 단계를 돈다.
+   - `tones`: 한 하이라이트의 표현들을 한꺼번에 보고 기대·긍정 / 사실 전달 / 우려·비판을 고른다(`prompts/tone_reader.md`).
+     - 기자 자신의 말이 평가할 때만 우려·비판이나 기대·긍정이다. 딱지, 비꼼, 책임 지우기, 위기를 키우는 틀(좌초 위기, 쇼크)이 여기에 든다.
+     - 나쁜 소식을 그대로 전하거나 남의 비판을 전한 것은 사실 전달이다.
+     - 저장된 어조와 달라진 것만 `tone_review.json`에 모인다. 사람이 읽고 저장된 어조를 지킬 것은 `"keep": true`로 바꾼다(12월 6일에는 169건 중 7건).
+   - `versions`: 같은 방식으로 쓴 표현을 한 버전으로 묶고, 가장 담담한 버전을 기준으로 고른다(`prompts/wording_versions.md`).
+     - 기준이 아닌 버전마다 차이 종류(단어 선택 / 확실성 / 덧붙인 정보·해석, Recasens et al. 2013, BASIL)를 단다.
+   - `messages`: 기사 하나에 한 번 호출한다. 기준이 아닌 버전들을 "그래서 무엇을 말하려는가"로 묶는다(`prompts/wording_message.md`).
+     - 묶음마다 한 줄 제목과 태도(비판·우려 / 옹호·기대 / 중립, SemEval-2016 Task 6)를 단다. 태도의 대상은 기준 표현의 주인공이다.
+     - 표현이 모두 같은 하이라이트에는 묶음을 만들지 않는다.
+4. `write`
+   - `tone_review.json`에서 `keep`이 아닌 어조를 `frame_context["wording_tone"]`에 쓴다.
+   - 표현 묶음을 `frame_context["wording_groups"]`에 쓴다(`server/wording_groups.py`). 모든 표현이 정확히 한 번 들어가지 않은 하이라이트는 빠진다.
+   - 쓰기 전 값은 `_reader/write_backup.json`에 남는다. 쓴 뒤 API가 내보내는 묶음을 다시 세어 빠진 기사가 없는지 출력한다.
+   - 되돌릴 때는 `python pipeline/steps/reader_polish.py restore <작업 폴더> --yes`.
+
 ## 되돌리기
 
 | 되돌릴 것 | 명령 (`DATABASE_URL` 설정 후) |
@@ -121,15 +161,19 @@ python pipeline/run.py patch ps_matrix10 --yes
 | import | `python pipeline/steps/db_news_v6.py restore pipeline/econ_events/event_issue_db/backup_before_<배치>.json` |
 | patch: 하이라이트·연결·어조 | `EXPAND_BATCH=<배치> python pipeline/steps/expand_db_patch.py restore pipeline/econ_events/event_issue_db/backup_before_expand_<배치>.json --yes` (양방향 추가분은 이어서 `python pipeline/steps/mirror_links.py undo pipeline/econ_events/event_issue_db/backup_before_expand_<배치>_mirror_journal.json --yes`) |
 | patch: 카드 | `EXPAND_BATCH=<배치> python pipeline/steps/view_card_db_patch.py restore pipeline/econ_events/event_issue_db/backup_before_view_card_<배치>.json --yes` |
+| write | `python pipeline/steps/reader_polish.py restore pipeline/econ_events/<배치>/_reader --yes` |
+| drop-pairs | `python manage.py loaddata pipeline/econ_events/<배치>/_reader/pairs_backup.json` |
 
-되돌릴 때는 반영한 순서의 역순(patch → import)으로 한다.
+되돌릴 때는 반영한 순서의 역순(write → drop-pairs → patch → import)으로 한다.
 
 ## 폴더
 
 ```
 pipeline/
   run.py              단계 실행기
-  steps/              단계 스크립트 (event_matrix, direct_ag, expand_compare2, qc_check, angle_*, db_news_v6, *_db_patch …)
+  steps/              단계 스크립트 (event_matrix, direct_ag, expand_compare2, qc_check, angle_*, db_news_v6, *_db_patch,
+                      reader_polish …)
+  prompts/            reader_polish의 모델 지시문 (pair_check, tone_reader, wording_versions, wording_message)
   llm_client.py       모델 호출 하나로 (claude CLI / Gemini / OpenRouter), 호출 기록은 작업 폴더에
   gold3_days.py       날짜별 기사 목록 → 사건 묶음
   econ_lens.py, econ_pipeline.py, article/   경제 사건의 경제 관점
