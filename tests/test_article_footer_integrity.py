@@ -213,6 +213,7 @@ class FooterRepairTests(TestCase):
                              "end": len(self.source.body_text), "text": "닫기"}
                     if kind == "unknown": value = {"scope": "UNSUPPORTED", "quote": "anything"}
                     field = "economic_context" if kind == "economic" else "frame_context"
+                    value = {"views": [{"sentence": value}]} if kind == "economic" else {"sentence": value}
                     Article.objects.filter(pk=self.source.pk).update(**{field: value})
                 if kind == "source":
                     finding = self.source.findings.get()
@@ -225,7 +226,8 @@ class FooterRepairTests(TestCase):
                     self.image.body_offset = len(self.source.body_text)
                     self.image.save(update_fields=["body_offset"])
                 if kind == "issue":
-                    self.cluster.issue_table = {"article": str(self.source.id), "phrase": "닫기"}
+                    self.cluster.issue_table = {"facts": [{"wordings": [{"left": {
+                        "article": str(self.source.id), "phrase": "닫기"}}]}]}
                     self.cluster.save(update_fields=["issue_table"])
                 before = self.graph()
                 with self.subTest(kind=kind), self.assertRaises((ValueError, KeyError)):
