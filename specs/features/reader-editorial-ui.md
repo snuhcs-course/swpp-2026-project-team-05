@@ -107,3 +107,7 @@ marker to represent another member. Identical markers remain separate rows.
 A row toggles only its own context, stored group headline, pair explanation and
 read action. Existing initial collapse, fixed sheet height, source explanation
 and static grey source reference remain unchanged.
+
+Comparison article rows within the same classification have no horizontal
+separators, whether collapsed or expanded. Use row spacing within a classification
+and one horizontal divider only where the displayed classification changes.
