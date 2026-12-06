@@ -83,8 +83,8 @@ The stored base is an analysis grouping, not an objectivity or correctness verdi
 Do not label it “담담한 표현” or “비교 기준”. Only the current reading reference
 has a softly tinted area. Other base outlets appear under “다른 표현” at the same
 visual level as the remaining classifications.
-If the current article belongs to the base, show its existing source reference
-and other base outlets in that one area; otherwise retain the plain source
-reference above the base. Each article remains reachable once. Base is not an
+The grey reference area contains only the currently read article, regardless
+of base membership. Every other outlet stays outside it, using that outlet’s
+actual evidence marker. Each article remains reachable once. Base is not an
 additional neutral message group. Sheet height and initially collapsed details
 remain unchanged. No stored analysis, API or DB changes are required.

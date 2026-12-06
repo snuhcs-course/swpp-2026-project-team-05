@@ -239,29 +239,22 @@ internal fun EditorialFindingSheet(
                 }
                 .verticalScroll(scroll).padding(horizontal = 22.dp).padding(bottom = 26.dp)
                 .testTag("comparison-glance")) {
-                val base = sections.filter { it.kind == GlanceKind.BASE }
-                val sourceIsBase = currentSection?.kind == GlanceKind.BASE
-                if (!sourceIsBase) {
-                    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 18.dp)
-                        .background(Fl.Inset, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 13.dp)) {
-                        EditorialCurrentReference(finding, sourcePublisher, sourceLogo, sourcePage, currentSection, selected, expanded, toggle, dismiss)
-                    }
+                Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 22.dp)
+                    .background(Fl.Inset, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 13.dp)) {
+                    EditorialCurrentReference(finding, sourcePublisher, sourceLogo, sourcePage, currentSection, selected, expanded, toggle, dismiss)
                 }
-                if (sourceIsBase || base.isNotEmpty()) {
-                    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 22.dp)
-                        .then(if (sourceIsBase) Modifier.background(Fl.Inset, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 14.dp, vertical = 13.dp) else Modifier)
-                        .testTag("comparison-base-reference")) {
-                        Text(if (sourceIsBase) "현재 읽는 표현" else "다른 표현", fontSize = 11.sp, lineHeight = 17.sp,
-                            color = Fl.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-                        if (sourceIsBase) EditorialCurrentReference(finding, sourcePublisher, sourceLogo, sourcePage,
-                            currentSection, selected, expanded, toggle, dismiss)
-                        if (sourceIsBase) {
-                            EditorialBasePublishers(base, ordered, selected, expanded, select) { page -> close { onOpenArticle(page) } }
-                        } else EditorialComparisonRows(base, ordered, sourcePublisher, sourceLogo, selected, expanded, select, toggle) { page ->
-                            close { onOpenArticle(page) }
-                        }
+                val base = sections.filter { it.kind == GlanceKind.BASE }.map { section ->
+                    section.copy(versions = section.versions.map { version ->
+                        version.copy(phrase = version.pages.firstOrNull()?.let { pairEvidence(ordered.comparisons[it])?.markerText }.orEmpty())
+                    })
+                }
+                if (base.isNotEmpty()) {
+                    Text("다른 표현", fontSize = 12.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold,
+                        color = Fl.Ink, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() })
+                    EditorialComparisonRows(base, ordered, sourcePublisher, sourceLogo, selected, expanded, select, toggle) { page ->
+                        close { onOpenArticle(page) }
                     }
+                    Spacer(Modifier.height(22.dp))
                 }
                 if (coachVisible) CoachTooltip(step = 3, totalSteps = 3, title = "어떻게 다르게 썼을까요?",
                     body = "다른 표현을 누르면 기사 속 문맥과 차이를 볼 수 있어요.", primaryLabel = "완료",
@@ -315,25 +308,6 @@ private fun EditorialCurrentReference(
     }
     if (expanded && selected == -1 && sourcePage != null) EditorialComparisonDetail(sourcePage, current = true,
         headline = currentSection?.takeIf { it.kind == GlanceKind.GROUP }?.headline.orEmpty()) { dismiss() }
-}
-
-@Composable
-@OptIn(ExperimentalLayoutApi::class)
-private fun EditorialBasePublishers(
-    base: List<GlanceSection>, ordered: FindingUi, selected: Int, expanded: Boolean,
-    select: (Int) -> Unit, onRead: (ComparisonArticleUi) -> Unit
-) {
-    val pages = base.flatMap { it.versions }.flatMap { it.pages }.distinct()
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        pages.forEach { index ->
-            val pub = ordered.comparisons[index].publisher
-            EditorialPublisherSelector(pub.name, pub, expanded && selected == index) { select(index) }
-        }
-    }
-    if (expanded && selected in pages) {
-        val page = ordered.comparisons[selected]
-        EditorialComparisonDetail(page, current = false) { onRead(page) }
-    }
 }
 
 @Composable
