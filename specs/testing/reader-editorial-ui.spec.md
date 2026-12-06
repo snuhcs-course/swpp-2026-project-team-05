@@ -52,3 +52,24 @@ and pair explanations. No network or real model is required by deterministic tes
 
 Undefined: this change does not judge or rewrite generated classifications. An
 unknown stance keeps its stored message headline with a neutral visual treatment.
+
+## Group hierarchy follow-up
+
+Preconditions: interleaved FAVOR / AGAINST / NONE message groups; multiple
+versions per group; current article either inside or outside the base; repeated
+article-side keys and generic versus specific focus labels.
+
+- Equal stances (and equal fallback tone/category headings) appear together with
+  one heading, preserving distinct messages and all publishers. Tip: deferred
+  automated regression coverage under the user's no-additional-tests request.
+- The base has its own visual reference area; a source inside it is not repeated
+  outside it. Source outside it remains separate. Tip: inspect both source/base
+  states on device; additional testing was explicitly excluded by the user.
+- Exact generic side-label repetition is omitted while subject-specific labels
+  and links remain; logos align right and wrap. Tip: inspect a specific and a
+  generic label in light/dark mode and at large font scale when testing resumes.
+- Message headlines appear on opening their own detail only, with that page's
+  context and explanation; initial collapse, full sheet height and toggle
+  behavior persist. Tip: update UI automation for this presentation when
+  testing resumes; previous tests asserting initial headline visibility are
+  superseded by this explicitly approved interaction.

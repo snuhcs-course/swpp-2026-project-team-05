@@ -62,3 +62,24 @@ Close/back/downward pull preserve the existing Reader and scroll position. Only
 pulling downward at the top of the list dismisses it. Large text and long content
 wrap/scroll rather than hiding publishers or actions. Empty comparisons open no
 sheet. Coach completion and comparison-page telemetry retain their existing roles.
+
+## Group hierarchy refinement (2026-12-07)
+
+The article disclosure coalesces repeated identical side keys, preserving their
+focus labels and every article link. Focus labels lead; logos align to the right
+and wrap within a bounded area. A generic item label that merely repeats its
+side heading is shown once, without removing specific subjects or focus labels.
+
+Sentence comparison groups all message groups with the same stored stance into
+one visible section, in first-appearance order. Fallback tone/category sections
+likewise coalesce by the same exact heading; unknown categories remain separate.
+Message groups and same-wording versions remain intact inside that section.
+Their message headline appears only in the opened detail, above the original
+context and pair-specific explanation. Never infer stance from tone or wording.
+
+The plainest-wording base is a separate, softly tinted comparison-reference area.
+If the current article belongs to the base, show its existing source reference
+and other base outlets in that one area; otherwise retain the plain source
+reference above the base. Each article remains reachable once. Base is not an
+additional neutral message group. Sheet height and initially collapsed details
+remain unchanged. No stored analysis, API or DB changes are required.
