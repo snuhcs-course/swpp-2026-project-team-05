@@ -152,20 +152,21 @@ cache/history는 보존하지만, article과 publisher를 교체하면서 `Saved
 
 ## Legacy URL-analysis path
 
-`POST /api/v1/link-analyses`는 직접 API 호출을 위한 staged 호환 경로입니다.
-유효한 저장 URL은 재사용하고, 신규 URL은 별도 제한 아래 수집·분석·검증한 뒤
-일반 피드/검색에 노출하지 않는 Reader용 데이터를 저장합니다. OpenRouter 설정과
-실행·실패 경계는 [link-analysis 스펙](../specs/features/link-analysis.md)을 따릅니다.
-Android/Web 일반 탐색과 검색 빈 결과 화면에는 URL 입력 UI가 없습니다.
+`/api/analyze`와 `/api/v1/link-analyses`는 운영과 Vercel Preview에서
+`404 ANALYSIS_DISABLED`를 반환합니다. 로컬 개발 서버에서 두 HTTP 경로를 쓸
+때만 `FRAMELESS_ENABLE_LOCAL_URL_ANALYSIS=1`을 설정합니다. 레거시 v1 엔진은
+기존의 별도 로컬 설정도 필요합니다. 모델과 검색 설정은 `.env.example` 및
+[link-analysis 스펙](../specs/features/link-analysis.md)을 따릅니다.
 
-`POST /api/analyze`와 관련 history API는 Iteration 1–2 호환 및 내부 실험을 위해
-남아 있습니다. 일반 사용자 뉴스 UI에서는 이 경로에 접근하지 않습니다. 이
-경로를 로컬에서 실행할 때만 OpenRouter 또는 Gemini key가 필요하며, NAVER
-credentials는 선택적인 검색 경로입니다. 환경변수 목록은 `.env.example`을
-기준으로 합니다.
+`GET /api/health`는 두 경로가 차단된 상태에서도 `status: ok`를 반환하며
+`analysis_ready: false`, `missing_configuration: []`를 표시합니다. 저장 기사,
+하이라이트와 비교 API는 모델 키나 이 옵션과 독립적으로 동작합니다. 기존
+분석 이력 읽기와 CLI 데이터 import도 각각 기존 계약을 따릅니다.
 
-`GET /api/health`의 `analysis_ready=true`는 필요한 key가 설정되었다는 뜻일
-뿐, 모델 접근 권한·잔액·실제 분석 성공을 보장하지 않습니다. 기존 파이프라인의
+새 서버 배포 후 `/api/health`와 두 경로의 비활성 응답을 API 직접 주소 및
+Web 경유 주소에서 확인하고, 아래의 배포 읽기 검증을 실행합니다. 운영과
+Preview에 로컬 활성 옵션을 넣지 않습니다. Vercel 환경 식별은
+[공식 시스템 환경 변수 안내](https://vercel.com/docs/environment-variables/system-environment-variables)를 참고합니다. 기존 파이프라인의
 Iteration 2 구조와 과거 지연 기록은
 [`archive/iteration-2/`](archive/iteration-2/)에 보관합니다.
 

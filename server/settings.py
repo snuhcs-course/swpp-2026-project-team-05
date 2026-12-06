@@ -7,6 +7,9 @@ from django.core.exceptions import ImproperlyConfigured
 
 
 IS_PRODUCTION = os.getenv("DJANGO_ENV") == "production"
+IS_VERCEL = os.getenv("VERCEL") == "1"
+IS_VERCEL_DEPLOYMENT = IS_VERCEL or os.getenv("VERCEL_ENV") in {"production", "preview"}
+ENABLE_LOCAL_URL_ANALYSIS = os.getenv("FRAMELESS_ENABLE_LOCAL_URL_ANALYSIS") == "1"
 DEBUG = not IS_PRODUCTION
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
 if IS_PRODUCTION and not SECRET_KEY:
@@ -88,7 +91,7 @@ AUTH_REGISTER_IP_LIMIT = positive_env("FRAMELESS_AUTH_REGISTER_IP_LIMIT", 30)
 AUTH_LOGIN_WINDOW_SECONDS = positive_env("FRAMELESS_AUTH_LOGIN_WINDOW_SECONDS", 600)
 AUTH_REGISTER_WINDOW_SECONDS = positive_env("FRAMELESS_AUTH_REGISTER_WINDOW_SECONDS", 3600)
 # Only the Vercel runtime may attest its canonical IP header. Never trust arbitrary XFF.
-AUTH_TRUST_VERCEL_PROXY = os.getenv("VERCEL") == "1"
+AUTH_TRUST_VERCEL_PROXY = IS_VERCEL
 
 # Mail credentials are server-only. Never fall back to printing real codes.
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"

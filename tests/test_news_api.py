@@ -6,9 +6,10 @@ from django.contrib.auth.hashers import make_password
 from django.db import IntegrityError, transaction
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
+from scripts.smoke_release_api import validate_article
 from server.authentication import create_session
 from server.models import (
     AnalysisStatus,
@@ -1091,6 +1092,38 @@ class NewsApiTests(TestCase):
             analysis.json()["findings"][0]["comparison_articles"][0]["article_id"],
             str(self.target.id),
         )
+
+    @override_settings(IS_PRODUCTION=True, ENABLE_LOCAL_URL_ANALYSIS=True)
+    def test_deployed_reader_keeps_articles_findings_and_comparisons_when_submission_is_disabled(self):
+        self.target.is_feed_visible = False
+        self.target.save(update_fields=["is_feed_visible"])
+        self._comparison(self._finding(), self.target)
+
+        for headers in ({}, self.auth):
+            with self.subTest(signed_in=bool(headers)):
+                feed = self.client.get("/api/v1/articles?category=POLITICS", **headers)
+                self.assertEqual(feed.status_code, 200)
+                self.assertEqual([row["id"] for row in feed.json()["items"]], [str(self.source.id)])
+
+                source_path = f"/api/v1/articles/{self.source.id}"
+                detail = self.client.get(source_path, **headers)
+                analysis = self.client.get(f"{source_path}/analysis", **headers)
+                self.assertEqual((detail.status_code, analysis.status_code), (200, 200))
+                self.assertEqual(detail.json()["body"], self.source.body_text)
+                payload = analysis.json()
+                errors, targets, findings, comparisons = validate_article(detail.json(), payload)
+                self.assertEqual((errors, targets, findings, comparisons), ([], [str(self.target.id)], 1, 1))
+                finding = payload["findings"][0]
+                self.assertEqual(finding["source"]["marker"]["text"], "전격")
+                self.assertEqual(finding["comparison_articles"][0]["evidence"][0]["marker"]["text"], "빠르게")
+
+                target_path = f"/api/v1/articles/{targets[0]}"
+                target = self.client.get(target_path, **headers)
+                target_analysis = self.client.get(f"{target_path}/analysis", **headers)
+                self.assertEqual((target.status_code, target_analysis.status_code), (200, 200))
+                self.assertEqual(target.json()["body"], self.target.body_text)
+                self.assertEqual(target_analysis.json()["state"], "READY")
+                self.assertEqual(target_analysis.json()["source_content_hash"], target.json()["content_hash"])
 
     def test_publishers_exclude_comparison_only_sources(self):
         self.target.is_feed_visible = False

@@ -98,11 +98,10 @@ The following designs remain valid future work, but they are not required to shi
 - Offline search, offline followed-story refresh, offline Saved writes, and Web offline storage
 - iOS client
 
-The existing legacy URL-analysis endpoint may remain for compatibility, but it
-is not linked from the v1 ordinary-user UI and is not part of the new read-path
-implementation. A separate staged link-analysis compatibility endpoint accepts
-direct API calls with a daily limit outside developer accounts, as specified in
-[`link-analysis.md`](../features/link-analysis.md). It stores reader-only
+The legacy and staged URL-analysis submission APIs are disabled on hosted
+deployments. The explicit local compatibility mode and its limits are defined
+in [`link-analysis.md`](../features/link-analysis.md). The stored Reader
+continues to open existing articles and comparisons, including reader-only
 results outside feed/search.
 
 Historical automatic-analysis design lessons are recorded separately in

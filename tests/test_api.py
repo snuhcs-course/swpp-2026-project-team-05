@@ -20,6 +20,7 @@ from server.analysis_history import HistoryUnavailableError
 ARTICLE_URL = "https://n.news.naver.com/article/057/0001971678"
 
 
+@override_settings(ENABLE_LOCAL_URL_ANALYSIS=True)
 class AnalyzeApiTests(SimpleTestCase):
     def setUp(self):
         self.client = Client()
@@ -69,20 +70,18 @@ class AnalyzeApiTests(SimpleTestCase):
         response = self.client.get("/api/health")
         self.assertFalse(response.json()["analysis_ready"])
 
-    @override_settings(IS_PRODUCTION=True)
     @patch.dict(os.environ, {"FRAMELESS_PIPELINE": "v2", "OPENROUTER_API_KEY": "test-router-key"})
     @patch("server.views.analyze_related_articles_v2", return_value={"ok": True})
-    def test_production_openrouter_uses_existing_analysis_request(self, analyze):
+    def test_opted_in_local_openrouter_uses_existing_analysis_request(self, analyze):
         self.assertTrue(self.client.get("/api/health").json()["analysis_ready"])
         response = self.post({"url": ARTICLE_URL})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"ok": True})
         analyze.assert_called_once_with(ARTICLE_URL, max_related=3)
 
-    @override_settings(IS_PRODUCTION=True)
     @patch.dict(os.environ, {"FRAMELESS_PIPELINE": "v2", "OPENROUTER_API_KEY": ""})
     @patch("server.views.analyze_related_articles_v2", return_value={"ok": True})
-    def test_production_direct_gemini_path_does_not_require_demo_token(self, analyze):
+    def test_opted_in_local_direct_gemini_does_not_require_demo_token(self, analyze):
         response = self.post({"url": ARTICLE_URL})
         self.assertEqual(response.status_code, 200)
         analyze.assert_called_once_with(ARTICLE_URL, max_related=3)
@@ -111,6 +110,7 @@ class AnalyzeApiTests(SimpleTestCase):
         analyze.assert_not_called()
 
 
+@override_settings(ENABLE_LOCAL_URL_ANALYSIS=True)
 class AnalyzeAndLegacyHistoryApiTests(TestCase):
     """Keep the hidden URL-analysis history endpoints safe while v1 remains supported."""
 
@@ -236,8 +236,8 @@ class AnalyzeAndLegacyHistoryApiTests(TestCase):
     @patch("server.views.analyze_related_articles")
     def test_legacy_pipeline_cannot_run_on_public_server(self, analyze):
         response = self.post({"url": ARTICLE_URL})
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.json()["error"]["code"], "invalid_pipeline_config")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["error"]["code"], "ANALYSIS_DISABLED")
         analyze.assert_not_called()
 
     @patch.dict(os.environ, {"FRAMELESS_ALLOW_LEGACY_V1": ""})
