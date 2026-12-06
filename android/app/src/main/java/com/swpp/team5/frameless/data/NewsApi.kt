@@ -334,7 +334,10 @@ internal class NewsApiClient(baseUrl: String) {
             category?.let { add("category=${encode(it.wire)}") }
             add("scope=${encode(scope.wire)}")
             add("limit=$limit")
-            query?.takeIf { it.isNotBlank() }?.let { add("q=${encode(it)}") }
+            query?.takeIf { it.isNotBlank() }?.let {
+                add("q=${encode(it)}")
+                add("include_total=0")
+            }
             cursor?.let { add("cursor=${encode(it)}") }
         }.joinToString("&")
         val root = request("GET", "/api/v1/articles?$queryString", token = token)

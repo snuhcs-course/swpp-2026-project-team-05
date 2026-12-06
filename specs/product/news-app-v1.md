@@ -576,6 +576,7 @@ Query parameters:
 - `category=POLITICS|SOCIETY|ECONOMY`;
 - `scope=ALL|FOLLOWING`;
 - normalized `q` for global search;
+- `include_total=0|1`, default 1. Set 0 to omit the exact search count;
 - repeated `publisher=yna&publisher=mbc`;
 - opaque signed `cursor`;
 - `limit`, default 20 and maximum 50.
@@ -601,9 +602,10 @@ Response:
 }
 ```
 
-`total_count` is a search-only field: it is the exact result count for the same
+`total_count` is an optional search-only field. By default it gives the exact result count for the same
 visibility, category, publisher, and scope filters before cursor application.
-Ordinary feed pages omit it. Android and Web first request the uncategorized
+Ordinary feed pages and searches with `include_total=0` omit it. Android and
+Web use the count-free projection and first request the uncategorized
 `All` result and request `POLITICS` or `SOCIETY` only after the user selects that
 search filter. Each loaded filter owns its first page, cursor, and failure
 boundary; the clients do not display result-count badges. The cursor represents

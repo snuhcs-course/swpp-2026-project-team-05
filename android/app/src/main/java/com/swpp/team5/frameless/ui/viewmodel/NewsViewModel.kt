@@ -1041,8 +1041,9 @@ internal class NewsViewModel(
                 error = null
             )
             if (filter == SearchFilter.ALL) {
+                val countForBucket = page.totalCount ?: (page.items.size + if (page.nextCursor != null) 1 else 0)
                 record(TelemetryEvent.SEARCH_RESULT,
-                    "results" to TelemetryEvent.bucket(page.totalCount ?: page.items.size))
+                    "results" to TelemetryEvent.bucket(countForBucket))
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

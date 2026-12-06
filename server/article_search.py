@@ -21,20 +21,44 @@ def normalize_search_query(raw: str | None) -> str:
     return re.sub(r"\s+", " ", normalized)
 
 
-def apply_article_search(queryset, query: str):
-    """Filter and tier article matches without materializing the corpus."""
-    matches = (
-        Q(title__icontains=query)
-        | Q(publisher__name_ko__icontains=query)
-        | Q(body_text__icontains=query)
-    )
+def article_search_conditions(query: str, publisher_ids, *, short_page: bool):
+    # Put all three alternatives on Article so PostgreSQL can combine their
+    # indexes. The small publisher lookup runs independently of the corpus.
+    publisher = Q(publisher_id__in=publisher_ids)
+    if short_page and all("가" <= char <= "힣" for char in query):
+        # No case mapping is needed for Hangul syllables. Avoid uppercasing
+        # every stored body when a short query cannot use the trigram index.
+        return Q(title__contains=query), publisher, Q(body_text__contains=query)
+    return (Q(title__icontains=query), publisher,
+            Q(body_text__icontains=query))
+
+
+def apply_article_search(queryset, conditions):
+    """Filter and rank article matches without materializing the corpus."""
+    title, publisher, body = conditions
     rank = Case(
-        When(title__icontains=query, then=Value(0)),
-        When(publisher__name_ko__icontains=query, then=Value(1)),
+        When(title, then=Value(0)),
+        When(publisher, then=Value(1)),
         default=Value(2),
         output_field=IntegerField(),
     )
-    return queryset.filter(matches).annotate(search_rank=rank)
+    return queryset.filter(title | publisher | body).annotate(search_rank=rank)
+
+
+def short_search_page(queryset, conditions, *, rank, position, size):
+    """Read only the tiers needed to serve a short, count-free search."""
+    title, publisher, body = conditions
+    tiers = (title, publisher & ~title, body & ~(title | publisher))
+    rows = []
+    for tier in range(rank if rank is not None else 0, len(tiers)):
+        matches = tiers[tier]
+        if tier == rank:
+            matches &= position
+        batch = queryset.filter(matches).annotate(search_rank=Value(tier))
+        rows.extend(batch.order_by("-published_at", "-id")[:size - len(rows)])
+        if len(rows) == size:
+            break
+    return rows
 
 
 def search_excerpt(body: str, query: str) -> str | None:

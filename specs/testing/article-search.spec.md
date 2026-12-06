@@ -47,6 +47,21 @@ restoration of the ordinary feed.
   filters and remains the pre-cursor total on later pages; ordinary feed pages
   omit the field.\
   Tested by: `tests.test_news_api.NewsApiTests.test_search_total_count_matches_each_visible_category_before_pagination`, `tests.test_news_api.NewsApiTests.test_search_validates_query_length_and_feed_shape_is_unchanged`
+- [Integration] With `include_total=0`, search omits the count and performs no
+  SQL count. One- and two-character queries preserve the counted mode's
+  tier order, snippets, and subsequent pages, including ties and overlapping
+  matches. Short mixed-script and Latin terms still ignore letter case. A bad
+  flag is rejected without a search. Tested by:
+  `tests.test_news_api.NewsApiTests.test_count_free_search_preserves_tiers_and_cursor`,
+  `tests.test_news_api.NewsApiTests.test_search_rejects_invalid_include_total`.
+- New client requests opt out only when searching, and Android's All-search
+  event keeps the correct result count bucket from page size plus continuation.
+  Tested by: `articleQueryString > encodes search, filters, and cursor without losing repeated publishers`,
+  `NewsApiClientTest.newsEndpointsParseFeedDetailAndGroundedComparison`,
+  `NewsViewModelTest.searchWithoutTotalUsesItsContinuationToRecordTheTopBucket`.
+- PostgreSQL migrations preserve existing records and keep title/body search
+  indexes current with later writes. Tip: record isolated PostgreSQL migration,
+  data insertion, query plan and pipeline verification separately.
 - [Unit] A body excerpt is grounded, bounded to the configured maximum, and uses
   ellipses when surrounding text is omitted.\
   Tested by: `tests.test_article_search.ArticleSearchTextTests.test_excerpt_is_bounded_and_contains_the_grounded_match`

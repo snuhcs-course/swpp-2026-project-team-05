@@ -92,3 +92,11 @@ predictably.
 - Live external publisher pages, AI calls, weather, and market providers are
   excluded from deterministic CI.
 
+## Ingestion during pagination
+
+Newly inserted articles, including backdated rows, do not change the ordering
+or eligible coverage in an active paging session. A fresh first page discovers
+them. Existing signed cursors without an insertion cutoff remain accepted.
+Tested by: `tests.test_news_api.NewsApiTests.test_story_pages_exclude_newly_ingested_coverage_until_refresh`,
+`tests.test_news_api.NewsApiTests.test_legacy_story_cursor_still_resumes`.
+

@@ -202,6 +202,17 @@ npx vercel deploy --prod
 확인합니다. GitHub의 `main` 커밋과 실제 Vercel deployment가 같은 리비전인지
 별도로 확인하며, 연결 상태를 확인하지 않고 자동 배포되었다고 가정하지 않습니다.
 
+### 기사 검색과 목록 인덱스
+
+마이그레이션 `0021_article_feed_indexes`는 PostgreSQL `pg_trgm` 인덱스 두 개와
+공개 기사 정렬 인덱스를 추가합니다. 운영 DB에서는 `pg_trgm`을 설치할 수 있는
+마이그레이션 역할로 실행합니다. 본문 인덱스가 차지할 공간을 확인하고, 짧은
+정렬 인덱스 생성 중에는 수동 기사 입력을 잠시 피합니다.
+
+인덱스는 기사·분석 데이터를 재작성하지 않습니다. 일반 기사 입력으로 인덱스가
+자동 갱신됩니다. 추가 집계 작업은 필요하지 않습니다. 적용 후 기존 기사와 새로
+입력한 기사가 제목·본문 검색과 전체 목록에서 조회되는지 확인합니다.
+
 ### Article body presentation ranges
 
 `0019_article_body_formatting` adds one nullable Article JSON field. Detail's

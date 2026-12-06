@@ -260,6 +260,7 @@ class NewsApiClientTest {
         assertEquals(7, page.totalCount)
         assertTrue(requests.last().path.contains("scope=FOLLOWING"))
         assertTrue(requests.last().path.contains("q=%EC%A0%95%EC%B1%85+%EC%B6%94%EC%A7%84"))
+        assertTrue(requests.last().path.contains("include_total=0"))
         assertTrue(requests.last().path.contains("cursor=cursor+1"))
 
         responses += Response(200, """{

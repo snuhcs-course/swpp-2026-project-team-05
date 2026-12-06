@@ -272,6 +272,11 @@ class Article(models.Model):
                 fields=["category", "visibility", "is_feed_visible", "-published_at"],
                 name="frameless_article_feed",
             ),
+            models.Index(
+                fields=["-published_at", "-id"],
+                condition=models.Q(visibility=ArticleVisibility.VISIBLE, is_feed_visible=True),
+                name="frameless_article_latest",
+            ),
         ]
 
 
