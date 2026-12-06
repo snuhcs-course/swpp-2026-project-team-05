@@ -26,8 +26,21 @@ pipeline, or mapper change.
 - The stored comparison overview is still shown once, unchanged, between the
   heading and the pager, as plain text beside a thin theme-colored rule instead of a
   grey box. It is not repeated inside pages.
-- The floating pager pill keeps `‹  n / N  ›`, its `이전 비교 기사` /
-  `다음 비교 기사` descriptions and disabled boundaries; arrows use theme ink.
+- There is no floating pager pill. Pages move by swiping or by tapping a row of
+  the glance list above the pager; the tapped row's page opens and its row is
+  tinted while that page is shown.
+- When the highlight has stored wording groups (`wording_groups` on the
+  finding, `server/wording_groups.py`), the glance list is: a tinted 기준 box
+  (`기준 · 가장 담담하게 쓴 표현`, the plainest wording), then a vertical line with
+  one stop per message group: the stance (`비판·우려` / `옹호·기대` / `중립`,
+  SemEval-2016 Task 6 against / favor / none toward the stored target) and the
+  group's headline in large serif type, then one row per wording. Outlets that
+  share a wording share one row, their logos packed together and overlapping;
+  `현재 기사` marks the row holding the current article. Pages not covered by
+  the stored groups are listed last under `그 밖의 표현`, so each page stays
+  reachable. Each page then opens with its group's stance and headline (or
+  `기준`). Without stored groups, the tone / category list is used, also with
+  same-wording outlets on one row.
 
 ## 3. Paired expression panel (top of every publisher page)
 
@@ -63,7 +76,7 @@ block):
 ## 4. Article actions
 
 Publisher and time caption, speaker label rules (`기자 표현` omitted), article
-title, `이 기사 읽기` (closes the sheet, then opens the Reader), `원문 보기`, the
+title, `이 기사 읽기` (closes the sheet, then opens the Reader), `원 기사 바로가기`, the
 tutorial 3 / 3 callout, publisher paging, and all callbacks remain available.
 The full compared article is no longer rendered below these controls. Keep the
 existing paired markers and their context previews; do not add a replacement
@@ -71,8 +84,7 @@ excerpt area. Full-text reading and comparison focus belong to the ordinary
 Reader reached through `이 기사 읽기`.
 
 The sheet fits its remaining comparison content up to the available screen
-height. Long pages can scroll, with enough bottom padding for the floating
-navigator. A downward pull at the top and the fixed close action retain their
+height. Long pages can scroll. A downward pull at the top and the fixed close action retain their
 existing dismissal behavior. Removing the body must not leave an empty
 full-screen article-reading region.
 

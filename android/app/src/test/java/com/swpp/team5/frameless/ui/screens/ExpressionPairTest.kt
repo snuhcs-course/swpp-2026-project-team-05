@@ -5,6 +5,9 @@ import com.swpp.team5.frameless.data.ComparisonEvidenceUi
 import com.swpp.team5.frameless.data.FindingUi
 import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.data.TextRange
+import com.swpp.team5.frameless.data.WordingGroupUi
+import com.swpp.team5.frameless.data.WordingGroupsUi
+import com.swpp.team5.frameless.data.shownOnly
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -84,6 +87,41 @@ class ExpressionPairTest {
         assertNull(glanceHeading(negative, pages[1]))
         val untoned = negative.copy(comparisons = pages.map { it.copy(tone = "") })
         assertTrue(!groupsByTone(untoned))
+    }
+
+    @Test
+    fun storedGroupsOrderThePagesAndPackSameWordingOutletsIntoOneRow() {
+        fun worded(id: String, marker: String) = page(evidence("BODY", "문장 $marker", marker)).copy(articleId = id)
+        val pages = listOf(worded("x", "기타"), worded("c", "상습범"), worded("b", "신고자"), worded("d", "상습범"),
+            worded("e", "간 큰 신고자"))
+        val groups = WordingGroupsUi("신고자", listOf("me", "b"), listOf(
+            WordingGroupUi("신고자들은 범죄자다", "AGAINST", listOf(listOf("c", "d"), listOf("gone"))),
+            WordingGroupUi("뻔뻔한 신고자들이다", "AGAINST", listOf(listOf("e")))
+        ))
+        val stored = finding("신고자 5명", "신고자").copy(comparisons = pages, groups = groups, currentArticleId = "me")
+        val ordered = stored.copy(comparisons = pagesInGlanceOrder(stored))
+        assertEquals(listOf("b", "c", "d", "e", "x"), ordered.comparisons.map { it.articleId })
+
+        val sections = glanceSections(ordered)!!
+        assertEquals(listOf(GlanceKind.BASE, GlanceKind.GROUP, GlanceKind.GROUP, GlanceKind.OTHER), sections.map { it.kind })
+        assertEquals(GlanceVersion(listOf(0), includesCurrent = true, phrase = "신고자"), sections[0].versions.single())
+        assertEquals(listOf(GlanceVersion(listOf(1, 2), false, "상습범")), sections[1].versions)
+        assertEquals("비판·우려", stanceLabel(sections[1].stance))
+        assertEquals("신고자들은 범죄자다", sections[1].headline)
+        assertEquals(listOf(4), sections[3].versions.single().pages)
+        assertEquals("뻔뻔한 신고자들이다", sectionOfPage(sections, 3)?.headline)
+        assertNull(glanceSections(stored.copy(groups = null)))
+    }
+
+    @Test
+    fun groupsKeepOnlyShownArticlesAndVanishWhenNoGroupIsLeft() {
+        val groups = WordingGroupsUi("대상", listOf("a", "hidden"), listOf(
+            WordingGroupUi("하나", "NONE", listOf(listOf("b", "hidden"))),
+            WordingGroupUi("둘", "FAVOR", listOf(listOf("hidden")))
+        ))
+        assertEquals(WordingGroupsUi("대상", listOf("a"), listOf(WordingGroupUi("하나", "NONE", listOf(listOf("b"))))),
+            groups.shownOnly(setOf("a", "b")))
+        assertNull(groups.shownOnly(setOf("a")))
     }
 
     @Test

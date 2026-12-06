@@ -76,10 +76,21 @@ internal fun ApiArticleAnalysis.toUi(article: ArticleDetail): ArticleAnalysisUi 
             explanation = finding.explanation,
             comparisonOverview = finding.comparisonOverview,
             comparisons = comparisons,
-            tone = finding.tone
+            tone = finding.tone,
+            groups = finding.groups?.shownOnly(comparisons.map { it.articleId }.toSet() + article.id),
+            currentArticleId = article.id
         )
     }
     return ArticleAnalysisUi(state, version, mappedFindings, discarded, economic?.toUi(article), viewCard)
+}
+
+/** Keeps only articles that are shown (a page dropped in mapping leaves its version); null when no group is left. */
+internal fun WordingGroupsUi.shownOnly(shown: Set<String>): WordingGroupsUi? {
+    val kept = groups.mapNotNull { group ->
+        val versions = group.versions.map { it.filter(shown::contains) }.filter { it.isNotEmpty() }
+        if (versions.isEmpty()) null else group.copy(versions = versions)
+    }
+    return if (kept.isEmpty()) null else copy(base = base.filter(shown::contains), groups = kept)
 }
 
 private fun ApiEconomicView.toUi(article: ArticleDetail?): EconomicViewUi {
