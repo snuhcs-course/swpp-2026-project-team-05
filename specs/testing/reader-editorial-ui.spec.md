@@ -88,3 +88,18 @@ article-side keys and generic versus specific focus labels.
   expanded duplicate passage. Swiping visits other comparison articles only.
   Tip: update source-row/swipe UI regression assertions when testing resumes;
   this approved behavior supersedes the previous source-row return action.
+
+## Peer article rows
+
+Preconditions: the News1 justice-minister case has Hankook Ilbo and Asia Economy
+in one stored base; their evidence markers differ. Also include identical-marker
+outlets in a shared version and multiple message groups with one stance.
+
+- All compared articles render as peer rows using their own publisher and marker,
+  even for shared wording; stored group membership is unchanged. Tip: automate
+  the real-data case and identical-marker case when testing resumes; additional
+  local tests remain excluded by the user's instruction.
+- Tapping or collapsing one row affects only that article's detail; its own
+  explanation and exact read destination remain connected. No nested outlet
+  selectors or representative publisher row remains. Tip: replace the previous
+  shared-wording-selector UI assertions with peer-row assertions when tests resume.
