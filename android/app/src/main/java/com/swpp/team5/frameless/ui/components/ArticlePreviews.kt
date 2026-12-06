@@ -57,13 +57,26 @@ internal fun ArticleThumbnail(url: String?) {
 }
 
 @Composable
-internal fun PublisherArticleGroup(articles: List<ArticleTeaser>, onArticle: (String) -> Unit) {
+internal fun PublisherArticleGroup(
+    articles: List<ArticleTeaser>,
+    publisherByline: String? = null,
+    onArticle: (String) -> Unit
+) {
     val layout = remember(articles) { publisherPreviewLayout(articles) }
     Column(Modifier.fillMaxWidth()) {
         layout.headlines.forEachIndexed { index, article ->
-            Text(article.title, fontSize = 15.sp, lineHeight = 22.sp, color = Fl.Ink,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().clickable { onArticle(article.id) }.padding(vertical = 12.dp))
+            if (publisherByline == null) {
+                Text(article.title, fontSize = 15.sp, lineHeight = 22.sp, color = Fl.Ink,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().clickable { onArticle(article.id) }.padding(vertical = 12.dp))
+            } else {
+                Column(Modifier.fillMaxWidth().clickable { onArticle(article.id) }.padding(vertical = 13.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(article.title, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold,
+                        color = Fl.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(publisherByline, fontSize = 11.sp, lineHeight = 16.sp, color = Fl.Muted)
+                }
+            }
             if (index < layout.headlines.lastIndex) HorizontalDivider(color = Fl.Line.copy(alpha = 0.65f))
         }
         if (layout.photos.isNotEmpty()) {

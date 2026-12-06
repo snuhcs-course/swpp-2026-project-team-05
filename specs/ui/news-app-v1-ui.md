@@ -244,7 +244,7 @@ Root-shell and discovery behavior:
 - Home uses a compact portal rhythm: one search entry, restrained weather and
   market utility blocks, `주요 뉴스` (ALL), then `구독한 언론사`.
   A horizontal row of rounded-square publisher logos selects the articles below it;
-  a semibold foreground name with a short subtle underline identifies the selected outlet,
+  a semibold name with a short purple underline identifies the selected outlet,
   together with selected semantics. Other logos have no extra frame, and switching
   adds no text, badge, or layout shift. The first subscription
   is the default, and switching outlets never opens another page or moves the
@@ -448,8 +448,8 @@ are restored when search closes.
 │──────────────────────────────────────│
 │  [전체]   [정치]   [사회]   [경제]      │
 │──────────────────────────────────────│
-│  연합뉴스                             │
 │  정치 분야 검색 결과                  │
+│  연합뉴스 · 정치                      │
 │  …검색어가 있는 본문 일부…             │
 │  [기사 더 보기]                       │
 └──────────────────────────────────────┘
@@ -475,7 +475,9 @@ are restored when search closes.
 - On Android, tapping ordinary content outside a focused search, authentication,
   or URL field dismisses the keyboard without consuming the tapped control's
   action.
-- The existing compact article row and optional plain-text excerpt are reused.
+- Each result shows its headline first, then a muted publisher and category,
+  followed by its optional plain-text excerpt. The search field and selected
+  tab supply the query context.
   Do not add result cards, relevance scores, analysis badges, or unregistered
   thumbnails. The article-image extension also covers discovery images;
   search thumbnails remain outside this scope. Search scope, counts, filters and destinations
@@ -753,9 +755,10 @@ height, with external spacing and room to grow for larger text. See
 │  [프로필] 사용자 이름                 │
 │           이메일 주소                │
 │──────────────────────────────────────│
-│  구독한 언론사 관리                  │
-│  기본 분석 표시                       │
-│  화면 설정 · 기기/라이트/다크          │
+│  구독한 언론사 관리             3곳 › │
+│  기본 분석 표시                켜짐 › │
+│  하이라이트 진동                 켜짐 │
+│  화면 설정                기기 설정 › │
 │  튜토리얼 다시 보기                    │
 │  로그아웃                              │
 └──────────────────────────────────────┘
