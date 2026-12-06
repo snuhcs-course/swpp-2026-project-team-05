@@ -83,14 +83,6 @@ internal fun editorialViewSides(card: ViewCardUi): List<ViewCardSideUi> =
         same.first().copy(items = items).takeIf { items.isNotEmpty() }
     }
 
-private fun repeatedSideLabel(side: ViewCardSideUi, label: String): Boolean =
-    label.trim() == side.title.trim() || when (side.side) {
-        "favor" -> label.trim() in setOf("옹호를 앞세움", "옹호를 앞세운 기사")
-        "against" -> label.trim() in setOf("비판을 앞세움", "비판을 앞세운 기사")
-        "neutral" -> label.trim() in setOf("중립", "사실 전달", "중립·사실 전달")
-        else -> false
-    }
-
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 private fun EditorialViewPublisherLinks(articles: List<ViewCardArticleUi>, onOpenArticle: (String) -> Unit) {
@@ -142,13 +134,14 @@ internal fun EditorialViewCard(
             if (expanded) {
                 sides.forEach { side ->
                     HorizontalDivider(color = Fl.Line.copy(alpha = 0.5f), modifier = Modifier.padding(vertical = 8.dp))
-                    val generic = side.items.filter { repeatedSideLabel(side, it.label) }
+                    val publisherCount = side.items.flatMap { it.articles }
+                        .distinctBy { it.publisher.code.ifBlank { it.publisher.name } }.size
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(side.title, fontSize = 11.sp, lineHeight = 17.sp, color = Fl.Muted,
                             fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
-                        if (generic.isNotEmpty()) EditorialViewPublisherLinks(generic.flatMap { it.articles }.distinctBy { it.articleId }, onOpenArticle)
+                        Text("${publisherCount}곳", fontSize = 11.sp, color = Fl.Muted)
                     }
-                    side.items.filterNot { repeatedSideLabel(side, it.label) }.forEach { item ->
+                    side.items.forEach { item ->
                         Row(Modifier.fillMaxWidth().padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(item.label, fontSize = 13.sp, lineHeight = 20.sp, color = Fl.Ink,
                                 modifier = Modifier.weight(1f).padding(end = 12.dp))

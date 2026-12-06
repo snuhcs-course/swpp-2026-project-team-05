@@ -65,9 +65,11 @@ article-side keys and generic versus specific focus labels.
 - The base has its own visual reference area; a source inside it is not repeated
   outside it. Source outside it remains separate. Tip: inspect both source/base
   states on device; additional testing was explicitly excluded by the user.
-- Exact generic side-label repetition is omitted while subject-specific labels
-  and links remain; logos align right and wrap. Tip: inspect a specific and a
-  generic label in light/dark mode and at large font scale when testing resumes.
+- Each side heading shows its total distinct publisher count without logos;
+  every child keeps its stored label and its own right-aligned links, including
+  generic labels. A neutral side with three disjoint two-publisher children
+  shows 6 at the parent and two links per child. Tip: inspect this real-data
+  case and equivalent favor/against/relative-side cases when testing resumes.
 - Message headlines appear on opening their own detail only, with that page's
   context and explanation; initial collapse, full sheet height and toggle
   behavior persist. Tip: update UI automation for this presentation when

@@ -67,8 +67,10 @@ sheet. Coach completion and comparison-page telemetry retain their existing role
 
 The article disclosure coalesces repeated identical side keys, preserving their
 focus labels and every article link. Focus labels lead; logos align to the right
-and wrap within a bounded area. A generic item label that merely repeats its
-side heading is shown once, without removing specific subjects or focus labels.
+and wrap within a bounded area. Every side heading shows its total distinct publisher count and no publisher
+logos. All stored focus labels, including generic labels, remain as child rows
+with their own right-aligned publisher links. Do not promote a subset of child
+publishers to the parent heading or merge away the parent/child distinction.
 
 Sentence comparison groups all message groups with the same stored stance into
 one visible section, in first-appearance order. Fallback tone/category sections
