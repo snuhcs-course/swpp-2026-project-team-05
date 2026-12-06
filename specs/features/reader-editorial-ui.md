@@ -79,7 +79,10 @@ Message groups and same-wording versions remain intact inside that section.
 Their message headline appears only in the opened detail, above the original
 context and pair-specific explanation. Never infer stance from tone or wording.
 
-The plainest-wording base is a separate, softly tinted comparison-reference area.
+The stored base is an analysis grouping, not an objectivity or correctness verdict.
+Do not label it “담담한 표현” or “비교 기준”. Only the current reading reference
+has a softly tinted area. Other base outlets appear under “다른 표현” at the same
+visual level as the remaining classifications.
 If the current article belongs to the base, show its existing source reference
 and other base outlets in that one area; otherwise retain the plain source
 reference above the base. Each article remains reachable once. Base is not an

@@ -62,8 +62,9 @@ article-side keys and generic versus specific focus labels.
 - Equal stances (and equal fallback tone/category headings) appear together with
   one heading, preserving distinct messages and all publishers. Tip: deferred
   automated regression coverage under the user's no-additional-tests request.
-- The base has its own visual reference area; a source inside it is not repeated
-  outside it. Source outside it remains separate. Tip: inspect both source/base
+- The current source has a quiet reference area and appears once; stored base
+  outlets never receive a neutrality/correctness label or privileged emphasis.
+  Other base outlets are shown as “다른 표현”. Tip: inspect both source/base
   states on device; additional testing was explicitly excluded by the user.
 - Each side heading shows its total distinct publisher count without logos;
   every child keeps its stored label and its own right-aligned links, including

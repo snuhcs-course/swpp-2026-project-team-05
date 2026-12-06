@@ -242,14 +242,17 @@ internal fun EditorialFindingSheet(
                 val base = sections.filter { it.kind == GlanceKind.BASE }
                 val sourceIsBase = currentSection?.kind == GlanceKind.BASE
                 if (!sourceIsBase) {
-                    EditorialCurrentReference(finding, sourcePublisher, sourceLogo, sourcePage, currentSection, selected, expanded, toggle, dismiss)
-                    HorizontalDivider(color = Fl.Line.copy(alpha = 0.6f), modifier = Modifier.padding(bottom = 18.dp))
+                    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 18.dp)
+                        .background(Fl.Inset, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 13.dp)) {
+                        EditorialCurrentReference(finding, sourcePublisher, sourceLogo, sourcePage, currentSection, selected, expanded, toggle, dismiss)
+                    }
                 }
                 if (sourceIsBase || base.isNotEmpty()) {
                     Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 22.dp)
-                        .background(Fl.Inset, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 13.dp)
+                        .then(if (sourceIsBase) Modifier.background(Fl.Inset, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 14.dp, vertical = 13.dp) else Modifier)
                         .testTag("comparison-base-reference")) {
-                        Text("비교 기준 · 담담한 표현", fontSize = 11.sp, lineHeight = 17.sp,
+                        Text(if (sourceIsBase) "현재 읽는 표현" else "다른 표현", fontSize = 11.sp, lineHeight = 17.sp,
                             color = Fl.Muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                         if (sourceIsBase) EditorialCurrentReference(finding, sourcePublisher, sourceLogo, sourcePage,
                             currentSection, selected, expanded, toggle, dismiss)
