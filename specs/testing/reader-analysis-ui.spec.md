@@ -71,6 +71,13 @@ precedes an expanded comparison sheet, while direct marker taps remain available
   instructional content or move the article text; status notices remain reserved
   for loading, partial, unavailable, failed, and empty-result states.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > analysisToggleAddsMarkersWithoutMovingArticleContent`
+- [Regression] At the bottom of a long article with a populated annotation dock,
+  turning analysis off hides the dock without changing the scroll offset or
+  maximum scroll range; turning it back on restores the dock at the same reading
+  position. An article without displayable findings has no compensation area.
+  Tested by: `NewsScreensInstrumentedTest.analysisToggleAtArticleBottomKeepsScrollRangeAndOffsetWhenDockHides`.
+  Tip: add an explicit empty-findings scroll-range comparison; the existing
+  zero-finding cases verify dock absence only.
 - [Component] An analyzed article keeps one fixed-height annotation dock;
   tapping an in-article marker updates it and opens the existing comparison
   sheet when grounded comparison evidence exists. Source-only markers keep the

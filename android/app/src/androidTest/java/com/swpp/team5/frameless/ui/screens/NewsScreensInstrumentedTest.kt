@@ -616,8 +616,11 @@ class NewsScreensInstrumentedTest {
         }
         val before = reader.fetchSemanticsNode()
             .config[SemanticsProperties.VerticalScrollAxisRange]
-        assertTrue("The article must be scrollable", before.maxValue() > 0f)
-        assertEquals(before.maxValue(), before.value(), 0.5f)
+        // Axis-range values are live lambdas; snapshot their numbers before recomposition.
+        val beforeMax = before.maxValue()
+        val beforeOffset = before.value()
+        assertTrue("The article must be scrollable", beforeMax > 0f)
+        assertEquals(beforeMax, beforeOffset, 0.5f)
 
         compose.onNodeWithContentDescription("표현 분석 표시").performClick()
         compose.waitForIdle()
@@ -625,8 +628,16 @@ class NewsScreensInstrumentedTest {
         compose.onNodeWithTag("analysis-annotation-dock").assertDoesNotExist()
         val after = reader.fetchSemanticsNode()
             .config[SemanticsProperties.VerticalScrollAxisRange]
-        assertEquals(before.maxValue(), after.maxValue(), 0.5f)
-        assertEquals(before.value(), after.value(), 0.5f)
+        assertEquals(beforeMax, after.maxValue(), 0.5f)
+        assertEquals(beforeOffset, after.value(), 0.5f)
+
+        compose.onNodeWithContentDescription("표현 분석 표시").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("analysis-annotation-dock").assertIsDisplayed()
+        val restored = reader.fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+        assertEquals(beforeMax, restored.maxValue(), 0.5f)
+        assertEquals(beforeOffset, restored.value(), 0.5f)
     }
 
     @Test
