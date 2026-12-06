@@ -43,7 +43,8 @@ class ReaderEditorialModelTest {
         val sections = editorialComparisonSections(finding)
         assertEquals(listOf(GlanceKind.GROUP, GlanceKind.OTHER), sections.map { it.kind })
         assertEquals(listOf(0, 1, 2), sections.flatMap { it.versions }.flatMap { it.pages })
-        val shared = finding.copy(groups = finding.groups!!.copy(base = listOf("source", "one")))
+        val shared = finding.copy(groups = finding.groups!!.copy(base = listOf("source", "one"),
+            groups = listOf(WordingGroupUi("메시지", "NONE", listOf(listOf("two"))))))
         val sharedBase = editorialComparisonSections(shared).first()
         assertEquals(GlanceKind.BASE, sharedBase.kind)
         assertEquals(listOf(0), sharedBase.versions.single().pages)
