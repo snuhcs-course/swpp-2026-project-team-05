@@ -192,11 +192,10 @@ internal fun EditorialFindingSheet(
     }
     val dismiss: () -> Unit = { close {} }
     val select: (Int) -> Unit = { index ->
-        if (index in ordered.comparisons.indices || (index == -1 && sourcePage != null)) {
+        if (index in ordered.comparisons.indices) {
             selected = index
             expanded = true
         }
-        else if (index == -1) dismiss()
     }
     val toggle: (Int) -> Unit = { index ->
         if (selected == index && expanded) expanded = false else select(index)
@@ -232,7 +231,7 @@ internal fun EditorialFindingSheet(
                         onHorizontalDrag = { change, amount -> change.consume(); distance += amount },
                         onDragCancel = { distance = 0f }, onDragEnd = {
                             if (kotlin.math.abs(distance) >= swipeThreshold) {
-                                val minimum = if (sourcePage != null) -1 else 0
+                                val minimum = 0
                                 select((selected + if (distance < 0) 1 else -1).coerceIn(minimum, ordered.comparisons.lastIndex))
                             }
                         })
@@ -241,7 +240,7 @@ internal fun EditorialFindingSheet(
                 .testTag("comparison-glance")) {
                 Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 22.dp)
                     .background(Fl.Inset, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 13.dp)) {
-                    EditorialCurrentReference(finding, sourcePublisher, sourceLogo, sourcePage, currentSection, selected, expanded, toggle, dismiss)
+                    EditorialCurrentReference(finding, sourcePublisher, sourceLogo, currentSection)
                 }
                 val base = sections.filter { it.kind == GlanceKind.BASE }.map { section ->
                     section.copy(versions = section.versions.map { version ->
@@ -279,19 +278,15 @@ internal fun EditorialFindingSheet(
 
 @Composable
 private fun EditorialCurrentReference(
-    finding: FindingUi, sourcePublisher: String, sourceLogo: PublisherItem?, sourcePage: ComparisonArticleUi?,
-    currentSection: GlanceSection?, selected: Int, expanded: Boolean, toggle: (Int) -> Unit,
-    dismiss: () -> Unit
+    finding: FindingUi, sourcePublisher: String, sourceLogo: PublisherItem?, currentSection: GlanceSection?
 ) {
-    Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { toggle(-1) }
+    Column(Modifier.fillMaxWidth()
         .padding(top = 7.dp, bottom = 18.dp).testTag("comparison-current-reference")) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             sourceLogo?.let { PublisherLogo(it, Modifier.size(23.dp)) }
             Text(if (sourcePublisher.isBlank()) "현재 기사" else "$sourcePublisher · 현재 기사",
                 fontSize = 11.sp, color = Fl.Muted, modifier = Modifier.weight(1f).testTag("comparison-current-publisher"))
-            if (sourcePage != null) Icon(painterResource(
-                if (selected == -1 && expanded) R.drawable.ic_portal_chevron_down else R.drawable.ic_portal_chevron_right),
-                null, tint = Fl.Muted, modifier = Modifier.size(15.dp))
+
         }
         Spacer(Modifier.height(9.dp))
         Text("“${finding.markerText}”", fontSize = 17.sp, lineHeight = 27.sp,
@@ -308,8 +303,7 @@ private fun EditorialCurrentReference(
         if (finding.explanation.isNotBlank()) Text(finding.explanation, fontSize = 12.sp, lineHeight = 21.sp,
             color = Fl.Muted, modifier = Modifier.padding(top = 9.dp).testTag("comparison-current-explanation"))
     }
-    if (expanded && selected == -1 && sourcePage != null) EditorialComparisonDetail(sourcePage, current = true,
-        headline = currentSection?.takeIf { it.kind == GlanceKind.GROUP }?.headline.orEmpty()) { dismiss() }
+
 }
 
 @Composable

@@ -33,8 +33,8 @@ groups use the existing tone/category grouping, or a plain publisher list.
 
 Selecting a wording opens its context and pair-specific explanation immediately
 under that row. Same-wording publishers share a row, but every publisher has its
-own labelled selector, so each underlying article can be read. The source row can
-show its own passage and return to the already open Reader. A horizontal swipe
+own labelled selector, so each underlying article can be read. The source reference is static: it shows the current phrase and explanation,
+without a chevron, click action, expanded passage or return-to-reader action. A horizontal swipe
 still moves between comparisons; selecting another row updates the same selected
 page state. Selection is keyed to the current finding, initially the first
 comparison with every detail initially collapsed, and never retains a previous finding's index.
@@ -56,7 +56,7 @@ is the selected page's stored evidence summary (structured prefixes may be parse
 by the existing formatter). Never reuse another page's explanation. Keep the article
 title available in the expanded detail and “이 기사 읽기” closing the sheet before
 navigating, with the full original page object and its evidence. No external-original
-link is added. The current-source action remains “이 기사로 돌아가기”.
+link is added. Only other outlets expose the read-article action; the current source is already open.
 
 Close/back/downward pull preserve the existing Reader and scroll position. Only
 pulling downward at the top of the list dismisses it. Large text and long content

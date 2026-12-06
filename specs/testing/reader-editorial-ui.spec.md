@@ -83,3 +83,8 @@ article-side keys and generic versus specific focus labels.
   Other outlets retain their own expanded pair explanation. Tip: add a
   regression for distinct source/pair texts and initial collapsed state when
   testing resumes; the user explicitly requested no additional tests now.
+
+- The grey current reference is static and has no chevron, click action or
+  expanded duplicate passage. Swiping visits other comparison articles only.
+  Tip: update source-row/swipe UI regression assertions when testing resumes;
+  this approved behavior supersedes the previous source-row return action.
