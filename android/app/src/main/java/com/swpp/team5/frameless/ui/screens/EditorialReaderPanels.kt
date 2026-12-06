@@ -259,7 +259,9 @@ internal fun EditorialFindingSheet(
                     Text(ordered.comparisonOverview, fontSize = 12.sp, lineHeight = 20.sp, color = Fl.Muted,
                         modifier = Modifier.padding(bottom = 18.dp))
                 }
-                editorialComparisonBuckets(sections.filter { it.kind != GlanceKind.BASE }).forEach { bucket ->
+                editorialComparisonBuckets(sections.filter { it.kind != GlanceKind.BASE }).forEachIndexed { index, bucket ->
+                    if (index > 0 || base.isNotEmpty()) HorizontalDivider(color = Fl.Line.copy(alpha = 0.5f),
+                        modifier = Modifier.padding(bottom = 18.dp))
                     val heading = bucket.first().copy(versions = bucket.flatMap { it.versions })
                     EditorialSectionHeading(heading, ordered, sourcePublisher)
                     EditorialComparisonRows(bucket, ordered, selected, expanded, toggle) { page ->
@@ -360,7 +362,6 @@ private fun EditorialWordingRow(page: ComparisonArticleUi, active: Boolean, onTo
             Icon(painterResource(if (active) R.drawable.ic_portal_chevron_down else R.drawable.ic_portal_chevron_right),
                 null, tint = Fl.Muted, modifier = Modifier.padding(start = 8.dp).size(15.dp))
         }
-        if (!active) HorizontalDivider(color = Fl.Line.copy(alpha = 0.5f))
     }
 }
 
