@@ -147,7 +147,7 @@ internal fun EditorialFindingSheet(
         glanceSections(ordered)?.firstOrNull { section -> section.versions.any { it.includesCurrent } }
     }
     var selected by remember(ordered) { mutableIntStateOf(0) }
-    var expanded by remember(ordered) { mutableStateOf(true) }
+    var expanded by remember(ordered) { mutableStateOf(false) }
     val scroll = rememberScrollState()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -183,7 +183,7 @@ internal fun EditorialFindingSheet(
                 Box(Modifier.size(30.dp, 4.dp).background(Fl.Line, RoundedCornerShape(3.dp)))
             }
         }) {
-        Column(Modifier.fillMaxWidth().heightIn(max = maxHeight)) {
+        Column(Modifier.fillMaxWidth().height(maxHeight)) {
             Row(Modifier.fillMaxWidth().then(downwardDismissModifier(dismiss))
                 .padding(start = 22.dp, end = 10.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("다른 보도와 비교", fontSize = 20.sp, lineHeight = 28.sp,
@@ -192,7 +192,7 @@ internal fun EditorialFindingSheet(
                     Icon(painterResource(R.drawable.ic_portal_close), null, tint = Fl.Muted, modifier = Modifier.size(19.dp))
                 }
             }
-            Column(Modifier.fillMaxWidth().weight(1f, fill = false)
+            Column(Modifier.fillMaxWidth().weight(1f)
                 .nestedScroll(rememberPullDownDismissConnection(scroll, dismiss))
                 .pointerInput(ordered, selected) {
                     var distance = 0f

@@ -10,6 +10,10 @@ and pair explanations. No network or real model is required by deterministic tes
 
 ## Postconditions
 
+- Every comparison detail starts collapsed, and opening/collapsing details does
+  not resize the full-height sheet. Tip: automated regression coverage deferred
+  at the user’s explicit request; this follow-up is install-and-merge only.
+
 - The view summary remains verbatim, initially collapsed, and expanding reveals
   the actual nonempty groups and article links. Tested by:
   `ReaderEditorialInstrumentedTest.viewCardDisclosesActualGroupsWithoutEmptySections`.
