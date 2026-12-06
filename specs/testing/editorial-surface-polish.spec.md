@@ -21,8 +21,13 @@ Exercise each screen independently with fixture data.
   Tested by: `ArticleReactionsInstrumentedTest.fiveOriginalVectorsKeepSelectionCountsAndPendingGeometryInBothThemes`
   and `ArticleReactionsInstrumentedTest.allReactionsRemainReadableWithLargeTextOnANarrowPhone`.
 - MY presents current analysis, vibration, appearance, and subscription values
-  at the trailing edge of the label rows. Row destinations, identity fallback,
-  signed-out entry and logout remain available.
+  at the trailing edge of the label rows. The analysis row directly toggles
+  both ways, independently of vibration, and exposes its state as a switch.
+  Both guest and signed-in readers use the same device-local preference.
+  Other row destinations, identity fallback, signed-out entry and logout
+  remain available.
+  Tested by: `NewsScreensInstrumentedTest.profileTogglesDefaultAnalysisInlineWithoutChangingVibration`
+  and `NewsViewModelTest.readerLoadsArticleAndAnalysisAndKeepsAnalysisPreference`.
   Tested by: `NewsScreensInstrumentedTest.profileHidesGeneratedSocialUsernameAndGuestPromptForSignedInAccount`.
 
 Search ranking, count calculation, subscription ordering, and the accuracy of
