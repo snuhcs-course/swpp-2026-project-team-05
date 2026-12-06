@@ -37,7 +37,9 @@ own labelled selector, so each underlying article can be read. The source row ca
 show its own passage and return to the already open Reader. A horizontal swipe
 still moves between comparisons; selecting another row updates the same selected
 page state. Selection is keyed to the current finding, initially the first
-comparison, and never retains a previous finding's index.
+comparison with every detail initially collapsed, and never retains a previous finding's index.
+The sheet always occupies its full reader-sheet height (90% screen content height),
+independent of whether any detail is expanded; only the inner list scrolls.
 
 Tapping the open wording row/chevron again collapses its context without closing
 the sheet. Tapping it once more restores that same publisher's context; choosing
