@@ -112,9 +112,8 @@ import com.swpp.team5.frameless.data.EconomicLensUi
 import com.swpp.team5.frameless.data.ViewCardItemUi
 import androidx.compose.foundation.layout.widthIn
 import com.swpp.team5.frameless.data.ViewCardUi
-import com.swpp.team5.frameless.ui.components.LogoItem
 import com.swpp.team5.frameless.ui.components.PackedLogos
-import com.swpp.team5.frameless.ui.components.PublisherLogo
+import com.swpp.team5.frameless.ui.components.ViewCardPublisherButtons
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.draw.clip
@@ -1491,7 +1490,7 @@ private fun GlanceRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (logos.isNotEmpty()) {
-            PackedLogos(logos.map { LogoItem(it) })
+            PackedLogos(logos)
             Spacer(Modifier.width(10.dp))
         } else {
             Text(publishers.joinToString(", "), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Ink,
@@ -1657,11 +1656,7 @@ private fun ViewCardItemRow(item: ViewCardItemUi, onOpenArticle: (String) -> Uni
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(item.label, fontFamily = Fl.Serif, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold,
             color = Fl.Ink)
-        PackedLogos(item.articles.map { article ->
-            LogoItem(article.publisher, "${article.publisher.name} 기사 열기", "view-card-article-${article.articleId}") {
-                onOpenArticle(article.articleId)
-            }
-        }, spacing = 3.dp)
+        ViewCardPublisherButtons(item.articles, onOpenArticle)
     }
 }
 
