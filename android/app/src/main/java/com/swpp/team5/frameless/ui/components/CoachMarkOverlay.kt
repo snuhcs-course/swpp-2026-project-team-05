@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -65,8 +64,7 @@ internal fun safeCoachPadding(distance: Float): Float = distance.coerceAtLeast(0
 @Composable
 internal fun CoachMarkOverlay(
     spotlightsInRoot: List<Rect>,
-    step: Int,
-    totalSteps: Int,
+    stepLabel: String,
     title: String,
     body: String,
     primaryLabel: String,
@@ -133,8 +131,7 @@ internal fun CoachMarkOverlay(
                 )
         }
         CoachTooltip(
-            step = step,
-            totalSteps = totalSteps,
+            stepLabel = stepLabel,
             title = title,
             body = body,
             primaryLabel = primaryLabel,
@@ -149,8 +146,7 @@ internal fun CoachMarkOverlay(
 /** 코치마크 말풍선. 비교 시트 안의 인라인 안내에도 같은 모양을 쓴다. */
 @Composable
 internal fun CoachTooltip(
-    step: Int,
-    totalSteps: Int,
+    stepLabel: String,
     title: String,
     body: String,
     primaryLabel: String,
@@ -160,29 +156,17 @@ internal fun CoachTooltip(
     modifier: Modifier = Modifier,
     extra: @Composable () -> Unit = {}
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(18.dp)
     Column(
         modifier.widthIn(max = 420.dp).fillMaxWidth()
-            .shadow(6.dp, shape)
+            .shadow(12.dp, shape)
             .background(Fl.Card, shape)
-            .padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 8.dp),
+            .padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("$step / $totalSteps", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Fl.InkDiff)
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                repeat(totalSteps) { index ->
-                    Box(Modifier.size(width = 12.dp, height = 3.dp)
-                        .background(if (index < step) Fl.InkDiff else Fl.Line, RoundedCornerShape(2.dp)))
-                }
-            }
-        }
-        Text(title, fontSize = 16.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)
-        Text(body, fontSize = 13.sp, lineHeight = 20.sp, color = Fl.Ink2)
+        Text(stepLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.InkDiff)
+        Text(title, fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)
+        Text(body, fontSize = 14.sp, lineHeight = 21.sp, color = Fl.Ink2)
         extra()
         Row(
             Modifier.fillMaxWidth().padding(top = 6.dp),

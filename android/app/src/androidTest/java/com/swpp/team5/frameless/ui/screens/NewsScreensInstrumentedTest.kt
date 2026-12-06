@@ -788,19 +788,18 @@ class NewsScreensInstrumentedTest {
                     onFinish = { step.value = null })
             )
         }
-        compose.onNodeWithText("보라색 표현을 눌러보세요").assertIsDisplayed()
+        compose.onNodeWithText("읽는 위치에 맞춰 바뀌어요").assertIsDisplayed()
         tapReaderText(body, finding.markerText)
         compose.runOnIdle { assertEquals(ReaderCoachStep.COMPARISON, step.value) }
         compose.onNodeWithText("다른 보도와 비교").assertIsDisplayed()
         compose.onNodeWithText("3 / 3").assertIsDisplayed()
-        compose.onAllNodesWithText("표현의 특징을 살펴보세요").assertCountEquals(0)
+        compose.onAllNodesWithText("설명 바에서 비교해요").assertCountEquals(0)
         compose.onNodeWithContentDescription("비교 상세 닫기").performClick()
         compose.runOnIdle { step.value = ReaderCoachStep.TAP_FINDING }
         compose.onNodeWithText("하단 설명 보기").performClick()
         compose.runOnIdle { assertEquals(ReaderCoachStep.ANNOTATION_DOCK, step.value) }
-        compose.onNodeWithContentDescription("비교 상세 닫기").assertDoesNotExist()
-        compose.onNodeWithText("표현의 특징을 살펴보세요").assertIsDisplayed()
-        compose.onNodeWithText("다른 보도와 비교").performClick()
+        compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
+        compose.onNodeWithText("다음").performClick()
         compose.runOnIdle { assertEquals(ReaderCoachStep.COMPARISON, step.value) }
         compose.onNodeWithText("다른 보도와 비교").assertIsDisplayed()
     }

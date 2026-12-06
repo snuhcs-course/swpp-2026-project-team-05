@@ -5,7 +5,7 @@
 | Status | Implemented |
 | Owner | Reader / onboarding feature owner |
 | Related behavior | [`Publisher subscriptions`](news-app-features.md#11-publisher-subscriptions); [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §§4–6 |
-| Last reviewed | 2026-12-07 |
+| Last reviewed | 2026-12-06 |
 
 ## 0. Product decision
 
@@ -30,12 +30,17 @@ was worded differently.
   re-arms the reader coach marks for the next article with findings. It is not
   repeated in `정치`, `사회`, `경제`, or `언론사`. MY also exposes
   `튜토리얼 다시 보기`.
-- The single intro opens with `같은 사건, 다른 표현.`, followed by short
-  highlighted examples from `조세일보` and `경기일보` in reading order and
-  a one-sentence comparison below. Continue and skip are available as soon as
-  the screen opens, including with system animations disabled. All content
-  and actions can scroll at larger font sizes.
-- `뉴스 읽기 시작`, `건너뛰기`, and system Back complete the intro and
+- The single intro screen reveals the `조세일보` and `경기일보` examples in that
+  order. After each card finishes appearing, there is the same brief pause.
+  A short comparison labeled `비교 포인트:` then appears between the cards
+  with a subtle tinted background.
+  The group holds at the center of the reading area for about one and a half
+  seconds after the comparison appears, then moves upward together and stays
+  visible. The FrameLESS introduction enters below it, one sentence
+  at a time, followed by the footer actions. With system animations disabled,
+  the final content and actions appear immediately. Content can scroll at
+  larger font sizes.
+- `시작하기` with a trailing right-arrow icon, `건너뛰기`, and system Back complete the intro and
   return to the preserved origin, including MY on replay. On first launch
   they lead to the home feed.
 - Signed-out readers can also choose `로그인하러 가기`. This completes the
@@ -50,8 +55,8 @@ start or consume the coach.
 
 | Step | Spotlight | Primary action |
 | --- | --- | --- |
-| 1 / 3 | First finding (title first, otherwise body; the body scrolls it into view). The heading prompts the reader to tap the purple expression. Copy explains automatic scroll selection and describes what tapping opens. | Tapping the spotlight opens a valid comparison directly at step 3; a source-only finding shows 1 / 2 and goes to step 2. `하단 설명 보기` also selects the dock for step 2. |
-| 2 / 3 | The fixed annotation dock. Copy explains its classification and opening comparison details. | `다른 보도와 비교` opens the comparison sheet. If the finding has no comparisons the label reads `완료` (2 / 2) and ends the coach. |
+| 1 / 3 | First finding (title first, otherwise body; the body scrolls it into view). Copy explains automatic scroll selection and direct phrase comparison. | `하단 설명 보기` selects the dock for step 2. Tapping the spotlight opens a valid comparison directly at step 3; a source-only finding goes to step 2. |
+| 2 / 3 | The fixed annotation dock. Copy explains its classification and opening comparison details. | `다음` opens the comparison sheet. If the finding has no comparisons the label reads `완료` (2 / 2) and ends the coach. |
 | 3 / 3 | Inline callout at the top of the comparison sheet: compare the two expressions and their context previews; `이 기사 읽기` = read the full article in the app. | `완료` ends the coach. |
 
 - Outside the spotlight, touches are blocked while a coach mark is visible.
