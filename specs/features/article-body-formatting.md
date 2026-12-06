@@ -29,10 +29,13 @@ never rewrite stored text. Existing single-cell caption markup remains supported
 Backfill only ranges matched to publisher DOM after whitespace-only normalization in the private audit.
 Repeated caption quotes are classified only at their exact standalone source
 lines/table cells; ordinary inline repetitions remain body text. An explicit
-leading source summary takes precedence over a duplicate caption role. Do not infer short paragraphs as subtitles, strip copyright, or guess blocked
+leading source summary takes precedence over a duplicate caption role. Do not infer short paragraphs as subtitles, strip copyright in formatting work, or guess blocked
 sources. Apply with an atomic hash-checked management command: dry run by default,
 explicit apply with an exclusive private backup, validate every row before any
 write, and update only `body_formatting`. The backup can be reapplied through the
 same command. Public artifacts contain neither article bodies nor credentials.
+
+Confirmed terminal page contamination is handled only by the separately audited
+[footer integrity maintenance](article-footer-integrity.md), not this command.
 
 Behavioral oracles: [test specification](../testing/article-body-formatting.spec.md).

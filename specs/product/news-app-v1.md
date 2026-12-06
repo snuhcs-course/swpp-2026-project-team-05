@@ -145,6 +145,12 @@ with publisher text/photo previews defined in the image extension; Web remains a
 
 The analysis offsets are valid only for the stored title/body pair. `content_hash` is SHA-256 over the UTF-8 bytes of `title + "\0" + body_text`. Importing the same canonical URL and identical content is idempotent. A different title or body for an existing canonical URL is rejected as a content conflict in v1; silently overwriting text would invalidate existing offsets.
 
+Confirmed page footers are excluded before analysis; new reviewed manual imports
+reject recognized contamination instead of rewriting supplied offsets. A separate
+hash-checked, backed-up [footer maintenance](../features/article-footer-integrity.md)
+may shorten a legacy snapshot only when all existing evidence remains exactly
+grounded. Ordinary import immutability and all analysis relations remain intact.
+
 Full-text display is for the internal prototype. Publisher-policy and legal review are required before public release.
 
 ## 3. Accounts and sessions
