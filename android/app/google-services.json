@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "56825983716",
+    "project_id": "frameless-261e1",
+    "storage_bucket": "frameless-261e1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:56825983716:android:a2257bed2b433aa1c5f2f1",
+        "android_client_info": {
+          "package_name": "com.swpp.team5.frameless"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyANqG98YWs_oirKb5Wte71LhGCIFcrsQUM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

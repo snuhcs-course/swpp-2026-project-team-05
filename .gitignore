@@ -9,10 +9,10 @@ db.sqlite3
 .DS_Store
 .coverage
 
-# Firebase config for local builds only (specs/features/telemetry.md)
-**/google-services.json
-
-# Release signing keys stay outside git
+# The team's Firebase config (android/app/google-services.json) and release key (android/release/) are kept in git on
+# purpose (a course project), so anyone can build the telemetry-enabled, store-signed app. No other key belongs here.
 *.jks
 *.keystore
 keystore.properties
+!android/release/frameless-release.jks
+!android/release/keystore.properties
