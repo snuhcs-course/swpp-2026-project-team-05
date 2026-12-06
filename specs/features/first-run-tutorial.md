@@ -55,7 +55,7 @@ start or consume the coach.
 | --- | --- | --- |
 | 1 / 3 | First finding (title first, otherwise body; the body scrolls it into view). Copy explains automatic scroll selection and direct phrase comparison. | `하단 설명 보기` selects the dock for step 2. Tapping the spotlight opens a valid comparison directly at step 3; a source-only finding goes to step 2. |
 | 2 / 3 | The fixed annotation dock. Copy explains its classification and opening comparison details. | `다음` opens the comparison sheet. If the finding has no comparisons the label reads `완료` (2 / 2) and ends the coach. |
-| 3 / 3 | Inline callout at the top of the comparison sheet: compare the two expressions and their context previews; `이 기사 읽기` = read the full article in the app; `원문 보기` = open the publisher site. | `완료` ends the coach. |
+| 3 / 3 | Inline callout at the top of the comparison sheet: compare the two expressions and their context previews; `이 기사 읽기` = read the full article in the app; `원 기사 바로가기` = open the publisher site. | `완료` ends the coach. |
 
 - Outside the spotlight, touches are blocked while a coach mark is visible.
 - Spotlight holes follow the actual marked glyph ranges on each rendered line,

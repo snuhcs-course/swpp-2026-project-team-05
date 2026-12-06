@@ -149,9 +149,12 @@ internal fun OutlinedPill(text: String, onClick: () -> Unit, modifier: Modifier 
     }
 }
 
-/** 원문 링크. 누르면 브라우저로 연다 */
+/** 원 기사 링크의 기본 문구 */
+internal const val ORIGINAL_ARTICLE_LINK = "원 기사 바로가기"
+
+/** 원 기사 링크. 누르면 브라우저로 연다 */
 @Composable
-internal fun SourceLink(onClick: () -> Unit, label: String = "원문 보기") {
+internal fun SourceLink(onClick: () -> Unit, label: String = ORIGINAL_ARTICLE_LINK) {
     Row(Modifier.clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically) {
     Text(

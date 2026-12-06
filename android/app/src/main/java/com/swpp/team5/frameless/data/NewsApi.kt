@@ -641,7 +641,8 @@ private fun decodeArticleAnalysis(root: JSONObject) = ApiArticleAnalysis(
                     tone = target.optString("tone")
                 )
             },
-            tone = finding.optString("tone")
+            tone = finding.optString("tone"),
+            groups = finding.optJSONObject("wording_groups")?.let(::parseWordingGroups)
         )
     },
     sourceContentHash = root.requireString("source_content_hash"),
@@ -649,6 +650,20 @@ private fun decodeArticleAnalysis(root: JSONObject) = ApiArticleAnalysis(
     economic = root.optJSONObject("economic")?.let(::parseEconomic),
     viewCard = root.optJSONObject("view_card")?.let(::parseViewCard)
 )
+
+private fun parseWordingGroups(root: JSONObject): WordingGroupsUi? {
+    fun ids(array: JSONArray?) = array.orEmptyStrings().filter { it.isNotBlank() }
+    val groups = root.optJSONArray("groups").orEmptyObjects().mapNotNull { group ->
+        val headline = group.optString("headline").trim()
+        val versions = group.optJSONArray("versions")?.let { array ->
+            (0 until array.length()).mapNotNull { ids(array.optJSONArray(it)).takeIf(List<String>::isNotEmpty) }
+        }.orEmpty()
+        if (headline.isEmpty() || versions.isEmpty()) null
+        else WordingGroupUi(headline, group.optString("stance"), versions)
+    }
+    if (groups.isEmpty()) return null
+    return WordingGroupsUi(root.optString("target"), ids(root.optJSONArray("base")), groups)
+}
 
 private fun parseViewCard(root: JSONObject): ViewCardUi? {
     val sentence = root.optString("sentence").trim()

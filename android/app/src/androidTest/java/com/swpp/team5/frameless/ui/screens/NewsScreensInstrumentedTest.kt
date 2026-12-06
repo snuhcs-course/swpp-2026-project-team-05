@@ -21,6 +21,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -702,13 +703,16 @@ class NewsScreensInstrumentedTest {
         compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(1)
         compose.onAllNodesWithText("기자 표현").assertCountEquals(0)
         compose.onAllNodesWithText("속도를 평가하지 않고 확장 상태를 서술해요.").assertCountEquals(0)
-        compose.onNodeWithText("1 / 2").assertIsDisplayed()
+        compose.onAllNodesWithText("1 / 2").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("다음 비교 기사").assertCountEquals(0)
+        compose.onNodeWithText("사업 영역 확장").assertIsDisplayed()
 
-        compose.onNodeWithContentDescription("다음 비교 기사").performClick()
-        compose.onNodeWithText("2 / 2").assertIsDisplayed()
+        // A row of the list at the top moves the pager to that outlet's page.
+        compose.onNodeWithText("“$secondMarker”").performClick()
+        compose.onNodeWithText("사업 영역 확대").assertIsDisplayed()
         compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(1)
-        compose.onNodeWithContentDescription("이전 비교 기사").performClick()
-        compose.onNodeWithText("1 / 2").assertIsDisplayed()
+        compose.onNodeWithText("“$targetMarker”").performClick()
+        compose.onNodeWithText("사업 영역 확장").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("비교 상세 닫기").performClick()
         compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
