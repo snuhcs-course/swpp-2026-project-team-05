@@ -107,6 +107,7 @@ import com.swpp.team5.frameless.data.ArticleAnalysisUi
 import com.swpp.team5.frameless.data.ArticleDetail
 import com.swpp.team5.frameless.data.ReaderTextAnchor
 import com.swpp.team5.frameless.data.ComparisonArticleUi
+import com.swpp.team5.frameless.data.ComparisonEvidenceUi
 import com.swpp.team5.frameless.data.EconomicLensUi
 import com.swpp.team5.frameless.data.ViewCardItemUi
 import androidx.compose.foundation.layout.widthIn
@@ -746,6 +747,7 @@ private fun NewsReaderContent(
             onCoachDone = coach.onFinish,
             sourcePublisher = article.publisher.name,
             sourceLogo = article.publisher,
+            sourcePage = remember(article, finding) { currentArticlePage(article, finding) },
             onReaderEvent = onReaderEvent
         )
     }
@@ -1000,6 +1002,8 @@ internal fun FindingDetailSheet(
     onCoachDone: () -> Unit = {},
     sourcePublisher: String = "",
     sourceLogo: PublisherItem? = null,
+    /** The article being read, shown as a page left of the first comparison so its own row opens its passage. */
+    sourcePage: ComparisonArticleUi? = null,
     onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> }
 ) {
     if (finding.comparisons.isEmpty()) return
@@ -1007,12 +1011,16 @@ internal fun FindingDetailSheet(
     @Suppress("NAME_SHADOWING")
     val finding = remember(finding) { finding.copy(comparisons = pagesInGlanceOrder(finding)) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val pagerState = rememberPagerState(pageCount = { finding.comparisons.size })
+    // Pager index = comparison index + lead; with a source page, index 0 is the current article.
+    val lead = if (sourcePage != null) 1 else 0
+    val pagerState = rememberPagerState(initialPage = lead, pageCount = { finding.comparisons.size + lead })
+    val shownComparison = pagerState.currentPage - lead
     // The first page is counted by comparison_open; each later page the reader moves to is one comparison_page.
     LaunchedEffect(pagerState.settledPage) {
-        if (pagerState.settledPage > 0) {
+        val page = pagerState.settledPage - lead
+        if (page > 0) {
             onReaderEvent(TelemetryEvent.COMPARISON_PAGE,
-                mapOf("page" to pagerState.settledPage + 1, "pages" to finding.comparisons.size))
+                mapOf("page" to page + 1, "pages" to finding.comparisons.size))
         }
     }
     val comparisonOverview = finding.comparisonOverview.ifBlank { finding.explanation }
@@ -1037,6 +1045,11 @@ internal fun FindingDetailSheet(
         }
     }
     val dismissSheet: () -> Unit = { closeSheet {} }
+    val showComparison: (Int) -> Unit = { index -> scope.launch { pagerState.animateScrollToPage(index + lead) } }
+    // The current article's own row opens its page when there is one; otherwise it takes the reader back to it.
+    val showCurrent: () -> Unit = if (sourcePage != null) {
+        { scope.launch { pagerState.animateScrollToPage(0) } }
+    } else dismissSheet
     val handleDismissModifier = downwardDismissModifier(dismissSheet)
     val sectionDismissModifier = downwardDismissModifier(dismissSheet)
     ModalBottomSheet(
@@ -1089,10 +1102,8 @@ internal fun FindingDetailSheet(
                 }
                 if (sections != null) {
                     // Every outlet's wording at a glance, grouped by what it wants to say; a row opens its page.
-                    GroupedGlance(sections, finding, sourcePublisher, sourceLogo, pagerState.currentPage,
-                        onCurrent = dismissSheet) { index ->
-                        scope.launch { pagerState.animateScrollToPage(index) }
-                    }
+                    GroupedGlance(sections, finding, sourcePublisher, sourceLogo, shownComparison,
+                        onCurrent = showCurrent, onSelect = showComparison)
                 } else {
                     if (!pairRationales && comparisonOverview.isNotBlank()) {
                         // Stored overview, unchanged; set as a quiet editorial note with a navy rule.
@@ -1114,10 +1125,8 @@ internal fun FindingDetailSheet(
                     // Every outlet's wording of this point at a glance; a row opens that outlet's page. With no page
                     // navigator, the list is how a reader reaches each page by touch.
                     if (pairRationales || finding.comparisons.size > 1) {
-                        AllOutletsAtAGlance(finding, sourcePublisher, sourceLogo, pagerState.currentPage,
-                            onCurrent = dismissSheet) { index ->
-                            scope.launch { pagerState.animateScrollToPage(index) }
-                        }
+                        AllOutletsAtAGlance(finding, sourcePublisher, sourceLogo, shownComparison,
+                            onCurrent = showCurrent, onSelect = showComparison)
                     }
                 }
                 if (coachVisible) {
@@ -1139,14 +1148,20 @@ internal fun FindingDetailSheet(
             }
             // Pages move by swiping or by tapping a row of the glance list above; there is no separate navigator.
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f, fill = false).fillMaxWidth(),
-                verticalAlignment = Alignment.Top) { index ->
-                val page = finding.comparisons[index]
+                verticalAlignment = Alignment.Top) { pagerIndex ->
+                val index = pagerIndex - lead
+                val current = index < 0 && sourcePage != null
                 NewsComparisonPage(
-                    page = page,
+                    page = if (current) sourcePage!! else finding.comparisons[index],
                     sheetState = sheetState,
                     onDismiss = dismissSheet,
-                    onOpenArticle = { page -> closeSheet { onOpenArticle(page) } },
-                    section = sections?.let { sectionOfPage(it, index) },
+                    // The current article is already open behind the sheet: closing the sheet goes back to it.
+                    onOpenArticle = if (current) { _ -> dismissSheet() } else { page -> closeSheet { onOpenArticle(page) } },
+                    current = current,
+                    section = sections?.let {
+                        if (current) it.firstOrNull { s -> s.versions.any(GlanceVersion::includesCurrent) }
+                        else sectionOfPage(it, index)
+                    },
                     onOriginalOpen = {
                         onReaderEvent(TelemetryEvent.ORIGINAL_OPEN, mapOf("from" to "comparison"))
                     }
@@ -1225,6 +1240,7 @@ private fun NewsComparisonPage(
     onDismiss: () -> Unit,
     onOpenArticle: (ComparisonArticleUi) -> Unit,
     section: GlanceSection? = null,
+    current: Boolean = false,
     onOriginalOpen: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
@@ -1280,7 +1296,8 @@ private fun NewsComparisonPage(
             if (speakerLabels.isNotEmpty()) {
                 Caption(speakerLabels.joinToString(" · ") { "$it 표현" }, color = Fl.InkDiff)
             }
-            Caption("${page.publisher.name} · ${formatNewsTimestamp(page.publishedAt)}")
+            Caption((if (current) "현재 기사 · " else "") +
+                "${page.publisher.name} · ${formatNewsTimestamp(page.publishedAt)}")
             Text(title, fontFamily = Fl.Serif, fontSize = 18.sp, lineHeight = 25.sp,
                 fontWeight = FontWeight.Bold, color = Fl.Ink)
             excerpt?.let {
@@ -1297,7 +1314,7 @@ private fun NewsComparisonPage(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FilledPill(text = "이 기사 읽기", onClick = { onOpenArticle(page) })
+                FilledPill(text = if (current) CURRENT_ARTICLE_BACK else "이 기사 읽기", onClick = { onOpenArticle(page) })
                 SourceLink(onClick = {
                     onOriginalOpen()
                     uriHandler.openUri(page.originalUrl)
@@ -1338,7 +1355,7 @@ private fun AllOutletsAtAGlance(
         GlanceBox(tinted = true) {
             GlanceRow(listOf(sourcePublisher.ifBlank { "현재 기사" }), finding.markerText,
                 toneLabel(finding.tone)?.let { "현재 기사 · $it" } ?: "현재 기사",
-                selected = false, onClick = onCurrent, logos = listOfNotNull(sourceLogo))
+                selected = currentPage < 0, onClick = onCurrent, logos = listOfNotNull(sourceLogo))
         }
         groups.forEach { (category, indices) ->
             GlanceBox(tinted = false) {
@@ -1362,6 +1379,16 @@ private fun AllOutletsAtAGlance(
 }
 
 internal const val BASE_TITLE = "가장 담담하게 쓴 표현"
+internal const val CURRENT_ARTICLE_BACK = "이 기사로 돌아가기"
+
+/** The article being read as a comparison page: its own passage for [finding], marked like the other outlets'. */
+internal fun currentArticlePage(article: ArticleDetail, finding: FindingUi) = ComparisonArticleUi(
+    articleId = article.id, publisher = article.publisher, title = article.title,
+    publishedAt = article.publishedAt, originalUrl = article.originalUrl, body = article.body,
+    evidence = listOf(ComparisonEvidenceUi(finding.scope, finding.sentenceRange, finding.sentenceText,
+        finding.markerRange, finding.markerText, owner = "", speakerLabel = null, summary = "")),
+    tone = finding.tone
+)
 
 /** A message group's stance colour; red and blue are left out as they read as party colours. */
 @Composable
@@ -1394,10 +1421,10 @@ private fun GroupedGlance(
             pages.map { it.publisher.name }
         val logos = (if (version.includesCurrent) listOfNotNull(sourceLogo) else emptyList()) + pages.map { it.publisher }
         GlanceRow(names, version.phrase, if (version.includesCurrent) "현재 기사" else "",
-            selected = currentPage in version.pages,
-            // The current article has no page here: its own row takes the reader back to it.
-            onClick = version.pages.firstOrNull()?.let { first -> { onSelect(first) } }
-                ?: onCurrent.takeIf { version.includesCurrent },
+            selected = currentPage in version.pages || (currentPage < 0 && version.includesCurrent),
+            // A row with the current article opens its passage (or, without a page for it, goes back to it).
+            onClick = if (version.includesCurrent) onCurrent
+                else version.pages.firstOrNull()?.let { first -> { onSelect(first) } },
             logos = logos, framed = framed)
     }
     Column(
