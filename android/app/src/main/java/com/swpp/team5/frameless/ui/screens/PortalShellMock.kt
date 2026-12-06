@@ -563,6 +563,15 @@ internal fun PortalProfileScreen(
     onReportProblem: (() -> Unit)? = null,
     onAuthMethods: (() -> Unit)? = null
 ) {
+    val chosenName = session?.user?.username?.takeUnless {
+        it.isBlank() || it.startsWith("reader_", ignoreCase = true)
+    }
+    val accountName = when {
+        session == null -> "FrameLESS 게스트"
+        chosenName == null -> "내 계정"
+        else -> chosenName
+    }
+    val accountDetail = session?.user?.email?.takeIf { it.isNotBlank() }
     LazyColumn(Modifier.fillMaxSize().background(PortalPage)) {
         item {
             Text(
@@ -582,31 +591,34 @@ internal fun PortalProfileScreen(
                     Modifier.size(44.dp).background(Fl.Inset, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        session?.user?.username?.take(1)?.uppercase() ?: "F",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Fl.Ink
-                    )
+                    if (chosenName == null) {
+                        Icon(painterResource(R.drawable.ic_portal_profile), contentDescription = null,
+                            tint = Fl.Muted, modifier = Modifier.size(23.dp).testTag("profile-default-avatar"))
+                    } else {
+                        Text(chosenName.take(1).uppercase(), fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold, color = Fl.Ink)
+                    }
                 }
                 Column(Modifier.padding(start = 14.dp).weight(1f)) {
                     Text(
-                        session?.user?.username ?: "FrameLESS 게스트",
+                        accountName,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Fl.Ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        session?.user?.email ?: "로그인하면 구독과 저장 목록을 동기화할 수 있어요.",
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                        color = Fl.Muted,
-                        maxLines = if (session == null) 2 else 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
+                    if (session == null || accountDetail != null) {
+                        Text(
+                            accountDetail ?: "로그인하면 구독과 저장 목록을 동기화할 수 있어요.",
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            color = Fl.Muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
                 }
             }
         }
