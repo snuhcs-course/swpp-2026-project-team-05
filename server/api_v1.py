@@ -16,10 +16,10 @@ from django.core.validators import validate_email
 from django.db import DatabaseError, IntegrityError, transaction
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
-from django.utils.cache import patch_vary_headers
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
+from .account_response_cache import private_account_response
 from .authentication import (
     authenticate,
     create_account,
@@ -124,11 +124,6 @@ def _optional_auth(request) -> tuple[UserAccount | None, JsonResponse | None]:
     if session is None:
         return None, _error("AUTH_REQUIRED", "로그인이 만료됐어요. 다시 로그인해 주세요.", 401)
     return session.user, None
-
-
-def _credential_varying(response: JsonResponse) -> JsonResponse:
-    patch_vary_headers(response, ("Authorization",))
-    return response
 
 
 @auth_errors
@@ -239,17 +234,19 @@ def me(request):
     return JsonResponse({"user": _user_payload(user)}, json_dumps_params={"ensure_ascii": False})
 
 
+@private_account_response
 @require_GET
 def publishers(request):
     user, error = _optional_auth(request)
     if error:
         return error
-    return _credential_varying(JsonResponse(
+    return JsonResponse(
         {"items": list_publishers(user=user)},
         json_dumps_params={"ensure_ascii": False},
-    ))
+    )
 
 
+@private_account_response
 @csrf_exempt
 @require_http_methods(["PUT"])
 def followed_publishers(request):
@@ -282,6 +279,7 @@ def followed_publishers(request):
     return JsonResponse({"publisher_codes": selected}, json_dumps_params={"ensure_ascii": False})
 
 
+@private_account_response
 @require_GET
 def articles(request):
     user, error = _optional_auth(request)
@@ -333,11 +331,10 @@ def articles(request):
         )
     except InvalidCursor:
         return _error("INVALID_CURSOR", "기사 목록을 처음부터 다시 불러와 주세요.", 400)
-    return _credential_varying(JsonResponse(
-        payload, json_dumps_params={"ensure_ascii": False},
-    ))
+    return JsonResponse(payload, json_dumps_params={"ensure_ascii": False})
 
 
+@private_account_response
 @require_GET
 def stories(request):
     user, error = _optional_auth(request)
@@ -373,11 +370,10 @@ def stories(request):
         )
     except InvalidCursor:
         return _error("INVALID_CURSOR", "뉴스 목록을 처음부터 다시 불러와 주세요.", 400)
-    return _credential_varying(JsonResponse(
-        payload, json_dumps_params={"ensure_ascii": False},
-    ))
+    return JsonResponse(payload, json_dumps_params={"ensure_ascii": False})
 
 
+@private_account_response
 @require_GET
 def trends(request):
     user, error = _optional_auth(request)
@@ -392,10 +388,10 @@ def trends(request):
         response["Retry-After"] = "60"
     else:
         response = JsonResponse(payload, json_dumps_params={"ensure_ascii": False})
-    response["Cache-Control"] = "private, no-store"
-    return _credential_varying(response)
+    return response
 
 
+@private_account_response
 @csrf_exempt
 @require_http_methods(["GET", "PUT", "DELETE"])
 def article_reactions(request, article_id):
@@ -419,9 +415,7 @@ def article_reactions(request, article_id):
         return _error("REACTIONS_UNAVAILABLE", "반응을 저장하거나 불러오지 못했어요.", 503)
     if payload is None:
         return _error("NOT_FOUND", "기사를 찾을 수 없습니다.", 404)
-    response = JsonResponse(payload, json_dumps_params={"ensure_ascii": False})
-    response["Cache-Control"] = "private, no-store"
-    return _credential_varying(response)
+    return JsonResponse(payload, json_dumps_params={"ensure_ascii": False})
 
 
 @require_GET
@@ -459,6 +453,7 @@ def weather(request):
     return response
 
 
+@private_account_response
 @require_GET
 def home_highlights(request):
     user, error = _optional_auth(request)
@@ -470,11 +465,10 @@ def home_highlights(request):
         payload = highlights_payload(user=user)
     except DatabaseError:
         return _error("HIGHLIGHTS_UNAVAILABLE", "홈 소식을 불러오지 못했어요.", 503)
-    response = JsonResponse(payload, json_dumps_params={"ensure_ascii": False})
-    response["Cache-Control"] = "private, no-store"
-    return _credential_varying(response)
+    return JsonResponse(payload, json_dumps_params={"ensure_ascii": False})
 
 
+@private_account_response
 @csrf_exempt
 @require_POST
 def article_view(request, article_id):
@@ -498,7 +492,7 @@ def article_view(request, article_id):
         return _error("VIEW_UNAVAILABLE", "조회 기록을 저장하지 못했어요.", 503)
     if not found:
         return _error("NOT_FOUND", "기사를 찾을 수 없습니다.", 404)
-    return HttpResponse(status=204, headers={"Cache-Control": "no-store"})
+    return HttpResponse(status=204)
 
 
 @require_GET
@@ -513,6 +507,7 @@ def trends_cleanup(request):
     return JsonResponse(result, headers={"Cache-Control": "no-store"}, status=202 if result["remaining"] else 200)
 
 
+@private_account_response
 @require_GET
 def article_detail(request, article_id):
     user, error = _optional_auth(request)
@@ -521,11 +516,12 @@ def article_detail(request, article_id):
     article = get_article(article_id, user=user)
     if article is None:
         return _error("NOT_FOUND", "기사를 찾을 수 없습니다.", 404)
-    return _credential_varying(JsonResponse(
+    return JsonResponse(
         article_detail_payload(article), json_dumps_params={"ensure_ascii": False},
-    ))
+    )
 
 
+@private_account_response
 @require_GET
 def article_analysis(request, article_id):
     _, error = _optional_auth(request)
@@ -534,11 +530,12 @@ def article_analysis(request, article_id):
     article = get_article(article_id)
     if article is None:
         return _error("NOT_FOUND", "기사를 찾을 수 없습니다.", 404)
-    return _credential_varying(JsonResponse(
+    return JsonResponse(
         article_analysis_payload(article), json_dumps_params={"ensure_ascii": False},
-    ))
+    )
 
 
+@private_account_response
 @require_GET
 def saved_articles(request):
     user, error = _auth(request)
@@ -655,6 +652,7 @@ def link_analyses(request):
     return JsonResponse(result, json_dumps_params={"ensure_ascii": False})
 
 
+@private_account_response
 @csrf_exempt
 @require_http_methods(["PUT", "DELETE"])
 def saved_article(request, article_id):

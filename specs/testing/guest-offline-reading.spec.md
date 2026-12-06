@@ -48,14 +48,33 @@ authenticated offline Saved reads.
 - [Integration] Valid authenticated public reads retain correct `is_saved` and
   `is_followed` personalization without changing feed, article, or analysis
   content.\
-  Tip: compare guest and two-user projections of the same records.
+  Tested by: `tests.test_news_api.NewsApiTests.test_saved_and_followed_state_stays_isolated_across_account_switches`,
+  `tests.test_news_api.NewsApiTests.test_follow_changes_neither_reader_nor_stored_analysis`.
 - [Security] Credential-varying responses carry safe cache headers including
-  `Vary: Authorization`.\
-  Tested by: `tests.test_news_api.NewsApiTests.test_public_news_reads_allow_guests_and_disable_personalization`
+  `Vary: Authorization` and `Cache-Control: private, no-store` for guest reads,
+  authenticated reads and mutations, and handled errors.\
+  Tested by: `tests.test_news_api.NewsApiTests.test_account_aware_reads_are_not_cacheable`,
+  `tests.test_news_api.NewsApiTests.test_account_aware_writes_and_handled_errors_are_not_cacheable`.
 - [Contract] Article detail and analysis return matching content hashes from the
   stored Article row.\
   Tested by: `tests.test_news_api.NewsApiTests.test_article_detail_returns_exact_body_and_hides_hidden_article`,
   `tests.test_news_api.NewsApiTests.test_analysis_projects_source_and_grouped_comparison`
+
+### HTTP cache isolation
+
+- **Intent:** Keep personalization and credential errors out of browser and
+  shared HTTP caches while keeping guest access and response payloads intact.
+- **Preconditions:** Use two synthetic bearer sessions and two visible articles
+  from different publishers, including coverage in the same story. Send the
+  same URLs as A, B, Guest, then A again. Set different Saved and subscription
+  state through the endpoints before reading. Run offline with the test DB.
+- **Boundaries:** A guest can read public routes but cannot read Saved or
+  Following. Also exercise malformed and expired tokens, bad input, a missing
+  article, and a disallowed method. Cookie auth and provider behavior are
+  outside this test. Weather and market cache policies have their own tests.
+- **Deployment:** Check response headers again through the API and the Web
+  rewrite after rollout. Test account fixtures and writes belong to an isolated
+  environment.
 
 ### Android authentication transitions
 

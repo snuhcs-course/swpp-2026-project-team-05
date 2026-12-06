@@ -15,6 +15,7 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from .account_response_cache import private_account_response
 from .analysis.article_fetch import validate_article_url
 from .analysis.article_search import analyze_related_articles
 from .analysis.diagnostics import analysis_id, log_event
@@ -182,6 +183,7 @@ def me(request):
                          "is_developer": user.is_developer})
 
 
+@private_account_response
 @require_GET
 def analyses(request):
     user, error = _history_user_or_error(request)
@@ -201,6 +203,7 @@ def analyses(request):
     return JsonResponse({"analyses": rows}, json_dumps_params={"ensure_ascii": False})
 
 
+@private_account_response
 @require_GET
 def analysis_detail(request, record_id):
     user, error = _history_user_or_error(request)
