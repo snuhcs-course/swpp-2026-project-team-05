@@ -98,13 +98,13 @@ class NewsScreensInstrumentedTest {
 
     @Test
     fun profileHidesGeneratedSocialUsernameAndGuestPromptForSignedInAccount() {
-        val session = AppSession(
+        val session = mutableStateOf(AppSession(
             NewsUser("social-user", null, "reader_0123456789abcdefabcd", false),
             "token", "expiry"
-        )
+        ))
         compose.setContent {
             PortalProfileScreen(
-                session = session,
+                session = session.value,
                 analysisEnabled = false,
                 scrollHapticsEnabled = false, onScrollHaptics = {},
                 onLogin = {}, onTutorial = {}, onLogout = {}, onSources = {}, onAnalysis = {},
@@ -117,6 +117,29 @@ class NewsScreensInstrumentedTest {
         compose.onNodeWithText("reader_0123456789abcdefabcd").assertDoesNotExist()
         compose.onNodeWithText("로그인하면 구독과 저장 목록을 동기화할 수 있어요.").assertDoesNotExist()
         compose.onNodeWithText("로그인 방법").assertIsDisplayed()
+
+        compose.runOnIdle {
+            session.value = session.value.copy(user = session.value.user.copy(email = "social@example.com"))
+        }
+        compose.onNodeWithText("내 계정").assertIsDisplayed()
+        compose.onNodeWithText("social@example.com").assertIsDisplayed()
+        compose.onNodeWithText("reader_0123456789abcdefabcd").assertDoesNotExist()
+    }
+
+    @Test
+    fun profilePreservesChosenUsernameAndEmail() {
+        compose.setContent {
+            PortalProfileScreen(
+                session = AppSession(NewsUser("user", "reader@example.com", "승민", false), "token", "expiry"),
+                analysisEnabled = false,
+                scrollHapticsEnabled = false, onScrollHaptics = {},
+                onLogin = {}, onTutorial = {}, onLogout = {}, onSources = {}, onAnalysis = {},
+                appearanceMode = AppearanceMode.SYSTEM, onAppearance = {}
+            )
+        }
+        compose.onNodeWithText("승민").assertIsDisplayed()
+        compose.onNodeWithText("reader@example.com").assertIsDisplayed()
+        compose.onNodeWithText("내 계정").assertDoesNotExist()
     }
 
     @Test
