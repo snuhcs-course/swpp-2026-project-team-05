@@ -3,8 +3,12 @@ from copy import deepcopy
 from email.message import Message
 from io import BytesIO, StringIO
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
+from textwrap import dedent
 from unittest import TestCase as UnitTestCase
 from unittest.mock import patch
 
@@ -104,6 +108,29 @@ class FooterRecognitionTests(UnitTestCase):
                 opener.return_value.open.return_value = response
                 self.assertEqual(fetch_article(URL)["body"], story.rstrip())
                 self.assertEqual(fallback.call_count, 0 if specialized else 1)
+        # Direct-file CLI remains usable outside the checkout, with no live page.
+        program = dedent('''
+            import sys, runpy, socket
+            from io import BytesIO
+            from email.message import Message
+            from unittest.mock import patch
+            response = BytesIO(b'<html><body>unknown layout</body></html>')
+            response.headers = Message()
+            response.headers.add_header('Content-Type', 'text/html; charset=utf-8')
+            path, body = sys.argv[1:]
+            sys.argv = [path, 'https://n.news.naver.com/mnews/article/437/123456']
+            with patch('urllib.request.build_opener') as opener, \\
+                 patch('socket.getaddrinfo', return_value=[(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))]), \\
+                 patch('trafilatura.extract', return_value=body):
+                opener.return_value.open.return_value = response
+                runpy.run_path(path, run_name='__main__')
+        ''')
+        path = Path(__file__).resolve().parents[1] / "server/analysis/v2/article_fetch.py"
+        with TemporaryDirectory() as directory:
+            result = subprocess.run([sys.executable, "-c", program, str(path), story.rstrip() + FOOTER],
+                cwd=directory, env={**os.environ, "PYTHONPATH": ""}, check=True,
+                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.stdout.strip(), story.rstrip())
 
 
 class FooterImportTests(TestCase):

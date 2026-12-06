@@ -17,7 +17,7 @@ Unknown layouts are intentionally left for review.
 - Inline copyright discussion, isolated controls, similar hosts, unknown trailing
   text and empty remaining articles are preserved. Tested by:
   `tests.test_article_footer_integrity.FooterRecognitionTests.test_ambiguous_or_nonterminal_text_is_preserved`.
-- Specialized and generic fallback extraction share the rule before analysis.
+- Specialized, generic fallback and standalone CLI extraction share the rule before analysis.
   Tested by: `tests.test_article_footer_integrity.FooterRecognitionTests.test_both_extraction_paths_clean_before_analysis`.
 - New contaminated manual imports fail atomically with guidance; identical legacy
   snapshots and ordinary immutability remain supported. Tested by:

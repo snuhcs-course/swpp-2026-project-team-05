@@ -525,6 +525,12 @@ def fetch_article_body(url: str) -> str:
 
 if __name__ == "__main__":
     import argparse
+    import sys
+    from pathlib import Path
+
+    # Preserve direct-file CLI use as well as `python -m ...` now that the
+    # extractor shares its footer policy with the reviewed-dataset importer.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
     parser = argparse.ArgumentParser(description="Print the body of one news URL")
     parser.add_argument("url", help="Article URL")
