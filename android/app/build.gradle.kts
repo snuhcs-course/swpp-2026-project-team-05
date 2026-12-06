@@ -89,6 +89,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Performance Monitoring rewrites network calls; in JVM unit tests (testDebugUnitTest) the rewritten code
+            // needs the Android runtime and fails, so debug builds are not instrumented. Release keeps HTTP traces.
+            if (file("google-services.json").isFile) {
+                configure<com.google.firebase.perf.plugin.FirebasePerfExtension> { setInstrumentationEnabled(false) }
+            }
+        }
         release {
             if (signingProperties != null) {
                 signingConfig = signingConfigs.getByName("release")
