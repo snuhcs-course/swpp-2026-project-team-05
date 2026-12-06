@@ -798,7 +798,8 @@ class NewsScreensInstrumentedTest {
         compose.runOnIdle { step.value = ReaderCoachStep.TAP_FINDING }
         compose.onNodeWithText("하단 설명 보기").performClick()
         compose.runOnIdle { assertEquals(ReaderCoachStep.ANNOTATION_DOCK, step.value) }
-        compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
+        compose.onNodeWithContentDescription("비교 상세 닫기").assertDoesNotExist()
+        compose.onNodeWithText("표현의 특징을 살펴보세요").assertIsDisplayed()
         compose.onNodeWithText("다른 보도와 비교").performClick()
         compose.runOnIdle { assertEquals(ReaderCoachStep.COMPARISON, step.value) }
         compose.onNodeWithText("다른 보도와 비교").assertIsDisplayed()
