@@ -66,6 +66,16 @@ class ExpressionPairTest {
     }
 
     @Test
+    fun excerptCollapsesBlankLinesBetweenParagraphs() {
+        val body = "앞 문장이다.\n\n\n수입이 크게 늘었다.\n\n\n\n\n뒤 문단이다."
+        val s = body.indexOf("수입이")
+        val m = body.indexOf("크게 늘었다")
+        val excerpt = passageExcerpt(body, TextRange(s, s + "수입이 크게 늘었다.".length), TextRange(m, m + 6))!!
+        assertEquals("앞 문장이다.\n수입이 크게 늘었다.\n뒤 문단이다.", excerpt.text)
+        assertEquals("크게 늘었다", excerpt.text.substring(excerpt.marker.first, excerpt.marker.last + 1))
+    }
+
+    @Test
     fun excerptCutsALongNeighbourAndRejectsRangesOutsideTheBody() {
         val body = "가".repeat(300) + ". 핵심 문장이다."
         val s = body.indexOf("핵심")

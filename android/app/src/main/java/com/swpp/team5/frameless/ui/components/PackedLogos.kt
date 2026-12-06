@@ -2,7 +2,10 @@ package com.swpp.team5.frameless.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -38,33 +41,44 @@ internal data class LogoItem(
 
 /**
  * Logos side by side, each tucked under the one before it, so outlets sharing a wording or a view read as one cluster.
- * Each logo sits on a thin ring of the card colour; past [max] logos the rest are counted as "+N".
+ * Each logo sits on a thin ring of the card colour; past [max] logos the rest are counted as "+N". With [spacing] the
+ * logos do not overlap: every logo is shown, [spacing] apart, wrapping onto the next line when needed.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PackedLogos(logos: List<LogoItem>, size: Dp = 24.dp, max: Int = 6) {
-    val shown = logos.take(max)
-    val step = size * 0.55f
+internal fun PackedLogos(logos: List<LogoItem>, size: Dp = 24.dp, max: Int = 6, spacing: Dp? = null) {
     val ring = 1.5.dp
     val shape = RoundedCornerShape(percent = 22)
+    @Composable
+    fun logoBox(logo: LogoItem, modifier: Modifier) {
+        Box(
+            modifier.size(size + ring * 2)
+                .background(Fl.Card, shape)
+                .clip(shape)
+                .then(logo.onClick?.let { open ->
+                    Modifier.clickable(onClick = open).semantics {
+                        logo.label?.let { contentDescription = it }
+                        role = Role.Button
+                    }
+                } ?: Modifier)
+                .then(logo.tag?.let { Modifier.testTag(it) } ?: Modifier),
+            contentAlignment = Alignment.Center
+        ) {
+            PublisherLogo(logo.publisher, Modifier.size(size))
+        }
+    }
+    if (spacing != null) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing), verticalArrangement = Arrangement.spacedBy(spacing)) {
+            logos.forEach { logoBox(it, Modifier) }
+        }
+        return
+    }
+    val shown = logos.take(max)
+    val step = size * 0.55f
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(step * (shown.size - 1) + size + ring * 2).height(size + ring * 2)) {
             shown.forEachIndexed { i, logo ->
-                Box(
-                    Modifier.offset(x = step * i).zIndex((shown.size - i).toFloat())
-                        .size(size + ring * 2)
-                        .background(Fl.Card, shape)
-                        .clip(shape)
-                        .then(logo.onClick?.let { open ->
-                            Modifier.clickable(onClick = open).semantics {
-                                logo.label?.let { contentDescription = it }
-                                role = Role.Button
-                            }
-                        } ?: Modifier)
-                        .then(logo.tag?.let { Modifier.testTag(it) } ?: Modifier),
-                    contentAlignment = Alignment.Center
-                ) {
-                    PublisherLogo(logo.publisher, Modifier.size(size))
-                }
+                logoBox(logo, Modifier.offset(x = step * i).zIndex((shown.size - i).toFloat()))
             }
         }
         if (logos.size > shown.size) {

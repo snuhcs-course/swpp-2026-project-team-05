@@ -137,15 +137,20 @@ internal fun passageExcerpt(
     val cutEnd = end > sentence.end + maxSide
     if (cutStart) start = sentence.start - maxSide
     if (cutEnd) end = sentence.end + maxSide
-    val lead = if (cutStart) "…" else ""
-    val text = lead + body.substring(start, end) + if (cutEnd) "…" else ""
-    val shift = lead.length - start
+    // A run of blank lines between paragraphs (left where images or boxes were) reads as one line break.
+    fun tidy(part: String) = part.replace(BlankLines, "\n")
+    val before = (if (cutStart) "…" else "") + tidy(body.substring(start, sentence.start))
+    val text = before + body.substring(sentence.start, sentence.end) +
+        tidy(body.substring(sentence.end, end)) + if (cutEnd) "…" else ""
+    val shift = before.length - sentence.start
     return PassageExcerpt(
         text,
         (sentence.start + shift) until (sentence.end + shift),
         (marker.start + shift) until (marker.end + shift)
     )
 }
+
+private val BlankLines = Regex("[ \\t]*\\n\\s*")
 
 /** The short name of a wording's tone (server/wording_tone.py); null for no or an unknown tone. */
 internal fun toneLabel(tone: String): String? = when (tone) {
