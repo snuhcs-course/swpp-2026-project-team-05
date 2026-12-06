@@ -146,6 +146,7 @@ import kotlin.math.roundToInt
 private val NewsMarker = Color(0xFFE9E1F5)
 private val NewsTargetMarker = Color(0xFFE5D0F2)
 private val ComparisonContextMarker = Color(0xFFE8E2F0)
+private val AnalysisAnnotationDockHeight = 118.dp
 
 private data class ReaderHighlightColors(
     val finding: Color,
@@ -238,8 +239,11 @@ private fun NewsReaderContent(
     onScrollHaptic: ((Int) -> Unit)?
 ) {
     val uriHandler = LocalUriHandler.current
-    val visibleFindings = remember(analysis, analysisEnabled) {
-        if (analysisEnabled) analysis?.findings.orEmpty().nonOverlappingByScope() else emptyList()
+    val displayableFindings = remember(analysis) {
+        analysis?.findings.orEmpty().nonOverlappingByScope()
+    }
+    val visibleFindings = remember(displayableFindings, analysisEnabled) {
+        if (analysisEnabled) displayableFindings else emptyList()
     }
     val titleFindings = visibleFindings.filter { it.scope == "TITLE" }
     val bodyFindings = visibleFindings.filter { it.scope == "BODY" }
@@ -254,6 +258,8 @@ private fun NewsReaderContent(
         mutableStateOf(false)
     }
     var detailOpen by remember(article.id) { mutableStateOf(false) }
+    // Keep the scroll range stable when a populated dock is hidden.
+    val reserveHiddenAnnotationDockSpace = displayableFindings.isNotEmpty() && selected == null
     // Telemetry (specs/features/telemetry.md): one event each time the comparison sheet opens for a finding.
     LaunchedEffect(detailOpen, selected?.id) {
         if (detailOpen) selected?.let { onComparisonShown(it.comparisons.size) }
@@ -642,6 +648,9 @@ private fun NewsReaderContent(
                         modifier = Modifier.padding(top = 28.dp))
                 }
                 Spacer(Modifier.height(36.dp))
+                if (reserveHiddenAnnotationDockSpace) {
+                    Spacer(Modifier.height(AnalysisAnnotationDockHeight))
+                }
             }
             selected?.let { finding ->
                 AnalysisAnnotationDock(
@@ -922,7 +931,7 @@ internal fun AnalysisAnnotationDock(
     val comparisonCount = content.comparisons.size + content.remainingPublisherCount
     val hasComparisons = comparisonCount > 0
     Column(
-        modifier.fillMaxWidth().height(118.dp)
+        modifier.fillMaxWidth().height(AnalysisAnnotationDockHeight)
             .background(Fl.Card)
             .drawBehind { drawRect(feedbackTint.copy(alpha = .055f * feedback.value)) }
             .testTag("analysis-annotation-dock")

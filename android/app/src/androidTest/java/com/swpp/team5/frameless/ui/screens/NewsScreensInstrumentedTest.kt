@@ -487,6 +487,80 @@ class NewsScreensInstrumentedTest {
     }
 
     @Test
+    fun analysisToggleAtArticleBottomKeepsScrollRangeAndOffsetWhenDockHides() {
+        val paragraphs = (0 until 28).map { index ->
+            if (index == 0) {
+                "문단 $index 에서는 중요한 표현을 사용한 기사의 맥락을 설명합니다."
+            } else {
+                "문단 $index 에서는 사용자가 계속 읽을 수 있도록 충분히 긴 기사 내용을 설명합니다."
+            }
+        }
+        val body = paragraphs.joinToString("\n\n")
+        val marker = "중요한 표현"
+        val markerStart = body.indexOf(marker)
+        val article = ArticleDetail(
+            "article-stable-dock-toggle", publisher, "하단 스크롤 위치 고정", body,
+            NewsCategory.POLITICS, "2026-12-06T00:00:00+09:00",
+            "https://example.com/article-stable-dock-toggle", StoredAnalysisState.READY
+        )
+        val finding = FindingUi(
+            id = "finding-stable-dock-toggle",
+            categories = listOf("D"),
+            scope = "BODY",
+            sentenceRange = TextRange(markerStart, markerStart + marker.length),
+            sentenceText = marker,
+            markerRange = TextRange(markerStart, markerStart + marker.length),
+            markerText = marker,
+            explanation = "표현의 차이를 설명해요.",
+            comparisonOverview = "",
+            comparisons = emptyList()
+        )
+        val readerState = mutableStateOf(
+            ArticleReaderState(
+                articleId = article.id,
+                article = article,
+                analysis = ArticleAnalysisUi(StoredAnalysisState.READY, "reviewed-v1", listOf(finding)),
+                analysisEnabled = true
+            )
+        )
+        compose.setContent {
+            NewsReaderScreen(
+                state = readerState.value,
+                onBack = {}, onRetry = {},
+                onAnalysisEnabled = { enabled ->
+                    readerState.value = readerState.value.copy(analysisEnabled = enabled)
+                },
+                onToggleSaved = { _, _ -> }, savedPending = false, saveError = null
+            )
+        }
+
+        compose.waitForIdle()
+        compose.onNodeWithTag("analysis-annotation-dock").assertIsDisplayed()
+        val reader = compose.onNodeWithTag("article-reader-scroll")
+        repeat(32) {
+            val range = reader.fetchSemanticsNode()
+                .config[SemanticsProperties.VerticalScrollAxisRange]
+            if (range.value() < range.maxValue()) {
+                reader.performTouchInput { swipeUp(durationMillis = 100) }
+                compose.waitForIdle()
+            }
+        }
+        val before = reader.fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue("The article must be scrollable", before.maxValue() > 0f)
+        assertEquals(before.maxValue(), before.value(), 0.5f)
+
+        compose.onNodeWithContentDescription("표현 분석 표시").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("analysis-annotation-dock").assertDoesNotExist()
+        val after = reader.fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+        assertEquals(before.maxValue(), after.maxValue(), 0.5f)
+        assertEquals(before.value(), after.value(), 0.5f)
+    }
+
+    @Test
     fun sourceOnlyMarkerTapsAcknowledgeWithoutOpeningDetails() {
         val body = "위원회는 중징계를 결정했다."
         val marker = "중징계"
