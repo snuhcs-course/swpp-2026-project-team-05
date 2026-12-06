@@ -55,7 +55,10 @@ coverage artifacts. A skipped required job is not a pass.
 ### Production API smoke
 
 Run `python scripts/smoke_release_api.py --output <evidence.json>` against the
-final API deployment. Unlike the historical Iteration 3 smoke, this check must
+final API deployment. The health endpoint must report `status: ok` and URL
+analysis disabled (`analysis_ready: false`, `missing_configuration: []`), as
+defined in [the current compatibility contract](../features/link-analysis.md).
+Unlike the historical Iteration 3 smoke, this check must
 not assume that mutable production data still contains six old article titles.
 It discovers the public corpus and accepts six different articles only when all
 of the following hold:

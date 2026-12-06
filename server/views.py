@@ -26,6 +26,7 @@ from .analysis_history import (HistoryUnavailableError, MAX_HISTORY_ITEMS,
 from .authentication import authenticate, create_session, login_credentials, user_from_request
 from .auth_throttle import auth_errors, complete_login
 from .result_cache import cache_key, load_result, save_result
+from .url_analysis_access import local_url_analysis_enabled, require_local_url_analysis
 
 
 logger = logging.getLogger(__name__)
@@ -132,10 +133,11 @@ def _json_body(request) -> tuple[dict, JsonResponse | None]:
 
 @require_GET
 def health(request):
-    missing = _missing_api_keys()
+    enabled = local_url_analysis_enabled()
+    missing = _missing_api_keys() if enabled else []
     return JsonResponse({
         "status": "ok",
-        "analysis_ready": not missing,
+        "analysis_ready": enabled and not missing,
         "missing_configuration": missing,
     })
 
@@ -213,6 +215,7 @@ def analysis_detail(request, record_id):
     return JsonResponse(row["result"], json_dumps_params={"ensure_ascii": False})
 
 
+@require_local_url_analysis
 @csrf_exempt  # The JSON API does not use cookie-based authentication.
 @require_POST
 def analyze(request):

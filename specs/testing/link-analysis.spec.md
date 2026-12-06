@@ -2,14 +2,14 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Compatibility endpoint; UI retired |
+| Status | Explicit local compatibility; deployed submission disabled |
 | Owner | Analysis |
 | Source requirements | `POST /api/v1/link-analyses`; reader-only stored clusters |
-| Last reviewed | 2026-11-24 |
+| Last reviewed | 2026-12-06 |
 
 ## Scope
 
-A direct compatibility request submits an article link. The server fetches the article, finds up to three same-event
+A direct compatibility request submits an article link from an opted-in local server. The server fetches the article, finds up to three same-event
 articles from other outlets, runs the staged A-G analysis, and stores the result as a cluster whose articles are hidden
 from the feed. Ordinary Web and Android navigation does not expose this request.
 
@@ -20,10 +20,20 @@ from the feed. Ordinary Web and Android navigation does not expose this request.
 
 ## Preconditions
 
-- No sign-in is needed; a developer account has no daily limit.
-- `OPENROUTER_API_KEY` is set for the staged analysis; the discovery pipeline has its own model key.
+- Local execution tests explicitly enable URL analysis and use fake upstreams. No sign-in is needed within that local mode.
+- Hosted/default tests use deployed settings or default local settings, including an attempted local opt-in in hosted settings.
+- Stored-read tests seed a source article and comparison evidence from the Reader contract. They require no provider credentials.
 
 ## Postconditions
+
+### Deployment boundary
+
+- [Acceptance] Both submission paths return `404 ANALYSIS_DISABLED` and `Cache-Control: no-store` by default and in hosted settings, including with the local opt-in enabled on a hosted server. This applies to guest, ordinary and developer requests. Parsing, URL lookup and pipeline work never run.\
+  Tested by: `tests.test_url_analysis_access.UrlAnalysisAccessTests.test_submission_is_disabled_by_default_and_on_deployments`, `tests.test_url_analysis_access.UrlAnalysisAccessTests.test_deployment_signals_and_exact_local_opt_in`.
+- [Acceptance] Disabled health returns HTTP 200 with `status: ok`, `analysis_ready: false` and no missing-key names. A release smoke run fails when URL analysis is enabled and still requires complete article/evidence samples when disabled.\
+  Tested by: `tests.test_url_analysis_access.UrlAnalysisAccessTests.test_disabled_health_does_not_check_model_configuration`, `tests.test_release_smoke.ReleaseSmokeValidationTests.test_release_smoke_requires_disabled_url_analysis_and_valid_reader_evidence`.
+- [Acceptance] With hosted submission disabled, guest and signed-in readers can list and open stored articles, read saved finding text at its source offsets, and open the target article and its stored analysis from the comparison. Reader-only targets stay out of the feed.\
+  Tested by: `tests.test_news_api.NewsApiTests.test_deployed_reader_keeps_articles_findings_and_comparisons_when_submission_is_disabled`.
 
 ### Success
 
@@ -114,4 +124,4 @@ from the feed. Ordinary Web and Android navigation does not expose this request.
 - [x] Product intent and non-goals were reviewed.
 - [x] Assertions come from the specification, not the implementation output.
 - [x] Missing coverage is recorded as `Tip`, not hidden.
-- [x] Open access is bounded by the daily limits; developer accounts are exempt.
+- [x] Public execution is disabled. Opted-in local access keeps the existing per-process limits and developer exception.

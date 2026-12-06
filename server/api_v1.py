@@ -35,6 +35,7 @@ from . import auth_ownership
 from .weather import WeatherUnavailable, weather_snapshot
 from .markets import MarketsUnavailable, market_snapshot
 from .analysis.staged import llm as staged_llm
+from .url_analysis_access import require_local_url_analysis
 from .analysis.staged.link import LinkAnalysisError, analyze_link
 from .analysis.v2.article_fetch import validate_article_url
 from .article_search import MAX_QUERY_LENGTH, MIN_QUERY_LENGTH, normalize_search_query
@@ -598,12 +599,13 @@ def _record_link_use(owner_key: str, user: UserAccount | None, url: str, outcome
     )
 
 
+@require_local_url_analysis
 @csrf_exempt
 @require_POST
 def link_analyses(request):
     """Analyse a pasted article link (staged A-G analysis) and answer the stored source article's id.
 
-    Anyone may call it, signed in or not. Each new analysis searches other outlets and calls a paid model, so a
+    On the opted-in local server, callers can use a guest or signed-in session. Each new analysis calls a paid model, so a
     caller that is not a developer account has a daily limit per client address and all of them share a daily
     total; developer accounts have no limit. A link that is already stored answers at once with status 'existing'
     and never counts. One analysis runs at a time; it takes one to two minutes."""

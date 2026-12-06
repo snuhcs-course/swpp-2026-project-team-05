@@ -7,7 +7,7 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
-from django.test import Client, SimpleTestCase
+from django.test import Client, SimpleTestCase, override_settings
 
 from server.analysis.v2_adapter import PipelineContractError, adapt_v2_result
 from server.analysis.v2.article_input import structure_article_body
@@ -467,6 +467,7 @@ class AdapterTests(SimpleTestCase):
             adapt_v2_result(raw, max_related=2, requested_url=SOURCE_URL)
 
 
+@override_settings(ENABLE_LOCAL_URL_ANALYSIS=True)
 class IntegratedApiTests(SimpleTestCase):
     def setUp(self):
         self.client = Client()

@@ -23,6 +23,8 @@
 
 근거는 [URL 라우팅](../server/urls.py), [레거시 분석 진입점](../server/views.py#L247), [링크 분석 사용량 및 실행](../server/api_v1.py#L563), [기존 분석 테스트](../tests/test_link_analysis.py), [링크 분석 호환 계약](../specs/features/link-analysis.md)이다.
 
+**후속 · 2026-12-06.** 검토 브랜치에서 차단 코드를 구현했다. 운영과 Vercel Preview는 로컬 활성 옵션이 있더라도 두 경로에 `404 ANALYSIS_DISABLED`를 반환한다. Preview 설정을 모의한 로컬 HTTP 서버에서 두 경로의 404와 `no-store`를 확인했고, 저장된 기사 본문·하이라이트·비교 대상 읽기 점검도 통과했다. 전체 Django SQLite 560개 중 546개 통과·PostgreSQL 전용 14개 건너뜀, 별도 PostgreSQL 69개 통과, Web 48개·lint·빌드 통과. 실제 운영 판정은 배포본에서 별도로 진행한다. [차단 및 읽기 회귀 기준](../specs/testing/link-analysis.spec.md#deployment-boundary)
+
 ### R1-02 · 공개 가입의 개인정보 안내와 계정 삭제 경로
 
 **확인된 상태.** 제품 스펙은 계정 삭제를 구현 범위 밖으로 두고 있다. 검토한 Android MY, Web 화면, Django 라우트에 사용자용 계정 삭제 진입점과 API를 찾지 못했다. 기존 계정 데이터는 모델마다 삭제 관계가 다르다. 조회 집계는 계정과 직접 연결된 외래 키 대신 파생된 식별값을 쓰므로 계정 행 삭제만으로 정리 여부를 판단할 수 없다. 스토어에 등록된 안내와 운영팀의 별도 수동 삭제 절차는 미확인이다.
