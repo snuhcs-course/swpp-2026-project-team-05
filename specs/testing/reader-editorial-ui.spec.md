@@ -76,3 +76,10 @@ article-side keys and generic versus specific focus labels.
   behavior persist. Tip: update UI automation for this presentation when
   testing resumes; previous tests asserting initial headline visibility are
   superseded by this explicitly approved interaction.
+
+- The selected finding's dock explanation is present verbatim in the current
+  reference on initial open, independent of the comparison expansion state.
+  Long text wraps in the existing scroll area; blank text adds no paragraph.
+  Other outlets retain their own expanded pair explanation. Tip: add a
+  regression for distinct source/pair texts and initial collapsed state when
+  testing resumes; the user explicitly requested no additional tests now.

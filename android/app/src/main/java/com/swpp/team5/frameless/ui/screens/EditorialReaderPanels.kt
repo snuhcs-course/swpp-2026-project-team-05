@@ -305,6 +305,8 @@ private fun EditorialCurrentReference(
             if (membership.isNotBlank()) Text(membership, fontSize = 11.sp, lineHeight = 18.sp,
                 color = Fl.Muted, modifier = Modifier.padding(top = 7.dp))
         }
+        if (finding.explanation.isNotBlank()) Text(finding.explanation, fontSize = 12.sp, lineHeight = 21.sp,
+            color = Fl.Muted, modifier = Modifier.padding(top = 9.dp).testTag("comparison-current-explanation"))
     }
     if (expanded && selected == -1 && sourcePage != null) EditorialComparisonDetail(sourcePage, current = true,
         headline = currentSection?.takeIf { it.kind == GlanceKind.GROUP }?.headline.orEmpty()) { dismiss() }

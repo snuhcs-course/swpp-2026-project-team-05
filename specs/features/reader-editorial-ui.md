@@ -88,3 +88,11 @@ of base membership. Every other outlet stays outside it, using that outlet’s
 actual evidence marker. Each article remains reachable once. Base is not an
 additional neutral message group. Sheet height and initially collapsed details
 remain unchanged. No stored analysis, API or DB changes are required.
+
+The current reference always includes the selected finding's original explanation
+beneath its phrase, including on initial open and when all comparison details
+are collapsed. It is the same text as the annotation dock, shown fully in the
+sheet's existing scroll region with no extra heading, card or read-more action.
+Other outlets keep their own pair-specific explanations in their expanded detail;
+never substitute or synthesize one explanation for the other. Blank source
+explanation adds no paragraph or reserved spacing.
