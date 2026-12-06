@@ -72,8 +72,7 @@ class ExpressionPairInstrumentedTest {
         compose.onNodeWithText(first.body).assertIsDisplayed()
         compose.onAllNodesWithText("표시하지 않는 요약").assertCountEquals(0)
 
-        compose.onNodeWithContentDescription("다음 비교 기사").performClick()
-        compose.onNodeWithText("2 / 2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("한겨레").performClick()
         compose.onNodeWithText("현재 기사 · 연합뉴스").assertIsDisplayed()
         compose.onNodeWithText(second.body).assertIsDisplayed()
 
@@ -126,7 +125,7 @@ class ExpressionPairInstrumentedTest {
         compose.onAllNodesWithText(bodyOnlyText, substring = true).assertCountEquals(0)
         compose.onNodeWithText("앞 문단이다.\n" + first.body + "\n뒤 문단이다.").assertIsDisplayed()
         compose.onNodeWithText(page.title).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("원문 보기").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("원 기사 바로가기").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("이 기사 읽기").performScrollTo().performClick()
         compose.waitUntil { opened != null }
         assertEquals(page, opened)

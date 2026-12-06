@@ -19,6 +19,7 @@ from .article_images import article_images_payload, safe_image_url, thumbnail_ur
 from .economic_lens import economic_payload
 from .event_issues import frame_payload
 from .view_card import view_card_payload
+from .wording_groups import finding_groups
 from .wording_tone import page_tones, stored_tones
 from .models import (
     AnalysisStatus,
@@ -670,6 +671,7 @@ def article_analysis_payload(article: Article) -> dict:
     for finding in finding_queryset:
         if not _valid_finding(finding, article):
             continue
+        pages = _comparison_pages(finding, article)
         findings.append({
             "id": str(finding.id),
             "categories": finding.categories,
@@ -692,7 +694,8 @@ def article_analysis_payload(article: Article) -> dict:
                 finding.shared_proposition.comparison_overview
                 if finding.shared_proposition_id else ""
             ),
-            "comparison_articles": _comparison_pages(finding, article),
+            "comparison_articles": pages,
+            "wording_groups": finding_groups(article, str(finding.id), [p["article_id"] for p in pages]),
         })
     page_tones([page for finding in findings for page in finding["comparison_articles"]])
     return {

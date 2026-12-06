@@ -137,15 +137,20 @@ internal fun passageExcerpt(
     val cutEnd = end > sentence.end + maxSide
     if (cutStart) start = sentence.start - maxSide
     if (cutEnd) end = sentence.end + maxSide
-    val lead = if (cutStart) "…" else ""
-    val text = lead + body.substring(start, end) + if (cutEnd) "…" else ""
-    val shift = lead.length - start
+    // A run of blank lines between paragraphs (left where images or boxes were) reads as one line break.
+    fun tidy(part: String) = part.replace(BlankLines, "\n")
+    val before = (if (cutStart) "…" else "") + tidy(body.substring(start, sentence.start))
+    val text = before + body.substring(sentence.start, sentence.end) +
+        tidy(body.substring(sentence.end, end)) + if (cutEnd) "…" else ""
+    val shift = before.length - sentence.start
     return PassageExcerpt(
         text,
         (sentence.start + shift) until (sentence.end + shift),
         (marker.start + shift) until (marker.end + shift)
     )
 }
+
+private val BlankLines = Regex("[ \\t]*\\n\\s*")
 
 /** The short name of a wording's tone (server/wording_tone.py); null for no or an unknown tone. */
 internal fun toneLabel(tone: String): String? = when (tone) {
@@ -176,6 +181,10 @@ internal fun glanceHeading(finding: FindingUi, page: ComparisonArticleUi): Strin
  * ([pagesByCategory]). Pages are only reordered.
  */
 internal fun pagesInGlanceOrder(finding: FindingUi): List<ComparisonArticleUi> {
+    finding.groups?.let { groups ->
+        val order = (groups.base + groups.groups.flatMap { g -> g.versions.flatten() }).distinct()
+        return finding.comparisons.sortedBy { page -> order.indexOf(page.articleId).let { if (it < 0) order.size else it } }
+    }
     if (!groupsByTone(finding)) return pagesByCategory(finding.comparisons)
     val order = when (finding.tone) {
         "POS" -> listOf("POS", "FACT", "NEG")
@@ -184,6 +193,66 @@ internal fun pagesInGlanceOrder(finding: FindingUi): List<ComparisonArticleUi> {
     }
     return finding.comparisons.sortedBy { page -> order.indexOf(page.tone).let { if (it < 0) order.size else it } }
 }
+
+/** The label of a message group's stance toward the highlight's target (SemEval-2016 favor / against / none). */
+internal fun stanceLabel(stance: String): String = when (stance) {
+    "AGAINST" -> "비판·우려"
+    "FAVOR" -> "옹호·기대"
+    else -> "중립"
+}
+
+internal enum class GlanceKind { BASE, GROUP, OTHER }
+
+/**
+ * One row of the grouped glance: outlets that share one wording. [pages] are their pager indices (the current
+ * article has none); [phrase] is the shared wording.
+ */
+internal data class GlanceVersion(val pages: List<Int>, val includesCurrent: Boolean, val phrase: String)
+
+/** A section of the grouped glance: the 기준 box, one message group (with [stance] and [headline]), or the rest. */
+internal data class GlanceSection(
+    val kind: GlanceKind,
+    val versions: List<GlanceVersion>,
+    val stance: String = "",
+    val headline: String = ""
+)
+
+/**
+ * The grouped glance of [finding] (pages already in [pagesInGlanceOrder]): the 기준 version, each message group with
+ * its versions, then any page the stored groups do not cover (one row each, so every page stays reachable).
+ * Null when the highlight has no stored groups.
+ */
+internal fun glanceSections(finding: FindingUi): List<GlanceSection>? {
+    val groups = finding.groups ?: return null
+    val index = finding.comparisons.withIndex().associate { (i, page) -> page.articleId to i }
+    val covered = mutableSetOf<String>()
+    fun version(ids: List<String>): GlanceVersion? {
+        val pages = ids.mapNotNull(index::get)
+        val current = finding.currentArticleId.isNotEmpty() && finding.currentArticleId in ids
+        if (pages.isEmpty() && !current) return null
+        covered += ids
+        val phrase = if (current) finding.markerText
+            else pages.firstNotNullOfOrNull { pairEvidence(finding.comparisons[it])?.markerText }.orEmpty()
+        return GlanceVersion(pages, current, phrase)
+    }
+    val sections = mutableListOf<GlanceSection>()
+    version(groups.base)?.let { sections += GlanceSection(GlanceKind.BASE, listOf(it)) }
+    groups.groups.forEach { group ->
+        val versions = group.versions.mapNotNull(::version)
+        if (versions.isNotEmpty()) sections += GlanceSection(GlanceKind.GROUP, versions, group.stance, group.headline)
+    }
+    val rest = finding.comparisons.indices.filter { finding.comparisons[it].articleId !in covered }
+    if (rest.isNotEmpty()) {
+        sections += GlanceSection(GlanceKind.OTHER, rest.map { i ->
+            GlanceVersion(listOf(i), false, pairEvidence(finding.comparisons[i])?.markerText.orEmpty())
+        })
+    }
+    return sections
+}
+
+/** The section a pager page sits in, for the page's own heading. */
+internal fun sectionOfPage(sections: List<GlanceSection>, page: Int): GlanceSection? =
+    sections.firstOrNull { section -> section.versions.any { page in it.pages } }
 
 /** A page's own category label from its stored summary; null when the summary carries none. */
 internal fun pageCategory(page: ComparisonArticleUi): String? = pairEvidence(page)?.let { pairRationale(it.summary)?.first }

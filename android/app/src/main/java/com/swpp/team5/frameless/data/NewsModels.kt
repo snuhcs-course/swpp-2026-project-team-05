@@ -179,8 +179,16 @@ internal data class ApiFinding(
     val explanation: String,
     val comparisonOverview: String,
     val comparisons: List<ApiComparisonArticle>,
-    val tone: String = ""
+    val tone: String = "",
+    val groups: WordingGroupsUi? = null
 )
+/**
+ * One highlight's wordings (server/wording_groups.py): the plainest version (기준) and the other versions grouped by
+ * what they want the reader to take away. A version lists the article ids that share one wording; ids are the
+ * current article's or its comparison pages'. Stance toward [WordingGroupsUi.target]: AGAINST, FAVOR or NONE.
+ */
+internal data class WordingGroupUi(val headline: String, val stance: String, val versions: List<List<String>>)
+internal data class WordingGroupsUi(val target: String, val base: List<String>, val groups: List<WordingGroupUi>)
 /** Economic lens (specs/features/economic-lens.md): the event and each outlet's view of it in its own words. */
 internal data class ApiEconomicView(
     val channels: List<String>,
@@ -242,7 +250,10 @@ internal data class FindingUi(
     val explanation: String,
     val comparisonOverview: String,
     val comparisons: List<ComparisonArticleUi>,
-    val tone: String = ""
+    val tone: String = "",
+    /** Present only when stored for this highlight; ids are [currentArticleId] or a page in [comparisons]. */
+    val groups: WordingGroupsUi? = null,
+    val currentArticleId: String = ""
 )
 
 internal data class ComparisonEvidenceUi(

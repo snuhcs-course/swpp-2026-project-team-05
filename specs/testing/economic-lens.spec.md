@@ -63,12 +63,12 @@ in the reader analysis with the other outlets' views, and its display on the Web
 
 ### Android reader
 
-- [Component] Shared view-card outlet buttons retain 24dp artwork inside a
-  separate 48dp labeled touch target. A held press visibly changes the surround
-  in light and dark themes; cancellation returns to idle without opening an
-  article, and release opens exactly the corresponding article once.\
-  Tested by: `ViewCardPublisherButtonInstrumentedTest.pressFeedbackIsVisibleAndCancelledPressDoesNotNavigate`,
-  `ViewCardPublisherButtonInstrumentedTest.releasingEachLogoOpensOnlyItsOwnArticle`.
+- [Component] The view card is laid out like the comparison glance: the article's view in a top box, then a vertical
+  line with one stop per side. The outlets carrying a label sit under it as a row of 24dp logos, not overlapping and
+  only a few dp apart (as the user asked on 2026-12-06); each logo is labeled `<publisher> 기사 열기` and opens
+  exactly its own article.\
+  Tested by: `PackedLogosInstrumentedTest.eachPackedLogoOpensOnlyItsOwnArticle`,
+  `PackedLogosInstrumentedTest.logosPastTheLimitAreCounted`.
 - [Unit] The analysis decodes the event, this article's views with their title or body ranges (code points mapped to
   UTF-16; a view that no longer matches has none) and the other outlets' views.\
   Tested by: `android/app/src/test/java/com/swpp/team5/frameless/data/NewsAnalysisMapperTest.kt › economicLensDecodesAndMapsTheViewOntoTheArticle`

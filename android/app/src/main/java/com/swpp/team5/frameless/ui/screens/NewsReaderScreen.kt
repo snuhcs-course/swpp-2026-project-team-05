@@ -107,11 +107,13 @@ import com.swpp.team5.frameless.data.ArticleAnalysisUi
 import com.swpp.team5.frameless.data.ArticleDetail
 import com.swpp.team5.frameless.data.ReaderTextAnchor
 import com.swpp.team5.frameless.data.ComparisonArticleUi
+import com.swpp.team5.frameless.data.ComparisonEvidenceUi
 import com.swpp.team5.frameless.data.EconomicLensUi
 import com.swpp.team5.frameless.data.ViewCardItemUi
 import androidx.compose.foundation.layout.widthIn
 import com.swpp.team5.frameless.data.ViewCardUi
-import com.swpp.team5.frameless.ui.components.ViewCardPublisherButton
+import com.swpp.team5.frameless.ui.components.LogoItem
+import com.swpp.team5.frameless.ui.components.PackedLogos
 import com.swpp.team5.frameless.ui.components.PublisherLogo
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -131,6 +133,8 @@ import com.swpp.team5.frameless.ui.theme.FilledPill
 import com.swpp.team5.frameless.ui.theme.Fl
 import com.swpp.team5.frameless.ui.theme.OutlinedPill
 import com.swpp.team5.frameless.ui.theme.SourceLink
+import com.swpp.team5.frameless.ui.theme.ORIGINAL_ARTICLE_LINK
+import androidx.compose.runtime.ReadOnlyComposable
 import com.swpp.team5.frameless.ui.theme.TagPill
 import com.swpp.team5.frameless.ui.viewmodel.ArticleReaderState
 import com.swpp.team5.frameless.ui.viewmodel.ReaderCoachStep
@@ -743,6 +747,7 @@ private fun NewsReaderContent(
             onCoachDone = coach.onFinish,
             sourcePublisher = article.publisher.name,
             sourceLogo = article.publisher,
+            sourcePage = remember(article, finding) { currentArticlePage(article, finding) },
             onReaderEvent = onReaderEvent
         )
     }
@@ -997,6 +1002,8 @@ internal fun FindingDetailSheet(
     onCoachDone: () -> Unit = {},
     sourcePublisher: String = "",
     sourceLogo: PublisherItem? = null,
+    /** The article being read, shown as a page left of the first comparison so its own row opens its passage. */
+    sourcePage: ComparisonArticleUi? = null,
     onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> }
 ) {
     if (finding.comparisons.isEmpty()) return
@@ -1004,12 +1011,16 @@ internal fun FindingDetailSheet(
     @Suppress("NAME_SHADOWING")
     val finding = remember(finding) { finding.copy(comparisons = pagesInGlanceOrder(finding)) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val pagerState = rememberPagerState(pageCount = { finding.comparisons.size })
+    // Pager index = comparison index + lead; with a source page, index 0 is the current article.
+    val lead = if (sourcePage != null) 1 else 0
+    val pagerState = rememberPagerState(initialPage = lead, pageCount = { finding.comparisons.size + lead })
+    val shownComparison = pagerState.currentPage - lead
     // The first page is counted by comparison_open; each later page the reader moves to is one comparison_page.
     LaunchedEffect(pagerState.settledPage) {
-        if (pagerState.settledPage > 0) {
+        val page = pagerState.settledPage - lead
+        if (page > 0) {
             onReaderEvent(TelemetryEvent.COMPARISON_PAGE,
-                mapOf("page" to pagerState.settledPage + 1, "pages" to finding.comparisons.size))
+                mapOf("page" to page + 1, "pages" to finding.comparisons.size))
         }
     }
     val comparisonOverview = finding.comparisonOverview.ifBlank { finding.explanation }
@@ -1019,6 +1030,8 @@ internal fun FindingDetailSheet(
         groupsByTone(finding) ||
             finding.comparisons.any { page -> page.evidence.any { pairRationale(it.summary) != null } }
     }
+    // Stored message groups: the 기준 box and a vertical line of groups replace the tone / category glance.
+    val sections = remember(finding) { glanceSections(finding) }
     val scope = rememberCoroutineScope()
     var dismissing by remember { mutableStateOf(false) }
     val closeSheet: (() -> Unit) -> Unit = { afterClose ->
@@ -1032,6 +1045,11 @@ internal fun FindingDetailSheet(
         }
     }
     val dismissSheet: () -> Unit = { closeSheet {} }
+    val showComparison: (Int) -> Unit = { index -> scope.launch { pagerState.animateScrollToPage(index + lead) } }
+    // The current article's own row opens its page when there is one; otherwise it takes the reader back to it.
+    val showCurrent: () -> Unit = if (sourcePage != null) {
+        { scope.launch { pagerState.animateScrollToPage(0) } }
+    } else dismissSheet
     val handleDismissModifier = downwardDismissModifier(dismissSheet)
     val sectionDismissModifier = downwardDismissModifier(dismissSheet)
     ModalBottomSheet(
@@ -1082,26 +1100,33 @@ internal fun FindingDetailSheet(
                             color = Fl.Ink, modifier = Modifier.testTag("comparison-current-publisher"))
                     }
                 }
-                if (pairRationales) {
-                    // Every outlet's wording of this point at a glance; a row opens that outlet's page.
-                    AllOutletsAtAGlance(finding, sourcePublisher, sourceLogo, pagerState.currentPage) { index ->
-                        scope.launch { pagerState.animateScrollToPage(index) }
+                if (sections != null) {
+                    // Every outlet's wording at a glance, grouped by what it wants to say; a row opens its page.
+                    GroupedGlance(sections, finding, sourcePublisher, sourceLogo, shownComparison,
+                        onCurrent = showCurrent, onSelect = showComparison)
+                } else {
+                    if (!pairRationales && comparisonOverview.isNotBlank()) {
+                        // Stored overview, unchanged; set as a quiet editorial note with a navy rule.
+                        Row(
+                            Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+                                .padding(end = 12.dp, bottom = 12.dp)
+                        ) {
+                            Box(Modifier.width(2.dp).fillMaxHeight()
+                                .background(HomeTokens.Navy.copy(alpha = 0.55f), RoundedCornerShape(1.dp)))
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                comparisonOverview,
+                                fontSize = 13.sp,
+                                lineHeight = 20.sp,
+                                color = Fl.Ink2
+                            )
+                        }
                     }
-                } else if (comparisonOverview.isNotBlank()) {
-                    // Stored overview, unchanged; set as a quiet editorial note with a navy rule.
-                    Row(
-                        Modifier.fillMaxWidth().height(IntrinsicSize.Min)
-                            .padding(end = 12.dp, bottom = 12.dp)
-                    ) {
-                        Box(Modifier.width(2.dp).fillMaxHeight()
-                            .background(HomeTokens.Navy.copy(alpha = 0.55f), RoundedCornerShape(1.dp)))
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            comparisonOverview,
-                            fontSize = 13.sp,
-                            lineHeight = 20.sp,
-                            color = Fl.Ink2
-                        )
+                    // Every outlet's wording of this point at a glance; a row opens that outlet's page. With no page
+                    // navigator, the list is how a reader reaches each page by touch.
+                    if (pairRationales || finding.comparisons.size > 1) {
+                        AllOutletsAtAGlance(finding, sourcePublisher, sourceLogo, shownComparison,
+                            onCurrent = showCurrent, onSelect = showComparison)
                     }
                 }
                 if (coachVisible) {
@@ -1116,64 +1141,31 @@ internal fun FindingDetailSheet(
                         modifier = Modifier.padding(end = 12.dp, bottom = 12.dp),
                         extra = {
                             CoachTermRow("이 기사 읽기", "앱에서 이 기사 전체를 읽어요")
-                            CoachTermRow("원문 보기", "언론사 사이트에서 원문을 열어요")
+                            CoachTermRow(ORIGINAL_ARTICLE_LINK, "언론사 사이트에서 원 기사를 열어요")
                         }
                     )
                 }
             }
-            Box(Modifier.weight(1f, fill = false).fillMaxWidth()) {
-                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top) { index ->
-                    val page = finding.comparisons[index]
-                    NewsComparisonPage(
-                        page = page,
-                        sheetState = sheetState,
-                        onDismiss = dismissSheet,
-                        onOpenArticle = { page -> closeSheet { onOpenArticle(page) } },
-                        hasFloatingNavigator = finding.comparisons.size > 1,
-                        onOriginalOpen = {
-                            onReaderEvent(TelemetryEvent.ORIGINAL_OPEN, mapOf("from" to "comparison"))
-                        }
-                    )
-                }
-                if (finding.comparisons.size > 1) {
-                    val hasPrevious = pagerState.currentPage > 0
-                    val hasNext = pagerState.currentPage < finding.comparisons.lastIndex
-                    Row(
-                        Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
-                            .shadow(6.dp, RoundedCornerShape(50))
-                            .background(HomeTokens.OffWhite.copy(alpha = 0.95f), RoundedCornerShape(50))
-                            .border(1.dp, HomeTokens.Hairline, RoundedCornerShape(50))
-                            .height(48.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            Modifier.size(48.dp).clickable(enabled = hasPrevious) {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(pagerState.currentPage - 1)
-                                }
-                            }.semantics { contentDescription = "이전 비교 기사" },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(painterResource(R.drawable.ic_portal_chevron_left), contentDescription = null,
-                                tint = if (hasPrevious) HomeTokens.Navy else HomeTokens.Hairline,
-                                modifier = Modifier.size(23.dp))
-                        }
-                        Caption("${pagerState.currentPage + 1} / ${finding.comparisons.size}")
-                        Box(
-                            Modifier.size(48.dp).clickable(enabled = hasNext) {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                                }
-                            }.semantics { contentDescription = "다음 비교 기사" },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(painterResource(R.drawable.ic_portal_chevron_right), contentDescription = null,
-                                tint = if (hasNext) HomeTokens.Navy else HomeTokens.Hairline,
-                                modifier = Modifier.size(23.dp))
-                        }
+            // Pages move by swiping or by tapping a row of the glance list above; there is no separate navigator.
+            HorizontalPager(state = pagerState, modifier = Modifier.weight(1f, fill = false).fillMaxWidth(),
+                verticalAlignment = Alignment.Top) { pagerIndex ->
+                val index = pagerIndex - lead
+                val current = index < 0 && sourcePage != null
+                NewsComparisonPage(
+                    page = if (current) sourcePage!! else finding.comparisons[index],
+                    sheetState = sheetState,
+                    onDismiss = dismissSheet,
+                    // The current article is already open behind the sheet: closing the sheet goes back to it.
+                    onOpenArticle = if (current) { _ -> dismissSheet() } else { page -> closeSheet { onOpenArticle(page) } },
+                    current = current,
+                    section = sections?.let {
+                        if (current) it.firstOrNull { s -> s.versions.any(GlanceVersion::includesCurrent) }
+                        else sectionOfPage(it, index)
+                    },
+                    onOriginalOpen = {
+                        onReaderEvent(TelemetryEvent.ORIGINAL_OPEN, mapOf("from" to "comparison"))
                     }
-                }
+                )
             }
         }
     }
@@ -1247,7 +1239,8 @@ private fun NewsComparisonPage(
     sheetState: SheetState,
     onDismiss: () -> Unit,
     onOpenArticle: (ComparisonArticleUi) -> Unit,
-    hasFloatingNavigator: Boolean,
+    section: GlanceSection? = null,
+    current: Boolean = false,
     onOriginalOpen: () -> Unit = {}
 ) {
     val uriHandler = LocalUriHandler.current
@@ -1272,10 +1265,29 @@ private fun NewsComparisonPage(
     Column(
         Modifier.fillMaxWidth().nestedScroll(pullDismissConnection)
             .verticalScroll(scroll, enabled = sheetState.currentValue == SheetValue.Expanded)
-            .padding(bottom = if (hasFloatingNavigator) 64.dp else 16.dp)
+            .padding(bottom = 16.dp)
     ) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
-            rationale?.let { (category, reason) ->
+            if (section != null) {
+                // The page's place in the grouped glance: 기준, or its group's stance and message.
+                when (section.kind) {
+                    GlanceKind.BASE -> {
+                        Text("기준", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = HomeTokens.Navy)
+                        Spacer(Modifier.height(2.dp))
+                        Text(BASE_TITLE, fontSize = 13.sp, lineHeight = 19.sp, color = Fl.Ink)
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    GlanceKind.GROUP -> {
+                        Text(stanceLabel(section.stance), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                            color = stanceColor(section.stance))
+                        Spacer(Modifier.height(2.dp))
+                        Text(section.headline, fontFamily = Fl.Serif, fontSize = 16.sp, lineHeight = 23.sp,
+                            fontWeight = FontWeight.Bold, color = Fl.Ink)
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    GlanceKind.OTHER -> Unit
+                }
+            } else rationale?.let { (category, reason) ->
                 Text(category, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = HomeTokens.Navy)
                 Spacer(Modifier.height(4.dp))
                 Text(reason, fontSize = 13.sp, lineHeight = 19.sp, color = Fl.Ink)
@@ -1284,7 +1296,8 @@ private fun NewsComparisonPage(
             if (speakerLabels.isNotEmpty()) {
                 Caption(speakerLabels.joinToString(" · ") { "$it 표현" }, color = Fl.InkDiff)
             }
-            Caption("${page.publisher.name} · ${formatNewsTimestamp(page.publishedAt)}")
+            Caption((if (current) "현재 기사 · " else "") +
+                "${page.publisher.name} · ${formatNewsTimestamp(page.publishedAt)}")
             Text(title, fontFamily = Fl.Serif, fontSize = 18.sp, lineHeight = 25.sp,
                 fontWeight = FontWeight.Bold, color = Fl.Ink)
             excerpt?.let {
@@ -1301,7 +1314,7 @@ private fun NewsComparisonPage(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FilledPill(text = "이 기사 읽기", onClick = { onOpenArticle(page) })
+                FilledPill(text = if (current) CURRENT_ARTICLE_BACK else "이 기사 읽기", onClick = { onOpenArticle(page) })
                 SourceLink(onClick = {
                     onOriginalOpen()
                     uriHandler.openUri(page.originalUrl)
@@ -1321,6 +1334,7 @@ private fun AllOutletsAtAGlance(
     sourcePublisher: String,
     sourceLogo: PublisherItem?,
     currentPage: Int,
+    onCurrent: () -> Unit,
     onSelect: (Int) -> Unit
 ) {
     val groups = remember(finding) {
@@ -1339,9 +1353,9 @@ private fun AllOutletsAtAGlance(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         GlanceBox(tinted = true) {
-            GlanceRow(sourcePublisher.ifBlank { "현재 기사" }, finding.markerText,
+            GlanceRow(listOf(sourcePublisher.ifBlank { "현재 기사" }), finding.markerText,
                 toneLabel(finding.tone)?.let { "현재 기사 · $it" } ?: "현재 기사",
-                selected = false, onClick = null, logo = sourceLogo)
+                selected = currentPage < 0, onClick = onCurrent, logos = listOfNotNull(sourceLogo))
         }
         groups.forEach { (category, indices) ->
             GlanceBox(tinted = false) {
@@ -1349,15 +1363,113 @@ private fun AllOutletsAtAGlance(
                     Text(category, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = HomeTokens.Navy,
                         modifier = Modifier.padding(start = 4.dp, bottom = 2.dp).semantics { heading() })
                 }
-                indices.forEach { index ->
-                    val page = finding.comparisons[index]
-                    GlanceRow(
-                        page.publisher.name, pairEvidence(page)?.markerText.orEmpty(), "",
-                        selected = index == currentPage, onClick = { onSelect(index) }, logo = page.publisher
-                    )
-                }
+                // Outlets with the very same words share one row, their logos packed together.
+                indices.groupBy { pairEvidence(finding.comparisons[it])?.markerText?.trim().orEmpty().ifEmpty { "#$it" } }
+                    .values.forEach { same ->
+                        val pages = same.map { finding.comparisons[it] }
+                        GlanceRow(
+                            pages.map { it.publisher.name }, pairEvidence(pages.first())?.markerText.orEmpty(), "",
+                            selected = currentPage in same, onClick = { onSelect(same.first()) },
+                            logos = pages.map { it.publisher }
+                        )
+                    }
             }
         }
+    }
+}
+
+internal const val BASE_TITLE = "가장 담담하게 쓴 표현"
+internal const val CURRENT_ARTICLE_BACK = "이 기사로 돌아가기"
+
+/** The article being read as a comparison page: its own passage for [finding], marked like the other outlets'. */
+internal fun currentArticlePage(article: ArticleDetail, finding: FindingUi) = ComparisonArticleUi(
+    articleId = article.id, publisher = article.publisher, title = article.title,
+    publishedAt = article.publishedAt, originalUrl = article.originalUrl, body = article.body,
+    evidence = listOf(ComparisonEvidenceUi(finding.scope, finding.sentenceRange, finding.sentenceText,
+        finding.markerRange, finding.markerText, owner = "", speakerLabel = null, summary = "")),
+    tone = finding.tone
+)
+
+/** A message group's stance colour; red and blue are left out as they read as party colours. */
+@Composable
+@ReadOnlyComposable
+private fun stanceColor(stance: String): Color = when (stance) {
+    "AGAINST" -> if (Fl.IsDark) Color(0xFFF0A27E) else Color(0xFF9A3412)
+    "FAVOR" -> if (Fl.IsDark) Color(0xFF8FD0A8) else Color(0xFF22663F)
+    else -> Fl.Muted
+}
+
+/**
+ * The grouped glance ([glanceSections]): the 기준 box with the plainest wording, then a vertical line with one stop per
+ * message group (stance and headline) and its wordings. A row lists every outlet with that wording (logos packed
+ * together) and opens the first one's page.
+ */
+@Composable
+private fun GroupedGlance(
+    sections: List<GlanceSection>,
+    finding: FindingUi,
+    sourcePublisher: String,
+    sourceLogo: PublisherItem?,
+    currentPage: Int,
+    onCurrent: () -> Unit,
+    onSelect: (Int) -> Unit
+) {
+    @Composable
+    fun versionRow(version: GlanceVersion, framed: Boolean) {
+        val pages = version.pages.map { finding.comparisons[it] }
+        val names = (if (version.includesCurrent) listOf(sourcePublisher.ifBlank { "현재 기사" }) else emptyList()) +
+            pages.map { it.publisher.name }
+        val logos = (if (version.includesCurrent) listOfNotNull(sourceLogo) else emptyList()) + pages.map { it.publisher }
+        // A row shared with other outlets opens the first of them; the current article's own row opens its passage
+        // (or, without a page for it, goes back to it).
+        val currentOnly = version.includesCurrent && pages.isEmpty()
+        GlanceRow(names, version.phrase, if (version.includesCurrent) "현재 기사" else "",
+            selected = currentPage in version.pages || (currentOnly && currentPage < 0),
+            onClick = if (currentOnly) onCurrent else version.pages.firstOrNull()?.let { first -> { onSelect(first) } },
+            logos = logos, framed = framed)
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 12.dp)
+            .testTag("comparison-glance")
+            .semantics { contentDescription = "모든 언론사 표현 한눈에 보기" }
+    ) {
+        val rail = sections.filter { it.kind != GlanceKind.BASE }
+        sections.firstOrNull { it.kind == GlanceKind.BASE }?.let { base ->
+            GlanceBox(tinted = true) {
+                Text("기준 · $BASE_TITLE", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Fl.Ink,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp).semantics { heading() })
+                base.versions.forEach { versionRow(it, framed = false) }
+            }
+        }
+        rail.forEachIndexed { i, section ->
+            val color = if (section.kind == GlanceKind.GROUP) stanceColor(section.stance) else Fl.Line
+            RailStop(color, last = i == rail.lastIndex, modifier = Modifier.testTag("glance-group")) {
+                if (section.kind == GlanceKind.GROUP) {
+                    Text(stanceLabel(section.stance), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = color)
+                    Text(section.headline, fontFamily = Fl.Serif, fontSize = 18.sp, lineHeight = 25.sp,
+                        fontWeight = FontWeight.Bold, color = Fl.Ink, modifier = Modifier.semantics { heading() })
+                } else {
+                    Text("그 밖의 표현", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Muted)
+                }
+                section.versions.forEach { versionRow(it, framed = true) }
+            }
+        }
+    }
+}
+
+/** One stop on the vertical line under a top box: a dot in [color], the line running on unless [last], and content. */
+@Composable
+private fun RailStop(color: Color, last: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Column(Modifier.width(20.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.width(2.dp).height(16.dp).background(Fl.Line))
+            Box(Modifier.padding(top = 2.dp).size(14.dp).border(1.dp, color, RoundedCornerShape(7.dp))
+                .padding(3.dp).background(color, RoundedCornerShape(4.dp)))
+            if (!last) Box(Modifier.width(2.dp).weight(1f).background(Fl.Line))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f).padding(top = 12.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
     }
 }
 
@@ -1373,33 +1485,45 @@ private fun GlanceBox(tinted: Boolean, content: @Composable ColumnScope.() -> Un
     )
 }
 
-/** An outlet's logo (its name when no logo item is known) and its words; the name is the row's accessible label. */
+/**
+ * The outlets that use one wording (their logos packed together, or the name when no logo item is known) and the
+ * words; the names are the row's accessible label. [framed] rows sit on the vertical line as their own small cards.
+ */
 @Composable
 private fun GlanceRow(
-    publisher: String,
+    publishers: List<String>,
     phrase: String,
     note: String,
     selected: Boolean,
     onClick: (() -> Unit)?,
-    logo: PublisherItem? = null
+    logos: List<PublisherItem> = emptyList(),
+    framed: Boolean = false
 ) {
+    val shape = RoundedCornerShape(if (framed) 8.dp else 6.dp)
     Row(
         Modifier.fillMaxWidth()
+            .then(if (framed) Modifier.border(1.dp, if (selected) Fl.InkDiff.copy(alpha = 0.45f) else Fl.Line, shape)
+                else Modifier)
+            .clip(shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .background(if (selected) Fl.TintDiff.copy(alpha = 0.35f) else Color.Transparent, RoundedCornerShape(6.dp))
-            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .background(when {
+                selected -> Fl.TintDiff.copy(alpha = 0.35f)
+                framed -> Fl.Inset
+                else -> Color.Transparent
+            })
+            .padding(horizontal = if (framed) 8.dp else 4.dp, vertical = if (framed) 6.dp else 4.dp)
             .semantics(mergeDescendants = true) {
-                contentDescription = publisher
+                contentDescription = publishers.joinToString(", ")
                 if (onClick != null) role = Role.Button
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (logo != null) {
-            PublisherLogo(logo, Modifier.size(24.dp))
+        if (logos.isNotEmpty()) {
+            PackedLogos(logos.map { LogoItem(it) })
             Spacer(Modifier.width(10.dp))
         } else {
-            Text(publisher, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Ink, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.width(76.dp))
+            Text(publishers.joinToString(", "), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Fl.Ink,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(76.dp))
         }
         Text("“$phrase”", fontFamily = Fl.Serif, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Fl.InkDiff,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -1504,53 +1628,68 @@ private fun EconomicViewRow(view: EconomicViewUi) {
     }
 }
 
-/** What a politics or society article focuses on and how the other outlets lean (server/view_card.py), boxed like the
- *  economic lens. */
+/** A view-card side's colour: favor / against as in the comparison glance, this article's side in the analysis tint. */
+@Composable
+@ReadOnlyComposable
+private fun sideColor(side: String): Color = when (side) {
+    "favor" -> stanceColor("FAVOR")
+    "against" -> stanceColor("AGAINST")
+    "same" -> Fl.InkDiff
+    "opposite" -> Fl.InkSame
+    else -> Fl.Muted
+}
+
+/**
+ * What a politics or society article focuses on and how the other outlets lean (server/view_card.py), laid out like
+ * the comparison glance: the article's view in a top box, then a vertical line with one stop per side (its title as
+ * the label) and, under it, each label with the logos of the outlets carrying it packed together. A logo opens its
+ * article; the publisher name is its accessible label.
+ */
 @Composable
 private fun ViewCard(card: ViewCardUi, onOpenArticle: (String) -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().background(EconomicTint, RoundedCornerShape(8.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-            .semantics { contentDescription = "이 기사의 시각" }
-    ) {
-        Text("이 기사의 시각", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EconomicInk)
-        Spacer(Modifier.height(6.dp))
-        Text(card.sentence, fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink)
-        if (card.sides.isNotEmpty()) {
-            card.sides.forEach { side ->
-                Spacer(Modifier.height(10.dp))
-                Text(side.title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = EconomicInk)
-                if (side.items.isEmpty()) {
-                    Text("없음", fontSize = 12.sp, color = Fl.Muted, modifier = Modifier.padding(start = 8.dp, top = 2.dp))
-                }
+    Column(Modifier.fillMaxWidth().semantics { contentDescription = "이 기사의 시각" }) {
+        Column(
+            Modifier.fillMaxWidth()
+                .background(Fl.TintDiff.copy(alpha = 0.18f), RoundedCornerShape(10.dp))
+                .border(1.dp, Fl.Line, RoundedCornerShape(10.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            Text("이 기사의 시각", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Fl.Ink,
+                modifier = Modifier.semantics { heading() })
+            Spacer(Modifier.height(6.dp))
+            Text(card.sentence, fontFamily = Fl.Serif, fontSize = 15.sp, lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold, color = Fl.Ink)
+            if (card.sides.isEmpty() && card.others.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "다른 언론사  " + card.others.joinToString(" · ") { "${it.label} ${it.count}" },
+                    fontSize = 12.sp, lineHeight = 18.sp, color = Fl.Muted
+                )
+            }
+        }
+        card.sides.forEachIndexed { i, side ->
+            val color = sideColor(side.side)
+            RailStop(color, last = i == card.sides.lastIndex) {
+                Text(side.title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = color,
+                    modifier = Modifier.semantics { heading() })
+                if (side.items.isEmpty()) Text("없음", fontSize = 13.sp, color = Fl.Muted)
                 side.items.forEach { item -> ViewCardItemRow(item, onOpenArticle) }
             }
-        } else if (card.others.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "다른 언론사  " + card.others.joinToString(" · ") { "${it.label} ${it.count}" },
-                fontSize = 12.sp, lineHeight = 18.sp, color = Fl.Muted
-            )
         }
     }
 }
 
-/** One label of a side and, right after it on the same line, the logos of the outlets carrying it; a logo opens its
- *  article (the publisher name is its accessible label). */
-@OptIn(ExperimentalLayoutApi::class)
+/** One label of a side, then the logos of the outlets carrying it in a row, a little apart; each opens its article. */
 @Composable
 private fun ViewCardItemRow(item: ViewCardItemUi, onOpenArticle: (String) -> Unit) {
-    FlowRow(
-        Modifier.fillMaxWidth().padding(start = 4.dp, top = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-        itemVerticalAlignment = Alignment.CenterVertically
-    ) {
-        Text("• ${item.label}", fontSize = 13.sp, lineHeight = 19.sp, color = Fl.Ink,
-            modifier = Modifier.padding(end = 2.dp))
-        item.articles.forEach { article ->
-            ViewCardPublisherButton(article, onOpenArticle)
-        }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(item.label, fontFamily = Fl.Serif, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold,
+            color = Fl.Ink)
+        PackedLogos(item.articles.map { article ->
+            LogoItem(article.publisher, "${article.publisher.name} 기사 열기", "view-card-article-${article.articleId}") {
+                onOpenArticle(article.articleId)
+            }
+        }, spacing = 3.dp)
     }
 }
 

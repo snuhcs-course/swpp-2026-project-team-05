@@ -184,6 +184,32 @@ class NewsApiTests(TestCase):
         source_view = self.client.get(f"/api/v1/articles/{self.source.id}/analysis").json()["findings"][0]
         self.assertEqual("", source_view["comparison_articles"][0]["tone"])
 
+    def test_wording_groups_keep_only_shown_articles_and_valid_groups(self):
+        finding = self._finding()
+        self._comparison(finding, self.target)
+        hidden = self._article(publisher=self.mbc, title="숨김", body="정부는 정책을 빠르게 추진한다.",
+                               published_at=timezone.now(), url="https://example.com/hidden", visible=False)
+        source, target = str(self.source.id), str(self.target.id)
+        self.source.frame_context = {"wording_groups": {str(finding.id): {
+            "target": "정부",
+            "base": [target, str(hidden.id)],
+            "groups": [
+                {"headline": "정부가 서둘렀다", "stance": "AGAINST", "versions": [[source, str(uuid4())]]},
+                {"headline": "숨은 기사만", "stance": "NONE", "versions": [[str(hidden.id)]]},
+                {"headline": "잘못된 태도", "stance": "BAD", "versions": [[target]]},
+            ],
+        }}}
+        self.source.save(update_fields=["frame_context"])
+        view = self.client.get(f"/api/v1/articles/{self.source.id}/analysis").json()["findings"][0]
+        self.assertEqual({"target": "정부", "base": [target], "groups": [
+            {"headline": "정부가 서둘렀다", "stance": "AGAINST", "versions": [[source]]},
+        ]}, view["wording_groups"])
+
+        self.source.frame_context = {}
+        self.source.save(update_fields=["frame_context"])
+        view = self.client.get(f"/api/v1/articles/{self.source.id}/analysis").json()["findings"][0]
+        self.assertIsNone(view["wording_groups"])
+
     def test_public_news_reads_allow_guests_and_disable_personalization(self):
         for path in (
             "/api/v1/publishers",

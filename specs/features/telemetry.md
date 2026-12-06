@@ -62,7 +62,7 @@ compatibility code; that flow has no ordinary-user navigation entry.
 | `analysis_view` | an article's analysis has loaded | `findings`, `with_comparison` (counts), `economic` (flag), `publisher` (publisher code), `ms` |
 | `comparison_open` | the comparison sheet opens for a finding | `pages` (count) |
 | `comparison_page` | the reader moves to a later page of a comparison | `page`, `pages` |
-| `original_open` | 원문 보기 is tapped | `from`: reader, comparison |
+| `original_open` | 원 기사 바로가기 is tapped | `from`: reader, comparison |
 | `economic_card_view` | an economy article's lens card is shown | `stance`: FAVOR, AGAINST, CONCERN, OPTIMISM, NEUTRAL, NONE |
 | `other_outlet_open` | an article is opened from the other-outlets table | — |
 | `save_toggle` | saving or removing succeeds | `saved` (flag) |

@@ -5,6 +5,9 @@ import com.swpp.team5.frameless.data.ComparisonEvidenceUi
 import com.swpp.team5.frameless.data.FindingUi
 import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.data.TextRange
+import com.swpp.team5.frameless.data.WordingGroupUi
+import com.swpp.team5.frameless.data.WordingGroupsUi
+import com.swpp.team5.frameless.data.shownOnly
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -63,6 +66,16 @@ class ExpressionPairTest {
     }
 
     @Test
+    fun excerptCollapsesBlankLinesBetweenParagraphs() {
+        val body = "앞 문장이다.\n\n\n수입이 크게 늘었다.\n\n\n\n\n뒤 문단이다."
+        val s = body.indexOf("수입이")
+        val m = body.indexOf("크게 늘었다")
+        val excerpt = passageExcerpt(body, TextRange(s, s + "수입이 크게 늘었다.".length), TextRange(m, m + 6))!!
+        assertEquals("앞 문장이다.\n수입이 크게 늘었다.\n뒤 문단이다.", excerpt.text)
+        assertEquals("크게 늘었다", excerpt.text.substring(excerpt.marker.first, excerpt.marker.last + 1))
+    }
+
+    @Test
     fun excerptCutsALongNeighbourAndRejectsRangesOutsideTheBody() {
         val body = "가".repeat(300) + ". 핵심 문장이다."
         val s = body.indexOf("핵심")
@@ -84,6 +97,41 @@ class ExpressionPairTest {
         assertNull(glanceHeading(negative, pages[1]))
         val untoned = negative.copy(comparisons = pages.map { it.copy(tone = "") })
         assertTrue(!groupsByTone(untoned))
+    }
+
+    @Test
+    fun storedGroupsOrderThePagesAndPackSameWordingOutletsIntoOneRow() {
+        fun worded(id: String, marker: String) = page(evidence("BODY", "문장 $marker", marker)).copy(articleId = id)
+        val pages = listOf(worded("x", "기타"), worded("c", "상습범"), worded("b", "신고자"), worded("d", "상습범"),
+            worded("e", "간 큰 신고자"))
+        val groups = WordingGroupsUi("신고자", listOf("me", "b"), listOf(
+            WordingGroupUi("신고자들은 범죄자다", "AGAINST", listOf(listOf("c", "d"), listOf("gone"))),
+            WordingGroupUi("뻔뻔한 신고자들이다", "AGAINST", listOf(listOf("e")))
+        ))
+        val stored = finding("신고자 5명", "신고자").copy(comparisons = pages, groups = groups, currentArticleId = "me")
+        val ordered = stored.copy(comparisons = pagesInGlanceOrder(stored))
+        assertEquals(listOf("b", "c", "d", "e", "x"), ordered.comparisons.map { it.articleId })
+
+        val sections = glanceSections(ordered)!!
+        assertEquals(listOf(GlanceKind.BASE, GlanceKind.GROUP, GlanceKind.GROUP, GlanceKind.OTHER), sections.map { it.kind })
+        assertEquals(GlanceVersion(listOf(0), includesCurrent = true, phrase = "신고자"), sections[0].versions.single())
+        assertEquals(listOf(GlanceVersion(listOf(1, 2), false, "상습범")), sections[1].versions)
+        assertEquals("비판·우려", stanceLabel(sections[1].stance))
+        assertEquals("신고자들은 범죄자다", sections[1].headline)
+        assertEquals(listOf(4), sections[3].versions.single().pages)
+        assertEquals("뻔뻔한 신고자들이다", sectionOfPage(sections, 3)?.headline)
+        assertNull(glanceSections(stored.copy(groups = null)))
+    }
+
+    @Test
+    fun groupsKeepOnlyShownArticlesAndVanishWhenNoGroupIsLeft() {
+        val groups = WordingGroupsUi("대상", listOf("a", "hidden"), listOf(
+            WordingGroupUi("하나", "NONE", listOf(listOf("b", "hidden"))),
+            WordingGroupUi("둘", "FAVOR", listOf(listOf("hidden")))
+        ))
+        assertEquals(WordingGroupsUi("대상", listOf("a"), listOf(WordingGroupUi("하나", "NONE", listOf(listOf("b"))))),
+            groups.shownOnly(setOf("a", "b")))
+        assertNull(groups.shownOnly(setOf("a")))
     }
 
     @Test
@@ -154,5 +202,30 @@ class ExpressionPairTest {
         assertEquals("데일리안은 '증가한', 조선일보는 '폭증한'으로 전합니다.", parsed?.second)
         assertNull(pairRationale("요약은 표시하지 않음"))
         assertNull(pairRationale("정도를 강조하는 표현:   "))
+    }
+
+    @Test
+    fun currentArticlePageShowsItsOwnPassageAroundTheHighlight() {
+        val body = "앞 문단이다.\n양측은 조율을 이어가는 중이다.\n뒤 문단이다."
+        val sentenceStart = body.indexOf("양측은")
+        val sentence = "양측은 조율을 이어가는 중이다."
+        val markerStart = body.indexOf("조율을")
+        val finding = FindingUi(
+            "f1", listOf("D"), "BODY", TextRange(sentenceStart, sentenceStart + sentence.length), sentence,
+            TextRange(markerStart, markerStart + "조율을 이어가는 중이다".length), "조율을 이어가는 중이다", "", "",
+            listOf(page(evidence("BODY", "본문", "본문")))
+        )
+        val article = com.swpp.team5.frameless.data.ArticleDetail(
+            "a1", PublisherItem("yna", "연합뉴스", null), "현재 기사 제목", body,
+            com.swpp.team5.frameless.data.NewsCategory.POLITICS, "2026-11-19T09:00:00+09:00",
+            "https://example.com/a1", com.swpp.team5.frameless.data.StoredAnalysisState.READY
+        )
+        val page = currentArticlePage(article, finding)
+        assertEquals("a1", page.articleId)
+        val evidence = pairEvidence(page)!!
+        assertEquals("조율을 이어가는 중이다", evidence.markerText)
+        val excerpt = passageExcerpt(page.body, evidence.sentenceRange, evidence.markerRange)!!
+        assertEquals(body, excerpt.text)
+        assertEquals("조율을 이어가는 중이다", excerpt.text.substring(excerpt.marker.first, excerpt.marker.last + 1))
     }
 }
