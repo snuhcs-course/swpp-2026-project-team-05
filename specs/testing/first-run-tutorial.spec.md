@@ -5,7 +5,7 @@
 | Status | Implemented with documented gaps |
 | Owner | Reader / onboarding feature owner |
 | Source requirements | [`../features/first-run-tutorial.md`](../features/first-run-tutorial.md) |
-| Last reviewed | 2026-12-01 |
+| Last reviewed | 2026-12-06 |
 
 ## Scope
 
@@ -42,17 +42,27 @@ category-label continuity. The removed question-mark action is not a replay entr
   Tested by: `com.swpp.team5.frameless.ui.screens.AlphaFeedbackInstrumentedTest.newsGuideDisappearsWhenReaderTutorialCompletes`,
   `com.swpp.team5.frameless.ui.viewmodel.TutorialViewModelTest.readerGuideFollowsCoachCompletionPersistenceAndExplicitReplay`.
   Tip: retain manual app-shell checks for the MY origin and category exclusions.
-- [Acceptance] Onboarding page 3 lists A–G with the chip label and a one-line
-  summary; a signed-in replay hides `로그인하러 가기`.\
-  Tip: add a Compose UI test that pages to the third page.
-- [Unit] The category examples used by onboarding list A–G once, each with a real chip label.\
+- [Acceptance] The intro presents two highlighted examples, the introduction,
+  and `프레임 내려놓기` on a single screen. The main action is reachable at
+  large font sizes. A signed-in replay hides `로그인하러 가기`.\
+  Tip: check the normal and large font layouts in both appearance modes.
+- [Component] Opening the intro reveals `조세일보`, then `경기일보`, then
+  a short comparison note between them, with equal pauses after the cards.
+  The group holds its position for about one and a half seconds, then moves up
+  together and stays visible. The introduction appears beneath it, followed
+  by footer actions.\
+  Tested by: `com.swpp.team5.frameless.ui.screens.OnboardingScreenTest.comparisonHoldsThenMovesUpWithItsNoteBeforeActionsAppear`
+- [Acceptance] With system animations disabled, the final state is visible
+  immediately and footer actions are reachable.\
+  Tip: check the final state with the animator duration scale off.
+- [Unit] The label guide examples list A–G once, each with a real chip label.\
   Tested by: `com.swpp.team5.frameless.ui.screens.ExpressionLabelGuideTest.guideListsEveryRubricCategoryOnceWithTheChipLabel`
 - [Component] A spotlighted comparison-backed phrase opens the comparison
   sheet directly and advances the coach to its comparison callout, without a
   hidden dock overlay. `하단 설명 보기` still follows the guided dock step.\
   Tested by: `NewsScreensInstrumentedTest.coachExpressionTapAdvancesToTheVisibleComparisonStep`.
   Tip: retain a manual pass of the guided button path in addition to coordinator tests.
-- [Acceptance] `로그인하러 가기` on onboarding page 3 opens the login screen and
+- [Acceptance] `로그인하러 가기` on the intro opens the login screen and
   onboarding does not reappear after closing it.\
   Tip: add an instrumented test around `FrameLESSApp` with fake view models.
 
@@ -90,9 +100,8 @@ category-label continuity. The removed question-mark action is not a replay entr
 
 ### State transitions
 
-- [Acceptance] System Back on an intro page goes to its previous page; Back on
-  the first page completes/dismisses the intro and returns to its origin,
-  including MY for a settings replay.\
+- [Acceptance] The primary action, skip, and system Back dismiss the intro
+  and land at its origin, including MY for a settings replay.\
   Tip: add an `OnboardingScreen`/`FrameLESSApp` navigation test; this behavior
   is not established by the Reader coach's separate Back cases.
 
