@@ -667,10 +667,12 @@ private fun NewsReaderContent(
                 if (finding != null && spotlights.isNotEmpty()) {
                     CoachMarkOverlay(
                         spotlightsInRoot = spotlights,
-                        stepLabel = "1 / 3",
-                        title = "읽는 위치에 맞춰 바뀌어요",
-                        body = "스크롤하면 가까운 보라색 표현의 설명을 아래에 보여줘요. " +
-                            "보라색 표현을 누르면 다른 보도와 바로 비교할 수 있어요.",
+                        step = 1,
+                        totalSteps = if (finding.comparisons.isEmpty()) 2 else 3,
+                        title = "보라색 표현을 눌러보세요",
+                        body = if (finding.comparisons.isNotEmpty())
+                            "읽는 위치에 따라 아래 설명이 바뀌어요. 표현을 누르면 다른 보도와 바로 비교할 수 있어요."
+                        else "읽는 위치에 따라 아래 설명이 바뀌어요. 표현을 눌러 설명을 확인해 보세요.",
                         primaryLabel = "하단 설명 보기",
                         onPrimary = { selectFinding(finding, openComparison = false) },
                         secondaryLabel = "건너뛰기",
@@ -686,11 +688,13 @@ private fun NewsReaderContent(
                     val hasComparisons = finding.comparisons.isNotEmpty()
                     CoachMarkOverlay(
                         spotlightsInRoot = listOfNotNull(annotationDockBounds),
-                        stepLabel = if (hasComparisons) "2 / 3" else "2 / 2",
-                        title = "설명 바에서 비교해요",
-                        body = if (hasComparisons) "라벨은 표현 차이의 종류예요. 이 바를 누르면 다른 보도의 표현을 함께 볼 수 있어요."
-                            else "라벨은 표현 차이의 종류예요. 선택된 표현에 대한 설명을 이곳에서 확인해요.",
-                        primaryLabel = if (hasComparisons) "다음" else "완료",
+                        step = 2,
+                        totalSteps = if (hasComparisons) 3 else 2,
+                        title = "표현의 특징을 살펴보세요",
+                        body = if (hasComparisons)
+                            "하단 라벨은 표현 차이의 종류예요. 다른 언론사는 어떻게 썼는지 이어서 볼 수 있어요."
+                        else "하단 라벨은 표현의 종류예요. 선택한 표현의 설명을 이곳에서 확인할 수 있어요.",
+                        primaryLabel = if (hasComparisons) "다른 보도와 비교" else "완료",
                         onPrimary = {
                             if (hasComparisons) detailOpen = true
                             coach.onAnnotationNext(hasComparisons)

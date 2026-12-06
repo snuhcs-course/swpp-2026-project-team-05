@@ -37,7 +37,6 @@ import com.swpp.team5.frameless.ui.screens.NewsReaderScreen
 import com.swpp.team5.frameless.ui.screens.NewsSavedScreen
 import com.swpp.team5.frameless.ui.screens.OnboardingScreen
 import com.swpp.team5.frameless.ui.screens.PortalBottomBar
-import com.swpp.team5.frameless.ui.screens.PortalAnalysisSettingsScreen
 import com.swpp.team5.frameless.ui.screens.PortalAppearanceSettingsScreen
 import com.swpp.team5.frameless.ui.screens.PortalFollowedPublishersScreen
 import com.swpp.team5.frameless.ui.screens.PortalHomeScreen
@@ -484,6 +483,7 @@ internal fun FrameLESSApp(
                                 ProfilePage.OVERVIEW -> PortalProfileScreen(
                                     session = session,
                                     analysisEnabled = news.reader.analysisEnabled,
+                                    onAnalysisEnabled = news::setAnalysisEnabled,
                                     scrollHapticsEnabled = news.scrollHapticsEnabled,
                                     onScrollHaptics = news::updateScrollHapticsEnabled,
                                     followedCount = news.feed.publishers.count { it.isFollowed },
@@ -494,7 +494,6 @@ internal fun FrameLESSApp(
                                         session?.let { current -> news.logout(current.user.id, auth::logout) }
                                     },
                                     onSources = { profilePage = ProfilePage.SOURCES },
-                                    onAnalysis = { profilePage = ProfilePage.ANALYSIS },
                                     appearanceMode = appearance.mode,
                                     onAppearance = { profilePage = ProfilePage.APPEARANCE },
                                     onReportProblem = BuildConfig.REPORT_EMAIL.takeIf { it.isNotBlank() }?.let { email ->
@@ -520,11 +519,6 @@ internal fun FrameLESSApp(
                                             news.setPublisherSubscription(publisher.code, follow)
                                         }
                                     }
-                                )
-                                ProfilePage.ANALYSIS -> PortalAnalysisSettingsScreen(
-                                    enabled = news.reader.analysisEnabled,
-                                    onEnabled = news::setAnalysisEnabled,
-                                    onBack = { profilePage = ProfilePage.OVERVIEW }
                                 )
                                 ProfilePage.APPEARANCE -> PortalAppearanceSettingsScreen(
                                     mode = appearance.mode,
