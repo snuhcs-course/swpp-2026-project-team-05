@@ -43,8 +43,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -108,7 +106,7 @@ internal enum class PortalTab(val label: String) {
     MY("MY")
 }
 
-internal enum class ProfilePage { OVERVIEW, SOURCES, ANALYSIS, APPEARANCE }
+internal enum class ProfilePage { OVERVIEW, SOURCES, APPEARANCE }
 
 private val PortalAccent: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.primary
 private val PortalPage: Color @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.background
@@ -549,6 +547,7 @@ private fun SearchGlyph() {
 internal fun PortalProfileScreen(
     session: AppSession?,
     analysisEnabled: Boolean,
+    onAnalysisEnabled: (Boolean) -> Unit,
     scrollHapticsEnabled: Boolean,
     onScrollHaptics: (Boolean) -> Unit,
     followedCount: Int = 0,
@@ -556,7 +555,6 @@ internal fun PortalProfileScreen(
     onTutorial: () -> Unit,
     onLogout: () -> Unit,
     onSources: () -> Unit,
-    onAnalysis: () -> Unit,
     appearanceMode: AppearanceMode,
     onAppearance: () -> Unit,
     onReportProblem: (() -> Unit)? = null,
@@ -638,33 +636,23 @@ internal fun PortalProfileScreen(
             )
         }
         item {
-            ProfileAction(
-                "기본 분석 표시",
-                null,
-                onAnalysis,
-                value = if (analysisEnabled) "켜짐" else "꺼짐"
+            ProfileToggle(
+                label = "기본 분석 표시",
+                detail = "기사를 열 때 하이라이트와 주석 표시",
+                icon = R.drawable.ic_portal_compare,
+                enabled = analysisEnabled,
+                onToggle = onAnalysisEnabled,
+                tag = "default-analysis-setting"
             )
         }
         item {
-            Row(
-                Modifier.fillMaxWidth()
-                    .toggleable(value = scrollHapticsEnabled, role = Role.Switch, onValueChange = onScrollHaptics)
-                    .testTag("scroll-haptics-setting")
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("하이라이트 진동", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Fl.Ink,
-                    modifier = Modifier.weight(1f))
-                Text(if (scrollHapticsEnabled) "켜짐" else "꺼짐", fontSize = 12.sp,
-                    color = if (scrollHapticsEnabled) Fl.InkDiff else Fl.Muted,
-                    modifier = Modifier.padding(start = 12.dp, end = 8.dp))
-                Icon(
-                    painterResource(R.drawable.ic_portal_vibration), contentDescription = null,
-                    tint = Fl.Muted, modifier = Modifier.size(15.dp)
-                )
-            }
-            HorizontalDivider(color = PortalLine.copy(alpha = 0.65f), modifier = Modifier.padding(horizontal = 20.dp))
+            ProfileToggle(
+                label = "하이라이트 진동",
+                icon = R.drawable.ic_portal_vibration,
+                enabled = scrollHapticsEnabled,
+                onToggle = onScrollHaptics,
+                tag = "scroll-haptics-setting"
+            )
         }
         item { ProfileSectionLabel("앱") }
         item {
@@ -862,69 +850,35 @@ private fun PublisherManagementSearch(query: String, onQuery: (String) -> Unit) 
 }
 
 @Composable
-internal fun PortalAnalysisSettingsScreen(
+private fun ProfileToggle(
+    label: String,
+    icon: Int,
     enabled: Boolean,
-    onEnabled: (Boolean) -> Unit,
-    onBack: () -> Unit
+    onToggle: (Boolean) -> Unit,
+    tag: String,
+    detail: String? = null
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().background(PortalPage),
-        contentPadding = PaddingValues(bottom = 24.dp)
+    Row(
+        Modifier.fillMaxWidth()
+            .toggleable(value = enabled, role = Role.Switch, onValueChange = onToggle)
+            .testTag(tag)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        item {
-            ProfileDetailHeader(
-                title = "기본 분석 표시",
-                subtitle = "기사를 열 때 표현 분석을 어떻게 보여줄지 정합니다.",
-                onBack = onBack
-            )
-        }
-        item {
-            Row(
-                Modifier.fillMaxWidth().clickable { onEnabled(!enabled) }
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("기사 분석 표시", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)
-                    Text(
-                        if (enabled) "분석이 있는 기사는 하이라이트와 주석을 표시해요."
-                        else "본문만 먼저 보여주고 필요할 때 분석을 켤 수 있어요.",
-                        fontSize = 11.5.sp,
-                        lineHeight = 17.sp,
-                        color = Fl.Muted,
-                        modifier = Modifier.padding(top = 4.dp, end = 16.dp)
-                    )
-                }
-                Switch(
-                    checked = enabled,
-                    onCheckedChange = onEnabled,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Fl.OnAccent,
-                        checkedTrackColor = PortalAccent,
-                        uncheckedThumbColor = Fl.Muted,
-                        uncheckedTrackColor = PortalSoft,
-                        uncheckedBorderColor = PortalLine
-                    )
-                )
+        Column(Modifier.weight(1f)) {
+            Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Fl.Ink)
+            if (detail != null) {
+                Text(detail, fontSize = 11.sp, lineHeight = 16.sp, color = Fl.Muted,
+                    modifier = Modifier.padding(top = 3.dp))
             }
         }
-        item {
-            Column(
-                Modifier.fillMaxWidth().padding(18.dp)
-                    .background(PortalSoft, RoundedCornerShape(14.dp))
-                    .padding(15.dp)
-            ) {
-                Text("언제든 바꿀 수 있어요", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)
-                Text(
-                    "이 설정은 다음 기사부터 적용되며, 기사 안의 분석 토글로도 해당 기사에서 바로 변경할 수 있습니다.",
-                    fontSize = 11.5.sp,
-                    lineHeight = 18.sp,
-                    color = Fl.Muted,
-                    modifier = Modifier.padding(top = 5.dp)
-                )
-            }
-        }
+        Text(if (enabled) "켜짐" else "꺼짐", fontSize = 12.sp,
+            color = if (enabled) Fl.InkDiff else Fl.Muted,
+            modifier = Modifier.padding(start = 12.dp, end = 8.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = Fl.Muted, modifier = Modifier.size(15.dp))
     }
+    HorizontalDivider(color = PortalLine.copy(alpha = 0.65f), modifier = Modifier.padding(horizontal = 20.dp))
 }
 
 @Composable

@@ -756,7 +756,7 @@ height, with external spacing and room to grow for larger text. See
 │           이메일 주소                │
 │──────────────────────────────────────│
 │  구독한 언론사 관리             3곳 › │
-│  기본 분석 표시                켜짐 › │
+│  기본 분석 표시                  켜짐 │
 │  하이라이트 진동                 켜짐 │
 │  화면 설정                기기 설정 › │
 │  튜토리얼 다시 보기                    │
@@ -780,8 +780,11 @@ height, with external spacing and room to grow for larger text. See
 - Logout clears the local token and personalized state, then continues in the
   public Home or current public Reader. Saved becomes its guest sign-in state;
   subscription state is removed from the active UI.
-- Android remembers the last analysis-toggle value locally; Web has no separate
-  toggle or default setting in the implemented baseline.
+- In Android MY, the whole `기본 분석 표시` row directly toggles the current
+  setting, using the same state styling and switch semantics as
+  `하이라이트 진동`. Its caption describes what the default controls.
+  Android remembers the last analysis-toggle value locally. Web has no
+  separate toggle or default setting in the implemented baseline.
 - Appearance is device-local and account-independent. The initial value is
   `기기 설정 사용`; changing it updates the whole app immediately and survives
   process restart without a backend request.

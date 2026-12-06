@@ -19,6 +19,8 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -112,9 +114,9 @@ class NewsScreensInstrumentedTest {
         compose.setContent {
             PortalProfileScreen(
                 session = session.value,
-                analysisEnabled = false,
+                analysisEnabled = false, onAnalysisEnabled = {},
                 scrollHapticsEnabled = false, onScrollHaptics = {},
-                onLogin = {}, onTutorial = {}, onLogout = {}, onSources = {}, onAnalysis = {},
+                onLogin = {}, onTutorial = {}, onLogout = {}, onSources = {},
                 appearanceMode = AppearanceMode.SYSTEM, onAppearance = {}, onAuthMethods = {}
             )
         }
@@ -141,9 +143,9 @@ class NewsScreensInstrumentedTest {
         compose.setContent {
             PortalProfileScreen(
                 session = AppSession(NewsUser("user", "reader@example.com", "승민", false), "token", "expiry"),
-                analysisEnabled = false,
+                analysisEnabled = false, onAnalysisEnabled = {},
                 scrollHapticsEnabled = false, onScrollHaptics = {},
-                onLogin = {}, onTutorial = {}, onLogout = {}, onSources = {}, onAnalysis = {},
+                onLogin = {}, onTutorial = {}, onLogout = {}, onSources = {},
                 appearanceMode = AppearanceMode.SYSTEM, onAppearance = {}
             )
         }
@@ -159,9 +161,9 @@ class NewsScreensInstrumentedTest {
         compose.setContent {
             PortalProfileScreen(
                 session = null,
-                analysisEnabled = false,
+                analysisEnabled = false, onAnalysisEnabled = {},
                 scrollHapticsEnabled = false, onScrollHaptics = {},
-                onLogin = {}, onTutorial = {}, onLogout = {}, onSources = {}, onAnalysis = {},
+                onLogin = {}, onTutorial = {}, onLogout = {}, onSources = {},
                 appearanceMode = AppearanceMode.SYSTEM, onAppearance = {}
             )
         }
@@ -170,6 +172,35 @@ class NewsScreensInstrumentedTest {
         compose.onNodeWithTag("profile-default-avatar").assertIsDisplayed()
         compose.onNodeWithText("로그인하면 구독과 저장 목록을 동기화할 수 있어요.").assertIsDisplayed()
         compose.onNodeWithText("로그인 또는 회원가입").assertIsDisplayed()
+    }
+
+    @Test
+    fun profileTogglesDefaultAnalysisInlineWithoutChangingVibration() {
+        val enabled = mutableStateOf(true)
+        val vibration = mutableStateOf(false)
+        val session = mutableStateOf<AppSession?>(null)
+        compose.setContent {
+            PortalProfileScreen(
+                session = session.value,
+                analysisEnabled = enabled.value,
+                onAnalysisEnabled = { enabled.value = it },
+                scrollHapticsEnabled = vibration.value,
+                onScrollHaptics = { vibration.value = it },
+                onLogin = {}, onTutorial = {}, onLogout = {}, onSources = {},
+                appearanceMode = AppearanceMode.SYSTEM, onAppearance = {}
+            )
+        }
+
+        val analysis = compose.onNodeWithTag("default-analysis-setting")
+        val haptics = compose.onNodeWithTag("scroll-haptics-setting")
+        analysis.assertIsOn().performClick().assertIsOff()
+        compose.onNodeWithText("MY").assertIsDisplayed()
+        haptics.assertIsOff()
+        compose.runOnIdle {
+            session.value = AppSession(NewsUser("user", null, "reader", false), "token", "expiry")
+        }
+        analysis.assertIsOff().performClick().assertIsOn()
+        haptics.assertIsOff()
     }
 
     @Test
@@ -757,18 +788,19 @@ class NewsScreensInstrumentedTest {
                     onFinish = { step.value = null })
             )
         }
-        compose.onNodeWithText("읽는 위치에 맞춰 바뀌어요").assertIsDisplayed()
+        compose.onNodeWithText("보라색 표현을 눌러보세요").assertIsDisplayed()
         tapReaderText(body, finding.markerText)
         compose.runOnIdle { assertEquals(ReaderCoachStep.COMPARISON, step.value) }
         compose.onNodeWithText("다른 보도와 비교").assertIsDisplayed()
         compose.onNodeWithText("3 / 3").assertIsDisplayed()
-        compose.onAllNodesWithText("설명 바에서 비교해요").assertCountEquals(0)
+        compose.onAllNodesWithText("표현의 특징을 살펴보세요").assertCountEquals(0)
         compose.onNodeWithContentDescription("비교 상세 닫기").performClick()
         compose.runOnIdle { step.value = ReaderCoachStep.TAP_FINDING }
         compose.onNodeWithText("하단 설명 보기").performClick()
         compose.runOnIdle { assertEquals(ReaderCoachStep.ANNOTATION_DOCK, step.value) }
-        compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
-        compose.onNodeWithText("다음").performClick()
+        compose.onNodeWithContentDescription("비교 상세 닫기").assertDoesNotExist()
+        compose.onNodeWithText("표현의 특징을 살펴보세요").assertIsDisplayed()
+        compose.onNodeWithText("다른 보도와 비교").performClick()
         compose.runOnIdle { assertEquals(ReaderCoachStep.COMPARISON, step.value) }
         compose.onNodeWithText("다른 보도와 비교").assertIsDisplayed()
     }
