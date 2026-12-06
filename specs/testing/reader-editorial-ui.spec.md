@@ -1,0 +1,50 @@
+# Editorial Reader analysis verification
+
+Intent: implement the approved 2026-12-07 “읽기 중심” proposal using existing
+stored analysis, while preserving every source and grounded comparison route.
+Source: `specs/features/reader-editorial-ui.md`.
+
+Preconditions: a view card with populated and empty groups; a finding with base,
+message groups, same-wording publishers, and an ungrouped comparison; stored context
+and pair explanations. No network or real model is required by deterministic tests.
+
+## Postconditions
+
+- The view summary remains verbatim, initially collapsed, and expanding reveals
+  the actual nonempty groups and article links. Tested by:
+  `ReaderEditorialInstrumentedTest.viewCardDisclosesActualGroupsWithoutEmptySections`.
+- The publisher count deduplicates publishers without conflating them with
+  perspectives; legacy count-only entries require no invented links. Tested by:
+  `ReaderEditorialModelTest.publisherCountUsesDistinctPublishers`;
+  `ReaderEditorialModelTest.legacyCountOnlyCardUsesStoredCounts`.
+- Group construction preserves base, message headlines, same-wording versions,
+  and uncovered pages. Tested by:
+  `ExpressionPairTest.storedGroupsOrderThePagesAndPackSameWordingOutletsIntoOneRow`.
+- Selecting any same-wording publisher shows its own context/explanation and
+  opens that exact complete article after dismissing. Tested by:
+  `ReaderEditorialInstrumentedTest.sameWordingPublishersRemainIndividuallyReadable`.
+- Missing pair explanation adds no substitute from another page; source-only
+  and uncovered rows remain available. Tested by:
+  `ReaderEditorialModelTest.emptySummaryDoesNotBorrowAnotherExplanation`;
+  `ReaderEditorialInstrumentedTest.sourceAndUncoveredRowsStayReachable`.
+- Empty comparisons produce no sheet; long content has a single vertical scroll
+  region and retains its final action. Tested by:
+  `ReaderEditorialInstrumentedTest.emptyComparisonsDoNotOpenSheet`.
+  Tip: inspect long lists and 1.3x font scale on the connected phone.
+- Tapping an open wording row collapses its detail and tapping again restores
+  the same selected publisher, including a shared-wording row. Tested by:
+  `ReaderEditorialInstrumentedTest.openRowCollapsesAndReopensWithoutChangingPublisher`.
+- The current article appears only in its top reference; its base/message
+  membership remains there and shared-wording outlets remain reachable. Tested by:
+  `ReaderEditorialModelTest.currentOnlyRowsAreRemovedButSharedOutletsArePreserved`;
+  `ReaderEditorialInstrumentedTest.currentArticleAppearsOnceWithItsBaseMembership`.
+- Light and dark colors, the top-level spacing and selected inline detail match
+  the approved proposal. Tip: compare connected-phone screenshots in both modes;
+  pixel fidelity is not established by unit tests.
+- Header close, Reader back stack, scroll-synchronized highlighting and in-app
+  comparison navigation remain intact. Tested by:
+  `NewsScreensInstrumentedTest.readerAnnotationOpensFullComparisonDetail`;
+  `NewsViewModelTest.comparisonReaderNavigationPreservesSourceBackStackAndFocus`.
+
+Undefined: this change does not judge or rewrite generated classifications. An
+unknown stance keeps its stored message headline with a neutral visual treatment.

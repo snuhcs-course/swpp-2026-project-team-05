@@ -1,5 +1,10 @@
 # Reader paired expression panel (Android)
 
+> Android presentation updated by the user-approved 2026-12-07 design. See
+> [editorial feature](../features/reader-editorial-ui.md) and
+> [current verification](../testing/reader-editorial-ui.spec.md). The layout-specific
+> descriptions below are historical; grounding and navigation requirements remain.
+
 | Field | Value |
 | --- | --- |
 | Status | Implemented; remaining verification gaps are recorded in the test specification |

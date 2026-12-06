@@ -410,7 +410,7 @@ private fun PublisherBlock(
                 modifier = Modifier.padding(top = 5.dp, bottom = 5.dp)
             )
         } else {
-            PublisherArticleGroup(previews.map { it.teaser() }, onArticle)
+            PublisherArticleGroup(previews.map { it.teaser() }, onArticle = onArticle)
         }
     }
     Spacer(Modifier.fillMaxWidth().height(10.dp).background(Fl.Inset))

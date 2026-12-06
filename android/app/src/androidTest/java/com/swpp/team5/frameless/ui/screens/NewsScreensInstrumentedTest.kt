@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performClick
@@ -125,6 +126,7 @@ class NewsScreensInstrumentedTest {
         compose.onNodeWithText("reader_0123456789abcdefabcd").assertDoesNotExist()
         compose.onNodeWithText("로그인하면 구독과 저장 목록을 동기화할 수 있어요.").assertDoesNotExist()
         compose.onNodeWithText("로그인 방법").assertIsDisplayed()
+        compose.onNode(hasText("기본 분석 표시") and hasText("꺼짐")).assertIsDisplayed()
 
         compose.runOnIdle {
             session.value = session.value.copy(user = session.value.user.copy(email = "social@example.com"))
@@ -670,7 +672,7 @@ class NewsScreensInstrumentedTest {
             text.performTouchInput { click(target) }
             compose.mainClock.advanceTimeBy(48)
             assertFalse("A repeated selection still acknowledges the tap", initialColor == dock.captureToImage().toPixelMap()[5, 12])
-            compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
+            compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
             compose.onNodeWithText("“$marker”").assertIsDisplayed()
             assertEquals(bounds, dock.fetchSemanticsNode().boundsInRoot)
             assertEquals(textBounds, text.fetchSemanticsNode().boundsInRoot)
@@ -679,7 +681,7 @@ class NewsScreensInstrumentedTest {
         }
         compose.mainClock.autoAdvance = true
         compose.onAllNodesWithText("다른 보도", substring = true).assertCountEquals(0)
-        compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
+        compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
     }
 
     @Test
@@ -700,10 +702,10 @@ class NewsScreensInstrumentedTest {
         for ((text, finding) in listOf(body to bodyFinding, body to bodyFinding,
                                       article.title to titleFinding, article.title to titleFinding)) {
             tapReaderText(text, finding.markerText)
-            compose.onNodeWithText("같은 내용을 다른 기사에서는").assertIsDisplayed()
-            compose.onNodeWithText(finding.comparisonOverview).assertIsDisplayed()
+            compose.onNodeWithText("다른 보도와 비교").assertIsDisplayed()
+            compose.onNodeWithTag("comparison-inline-detail").assertIsDisplayed()
             compose.onNodeWithContentDescription("비교 상세 닫기").performClick()
-            compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
+            compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
             compose.onNodeWithText("“${finding.markerText}”").assertIsDisplayed()
             assertEquals(sourceBounds, compose.onNodeWithText(body).fetchSemanticsNode().boundsInRoot)
             assertEquals(dockBounds, compose.onNodeWithTag("analysis-annotation-dock").fetchSemanticsNode().boundsInRoot)
@@ -728,10 +730,10 @@ class NewsScreensInstrumentedTest {
             )
         }
         tapReaderText(body, "위원회")
-        compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
+        compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
         compose.onNodeWithContentDescription("표현 분석 표시").performClick()
         tapReaderText(body, "신속했다")
-        compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
+        compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
         compose.onNodeWithTag("analysis-annotation-dock").assertDoesNotExist()
     }
 
@@ -758,17 +760,17 @@ class NewsScreensInstrumentedTest {
         compose.onNodeWithText("읽는 위치에 맞춰 바뀌어요").assertIsDisplayed()
         tapReaderText(body, finding.markerText)
         compose.runOnIdle { assertEquals(ReaderCoachStep.COMPARISON, step.value) }
-        compose.onNodeWithText("같은 내용을 다른 기사에서는").assertIsDisplayed()
+        compose.onNodeWithText("다른 보도와 비교").assertIsDisplayed()
         compose.onNodeWithText("3 / 3").assertIsDisplayed()
         compose.onAllNodesWithText("설명 바에서 비교해요").assertCountEquals(0)
         compose.onNodeWithContentDescription("비교 상세 닫기").performClick()
         compose.runOnIdle { step.value = ReaderCoachStep.TAP_FINDING }
         compose.onNodeWithText("하단 설명 보기").performClick()
         compose.runOnIdle { assertEquals(ReaderCoachStep.ANNOTATION_DOCK, step.value) }
-        compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
+        compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
         compose.onNodeWithText("다음").performClick()
         compose.runOnIdle { assertEquals(ReaderCoachStep.COMPARISON, step.value) }
-        compose.onNodeWithText("같은 내용을 다른 기사에서는").assertIsDisplayed()
+        compose.onNodeWithText("다른 보도와 비교").assertIsDisplayed()
     }
 
     private fun tapReaderText(text: String, fragment: String) {
@@ -860,27 +862,27 @@ class NewsScreensInstrumentedTest {
         compose.onNodeWithTag("analysis-annotation-dock").assertIsDisplayed()
         compose.onNodeWithText("“$body”").assertIsDisplayed()
         compose.onNodeWithText("다른 보도 2곳", substring = true).assertIsDisplayed()
-        compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
+        compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
 
         compose.onNodeWithText("다른 보도 2곳", substring = true).performClick()
-        compose.onNodeWithText("같은 내용을 다른 기사에서는").assertIsDisplayed()
+        compose.onNodeWithText("다른 보도와 비교").assertIsDisplayed()
         compose.onNodeWithContentDescription("비교 상세 닫기").assertIsDisplayed()
-        compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(1)
+        compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(0)
         compose.onAllNodesWithText("기자 표현").assertCountEquals(0)
-        compose.onAllNodesWithText("속도를 평가하지 않고 확장 상태를 서술해요.").assertCountEquals(0)
+        compose.onNodeWithText("속도를 평가하지 않고 확장 상태를 서술해요.").assertIsDisplayed()
         compose.onAllNodesWithText("1 / 2").assertCountEquals(0)
         compose.onAllNodesWithContentDescription("다음 비교 기사").assertCountEquals(0)
         compose.onNodeWithText("사업 영역 확장").assertIsDisplayed()
 
         // A row of the list at the top moves the pager to that outlet's page.
-        compose.onNodeWithText("“$secondMarker”").performClick()
+        compose.onNodeWithText(secondMarker).performClick()
         compose.onNodeWithText("사업 영역 확대").assertIsDisplayed()
-        compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(1)
-        compose.onNodeWithText("“$targetMarker”").performClick()
+        compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(0)
+        compose.onNodeWithText(targetMarker).performClick()
         compose.onNodeWithText("사업 영역 확장").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("비교 상세 닫기").performClick()
-        compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
+        compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
         compose.onNodeWithTag("analysis-annotation-dock").assertIsDisplayed()
 
         compose.onNodeWithText("다른 보도 2곳", substring = true).performClick()
@@ -1007,7 +1009,7 @@ class NewsScreensInstrumentedTest {
             }
         }
         assertTrue(changed)
-        compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
+        compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
         compose.waitUntil(timeoutMillis = 2_000) {
             (4..20 step 2).any { index ->
                 compose.onAllNodesWithText("“강조표현$index”")
@@ -1025,7 +1027,7 @@ class NewsScreensInstrumentedTest {
         }
         assertEquals(0f, readerScroll.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value())
         compose.onNodeWithText("“강조표현2”").assertIsDisplayed()
-        compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
+        compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
     }
 
     @Test
@@ -1075,7 +1077,7 @@ class NewsScreensInstrumentedTest {
         compose.onNodeWithText("평가·감정이 담긴 표현", substring = true).assertIsDisplayed()
         compose.onNodeWithText("확신·범주화가 드러나는 표현", substring = true).assertIsDisplayed()
         compose.onAllNodesWithText("곳과 비교", substring = true).assertCountEquals(0)
-        compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
+        compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
 
         compose.onNodeWithText("지역별 반응").performTouchInput { click() }
         compose.onNodeWithText("“$marker”").assertIsDisplayed()
@@ -1268,15 +1270,15 @@ class NewsScreensInstrumentedTest {
         setSummaryReader(summaryArticle("article-route", body), listOf(finding)) { opened = it }
 
         compose.onNodeWithText("다른 보도 2곳", substring = true).performClick()
-        compose.onNodeWithText("같은 내용을 다른 기사에서는").assertIsDisplayed()
+        compose.onNodeWithText("다른 보도와 비교").assertIsDisplayed()
         compose.onNodeWithContentDescription("비교 상세 닫기").assertIsDisplayed()
-        compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(1)
-        compose.onNodeWithText("1 / 2").assertIsDisplayed()
+        compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(0)
+        compose.onNodeWithContentDescription("MBC").assertIsDisplayed()
         // The fixed annotation dock remains visible behind the detail sheet by design.
         compose.onAllNodesWithText(finding.explanation).assertCountEquals(1)
 
         compose.onNodeWithContentDescription("비교 상세 닫기").performClick()
-        compose.onAllNodesWithText("같은 내용을 다른 기사에서는").assertCountEquals(0)
+        compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
         compose.onAllNodesWithText("비교 포인트").assertCountEquals(0)
 
         compose.onNodeWithText("다른 보도 2곳", substring = true).performClick()

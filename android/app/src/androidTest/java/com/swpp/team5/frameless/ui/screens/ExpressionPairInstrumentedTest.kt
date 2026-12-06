@@ -63,17 +63,17 @@ class ExpressionPairInstrumentedTest {
             )
         }
 
-        compose.onNodeWithText("같은 내용을 다른 기사에서는").assertIsDisplayed()
-        compose.onNodeWithText(categoryLabel("D")).assertIsDisplayed()
-        compose.onNodeWithText(categoryLabel("C")).assertIsDisplayed()
-        compose.onNodeWithText("현재 기사 · 연합뉴스").assertIsDisplayed()
-        compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(1)
+        compose.onNodeWithText("다른 보도와 비교").assertIsDisplayed()
+        compose.onNodeWithText("“$sourceMarker”").assertIsDisplayed()
+        compose.onNodeWithText(first.body).assertIsDisplayed()
+        compose.onNodeWithText("연합뉴스 · 현재 기사").assertIsDisplayed()
+        compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(0)
         compose.onAllNodesWithText(PAIR_HEADING).assertCountEquals(0)
         compose.onNodeWithText(first.body).assertIsDisplayed()
-        compose.onAllNodesWithText("표시하지 않는 요약").assertCountEquals(0)
+        compose.onNodeWithText("표시하지 않는 요약").assertIsDisplayed()
 
         compose.onNodeWithContentDescription("한겨레").performClick()
-        compose.onNodeWithText("현재 기사 · 연합뉴스").assertIsDisplayed()
+        compose.onNodeWithText("연합뉴스 · 현재 기사").assertIsDisplayed()
         compose.onNodeWithText(second.body).assertIsDisplayed()
 
         compose.onNodeWithText("이 기사 읽기").performClick()

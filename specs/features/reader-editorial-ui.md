@@ -1,0 +1,62 @@
+# Editorial Reader analysis (Android)
+
+User-approved design: 2026-12-07, the interactive “읽기 중심” proposal. This
+supersedes the timeline, framed glance list and separate comparison-page layout
+in `reader-expression-pair.md`. Existing analysis content and navigation remain
+authoritative; no DB, API, analysis or scroll-selection change is required.
+
+## Article view
+
+Show the stored “이 기사의 시각” summary between quiet horizontal separators,
+with a small label and 16sp/26sp sans-serif summary. Initially show up to three
+publisher logos and “다른 보도 N곳”. N counts distinct publishers, not distinct
+perspectives. Tapping this row expands the actual stored groups and their labels;
+omit empty groups. All publishers remain accessible and open their exact article.
+Do not truncate the summary or generate replacement prose. A legacy count-only
+card may show its stored labels/counts without inventing links.
+
+When an economy article has both a view card and economic lens, keep the detailed
+economic lens inside this disclosure instead of stacking two analysis boxes above
+the body. Without a view card the existing economic lens remains available as before.
+
+## Sentence comparison
+
+Use the heading “다른 보도와 비교”, a fixed close action, a compact current-outlet
+and source-expression reference, and one vertically scrollable comparison list.
+Use no timeline, nested outline boxes, separate full article region or floating
+pager. Keep the approved neutral light/dark surfaces and purple selected expression.
+
+Preserve the actual stored base, message headlines, stance and same-wording
+versions. Group titles are data-driven, not fixed positive/neutral/negative tabs.
+Pages outside stored groups remain reachable in the fallback section. Without
+groups use the existing tone/category grouping, or a plain publisher list.
+
+Selecting a wording opens its context and pair-specific explanation immediately
+under that row. Same-wording publishers share a row, but every publisher has its
+own labelled selector, so each underlying article can be read. The source row can
+show its own passage and return to the already open Reader. A horizontal swipe
+still moves between comparisons; selecting another row updates the same selected
+page state. Selection is keyed to the current finding, initially the first
+comparison, and never retains a previous finding's index.
+
+Tapping the open wording row/chevron again collapses its context without closing
+the sheet. Tapping it once more restores that same publisher's context; choosing
+a publisher or swiping always opens the newly selected comparison.
+
+Show the current article only in the top reference. Its base/message membership
+appears as a quiet label there. Do not repeat a current-only version in the other
+outlet list. If other outlets share its wording, keep those outlets and their
+individual selectors in the list. Omit groups left empty by this presentation
+filter; the stored grouping and comparison pages remain unchanged.
+
+The context uses the existing grounded passage excerpt and marker; the explanation
+is the selected page's stored evidence summary (structured prefixes may be parsed
+by the existing formatter). Never reuse another page's explanation. Keep the article
+title available in the expanded detail and “이 기사 읽기” closing the sheet before
+navigating, with the full original page object and its evidence. No external-original
+link is added. The current-source action remains “이 기사로 돌아가기”.
+
+Close/back/downward pull preserve the existing Reader and scroll position. Only
+pulling downward at the top of the list dismisses it. Large text and long content
+wrap/scroll rather than hiding publishers or actions. Empty comparisons open no
+sheet. Coach completion and comparison-page telemetry retain their existing roles.

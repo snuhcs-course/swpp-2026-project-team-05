@@ -222,12 +222,17 @@ internal fun NewsFeedScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (state.isSearchOpen) {
-                    if (normalizedSearch.isNotEmpty()) SearchFilter.entries.forEach { filter ->
-                        SearchFilterTab(
-                            label = filter.label,
-                            selected = state.searchFilter == filter,
-                            onClick = { onSearchFilter(filter) }
-                        )
+                    if (normalizedSearch.isNotEmpty()) {
+                        Row(Modifier.fillMaxWidth().selectableGroup()) {
+                            SearchFilter.entries.forEach { filter ->
+                                SearchFilterTab(
+                                    label = filter.label,
+                                    selected = state.searchFilter == filter,
+                                    onClick = { onSearchFilter(filter) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
                     }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -462,20 +467,6 @@ private fun SearchResultsFeed(
             onAction = { onRetrySection(selectedFilter) }
         )
         else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize().background(HomeTokens.OffWhite)) {
-            item {
-                Row(
-                    Modifier.fillMaxWidth().background(Fl.Inset)
-                        .padding(horizontal = 18.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "‘$query’ · ${selectedFilter.label} 기사 검색",
-                        color = Fl.Muted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
             when {
                 selected.error != null -> {
                     item(key = "error-${selected.filter.name}") {
@@ -512,8 +503,9 @@ private fun SearchResultsFeed(
                 }
             }
             itemsIndexed(selected.items, key = { _, article -> "${selected.filter.name}-${article.id}" }) { index, article ->
-                if (index > 0) FeedRowDivider()
-                ArticleFeedRow(article = article, onClick = { onArticle(article.id) })
+                if (index > 0) HorizontalDivider(color = Fl.Line.copy(alpha = 0.65f),
+                    modifier = Modifier.padding(horizontal = 20.dp))
+                SearchResultRow(article = article, onClick = { onArticle(article.id) })
             }
             when {
                 selected.isLoadingMore -> {
@@ -563,6 +555,24 @@ private fun SearchResultsFeed(
 }
 
 @Composable
+private fun SearchResultRow(article: ArticleSummary, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text(article.title, fontSize = 15.5.sp, lineHeight = 22.sp,
+            fontWeight = FontWeight.SemiBold, color = Fl.Ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(listOf(article.publisher.name, article.category.label).filter(String::isNotBlank).joinToString(" · "),
+            fontSize = 11.sp, lineHeight = 16.sp, color = Fl.Muted)
+        article.searchExcerpt?.takeIf(String::isNotBlank)?.let { excerpt ->
+            Text(excerpt, fontSize = 12.sp, lineHeight = 18.sp,
+                color = Fl.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
 private fun SearchHeader(
     value: String,
     onValue: (String) -> Unit,
@@ -581,48 +591,50 @@ private fun SearchHeader(
             Icon(painterResource(R.drawable.ic_portal_arrow_back), contentDescription = null,
                 tint = Fl.Ink, modifier = Modifier.size(23.dp))
         }
-        BasicTextField(
-            value = value,
-            onValueChange = onValue,
-            singleLine = true,
-            textStyle = androidx.compose.ui.text.TextStyle(
-                color = Fl.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium
-            ),
-            cursorBrush = SolidColor(Fl.Accent),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                .background(Fl.Inset, RoundedCornerShape(14.dp))
-                .focusRequester(focusRequester)
-                .semantics { contentDescription = "기사 검색어" },
-            decorationBox = { input ->
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(painterResource(R.drawable.ic_portal_search), contentDescription = null,
-                        tint = Fl.Muted, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(9.dp))
-                    Box(Modifier.weight(1f)) {
+        Row(
+            Modifier.weight(1f).heightIn(min = 48.dp)
+                .background(Fl.Inset, RoundedCornerShape(12.dp)).padding(start = 13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(painterResource(R.drawable.ic_portal_search), contentDescription = null,
+                tint = Fl.Muted, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(9.dp))
+            BasicTextField(
+                value = value,
+                onValueChange = onValue,
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(
+                    color = Fl.Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium
+                ),
+                cursorBrush = SolidColor(Fl.Accent),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
+                modifier = Modifier.weight(1f).padding(vertical = 10.dp)
+                    .focusRequester(focusRequester)
+                    .semantics { contentDescription = "기사 검색어" },
+                decorationBox = { input ->
+                    Box {
                         if (value.isEmpty()) Text(
-                            "기사, 언론사, 본문 검색",
-                            color = Fl.Muted,
-                            fontSize = 14.sp
+                            "기사, 언론사, 본문 검색", color = Fl.Muted, fontSize = 14.sp,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
                         input()
                     }
                 }
+            )
+            if (value.isNotEmpty()) {
+                IconButton(onClick = {
+                    onValue("")
+                    focusRequester.requestFocus()
+                }, modifier = Modifier.semantics {
+                    contentDescription = "검색어 지우기"
+                }) {
+                    Icon(painterResource(R.drawable.ic_portal_close), contentDescription = null,
+                        tint = Fl.Muted, modifier = Modifier.size(17.dp))
+                }
+            } else {
+                Spacer(Modifier.width(48.dp))
             }
-        )
-        if (value.isNotEmpty()) {
-            IconButton(onClick = { onValue("") }, modifier = Modifier.semantics {
-                contentDescription = "검색어 지우기"
-            }) {
-                Icon(painterResource(R.drawable.ic_portal_close), contentDescription = null,
-                    tint = Fl.Ink2, modifier = Modifier.size(21.dp))
-            }
-        } else {
-            Spacer(Modifier.width(48.dp))
         }
     }
 }
@@ -662,15 +674,13 @@ private fun CategoryTab(
 private fun SearchFilterTab(
     label: String,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        Modifier.padding(end = 12.dp)
-            .width(52.dp)
-            .height(44.dp)
-            .clickable(onClick = onClick)
+        modifier.heightIn(min = 44.dp)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .semantics {
-                role = Role.Tab
                 contentDescription = "$label 검색 필터"
             },
         verticalArrangement = Arrangement.Bottom,
@@ -679,13 +689,14 @@ private fun SearchFilterTab(
         Text(
             label,
             modifier = Modifier.padding(vertical = 8.dp),
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             color = if (selected) Fl.Ink else Fl.Muted,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
         )
         Box(
-            Modifier.fillMaxWidth().height(2.dp).background(
-                if (selected) Fl.Accent else androidx.compose.ui.graphics.Color.Transparent
+            Modifier.width(22.dp).height(2.dp).background(
+                if (selected) Fl.InkDiff else androidx.compose.ui.graphics.Color.Transparent,
+                RoundedCornerShape(1.dp)
             )
         )
     }

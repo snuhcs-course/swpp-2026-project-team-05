@@ -319,15 +319,17 @@ internal fun PortalHomeScreen(
             discoveryFeedItems(latestBlocks, "major", onArticle)
         }
         item {
-            Spacer(Modifier.fillMaxWidth().height(8.dp).background(PortalSoft))
+            HorizontalDivider(color = PortalLine.copy(alpha = 0.65f),
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp))
             Row(
-                Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 12.dp, bottom = 4.dp),
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("구독한 언론사", fontSize = 16.sp, fontWeight = FontWeight.Bold,
                     color = Fl.Ink, modifier = Modifier.weight(1f))
-                androidx.compose.material3.TextButton(onClick = onSubscriptions) {
-                    Text("구독 관리", fontSize = 11.5.sp, color = Fl.Muted)
+                Row(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onSubscriptions),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("구독 관리", fontSize = 12.sp, color = Fl.Muted)
                     Icon(painterResource(R.drawable.ic_portal_chevron_right), contentDescription = null,
                         tint = Fl.Muted, modifier = Modifier.size(15.dp))
                 }
@@ -336,34 +338,30 @@ internal fun PortalHomeScreen(
         if (subscribedPublishers.isNotEmpty()) {
             item {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth().selectableGroup()
                 ) {
                     items(subscribedPublishers, key = PublisherItem::code) { publisher ->
                         val active = publisher.code == (selectedPublisherCode ?: subscribedPublishers.first().code)
                         Column(
-                            modifier = Modifier.width(68.dp)
+                            modifier = Modifier.width(56.dp).heightIn(min = 56.dp)
                                 .selectable(selected = active, role = Role.Tab,
                                     onClick = { onSelectPublisher(publisher.code) })
                                 .semantics { contentDescription = "${publisher.name} 구독 뉴스" }
                                 .padding(vertical = 3.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Box(
-                                modifier = Modifier.size(54.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                PublisherLogo(publisher, Modifier.size(44.dp))
-                            }
+                            PublisherLogo(publisher, Modifier.size(29.dp))
                             Text(publisher.name, fontSize = 11.sp,
                                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (active) Fl.Ink else Fl.Muted,
+                                color = if (active) Fl.InkDiff else Fl.Muted,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(top = 4.dp))
-                            Box(Modifier.height(4.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                if (active) Box(Modifier.size(12.dp, 1.5.dp)
-                                    .background(Fl.Ink.copy(alpha = 0.65f), RoundedCornerShape(1.dp)))
+                            Box(Modifier.padding(top = 3.dp).height(4.dp).fillMaxWidth(),
+                                contentAlignment = Alignment.Center) {
+                                if (active) Box(Modifier.size(15.dp, 2.dp)
+                                    .background(Fl.InkDiff, RoundedCornerShape(1.dp)))
                             }
                         }
                     }
@@ -402,8 +400,9 @@ internal fun PortalHomeScreen(
             }
             subscribedArticles.isEmpty() -> item { EmptyPortalSection("구독한 언론사의 새 기사를 기다리고 있어요") }
             else -> item {
-                Box(Modifier.padding(horizontal = 18.dp)) {
-                    PublisherArticleGroup(subscribedArticles.map { it.teaser() }, onArticle)
+                Box(Modifier.padding(horizontal = 20.dp)) {
+                    PublisherArticleGroup(subscribedArticles.map { it.teaser() },
+                        publisherByline = subscribedArticles.first().publisher.name, onArticle = onArticle)
                 }
             }
         }
@@ -576,19 +575,19 @@ internal fun PortalProfileScreen(
         item {
             Text(
                 "MY",
-                fontSize = 25.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
                 color = Fl.Ink,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
             )
         }
         item {
             Row(
-                Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 22.dp),
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 18.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(44.dp).background(Fl.Inset, CircleShape),
+                    Modifier.size(41.dp).background(Fl.Inset, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     if (chosenName == null) {
@@ -602,7 +601,7 @@ internal fun PortalProfileScreen(
                 Column(Modifier.padding(start = 14.dp).weight(1f)) {
                     Text(
                         accountName,
-                        fontSize = 17.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Fl.Ink,
                         maxLines = 1,
@@ -621,25 +620,29 @@ internal fun PortalProfileScreen(
                     }
                 }
             }
+            HorizontalDivider(color = PortalLine.copy(alpha = 0.65f), modifier = Modifier.padding(horizontal = 20.dp))
         }
+        if (session == null || onAuthMethods != null) item { ProfileSectionLabel("계정") }
         if (session == null) {
-            item { ProfileAction("로그인 또는 회원가입", "저장·구독 동기화", onLogin, showDivider = false) }
+            item { ProfileAction("로그인 또는 회원가입", null, onLogin) }
         } else if (onAuthMethods != null) {
-            item { ProfileAction("로그인 방법", "이메일 인증 · 소셜 계정 연결", onAuthMethods, showDivider = false) }
+            item { ProfileAction("로그인 방법", null, onAuthMethods) }
         }
         item { ProfileSectionLabel("뉴스 설정") }
         item {
             ProfileAction(
                 "구독한 언론사 관리",
-                if (session == null) "로그인 후 설정할 수 있어요" else "${followedCount}개 언론사 구독 중",
-                onSources
+                null,
+                onSources,
+                value = if (session == null) "로그인 필요" else "${followedCount}곳"
             )
         }
         item {
             ProfileAction(
                 "기본 분석 표시",
-                if (analysisEnabled) "기사에서 분석을 바로 표시해요" else "분석을 접은 상태로 열어요",
-                onAnalysis
+                null,
+                onAnalysis,
+                value = if (analysisEnabled) "켜짐" else "꺼짐"
             )
         }
         item {
@@ -647,40 +650,36 @@ internal fun PortalProfileScreen(
                 Modifier.fillMaxWidth()
                     .toggleable(value = scrollHapticsEnabled, role = Role.Switch, onValueChange = onScrollHaptics)
                     .testTag("scroll-haptics-setting")
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(Modifier.weight(1f).padding(end = 16.dp)) {
-                    Text("진동 기능", fontSize = 15.sp, color = Fl.Ink)
-                    Text("하이라이트가 바뀔 때 진동으로 알려줘요.", fontSize = 11.sp, lineHeight = 17.sp,
-                        color = Fl.Muted, modifier = Modifier.padding(top = 4.dp))
-                }
-                Switch(
-                    checked = scrollHapticsEnabled,
-                    onCheckedChange = null,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Fl.OnAccent,
-                        checkedTrackColor = PortalAccent,
-                        uncheckedThumbColor = Fl.Muted,
-                        uncheckedTrackColor = PortalSoft,
-                        uncheckedBorderColor = PortalLine
-                    )
+                Text("하이라이트 진동", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Fl.Ink,
+                    modifier = Modifier.weight(1f))
+                Text(if (scrollHapticsEnabled) "켜짐" else "꺼짐", fontSize = 12.sp,
+                    color = if (scrollHapticsEnabled) Fl.InkDiff else Fl.Muted,
+                    modifier = Modifier.padding(start = 12.dp, end = 8.dp))
+                Icon(
+                    painterResource(R.drawable.ic_portal_vibration), contentDescription = null,
+                    tint = Fl.Muted, modifier = Modifier.size(15.dp)
                 )
             }
+            HorizontalDivider(color = PortalLine.copy(alpha = 0.65f), modifier = Modifier.padding(horizontal = 20.dp))
         }
         item { ProfileSectionLabel("앱") }
         item {
             ProfileAction(
                 "화면 설정",
-                when (appearanceMode) {
-                    AppearanceMode.SYSTEM -> "기기 설정 사용"
+                null,
+                onAppearance,
+                value = when (appearanceMode) {
+                    AppearanceMode.SYSTEM -> "기기 설정"
                     AppearanceMode.LIGHT -> "라이트 모드"
                     AppearanceMode.DARK -> "다크 모드"
-                },
-                onAppearance
+                }
             )
         }
-        item { ProfileAction("튜토리얼 다시 보기", "FrameLESS 읽는 법", onTutorial,
+        item { ProfileAction("튜토리얼 다시 보기", null, onTutorial,
             showDivider = onReportProblem != null || BuildConfig.DEBUG || session != null) }
         onReportProblem?.let { report ->
             item { ProfileAction("문제 신고", "앱 버전과 기기 정보를 붙여 메일로 보내요", report,
@@ -975,11 +974,10 @@ private fun ProfileSectionLabel(text: String) {
     Text(
         text,
         fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         color = Fl.Muted,
-        letterSpacing = 0.6.sp,
-        modifier = Modifier.fillMaxWidth().background(PortalSoft)
-            .padding(horizontal = 18.dp, vertical = 10.dp)
+        modifier = Modifier.fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 17.dp, bottom = 4.dp)
     )
 }
 
@@ -989,19 +987,24 @@ private fun ProfileAction(
     detail: String?,
     onClick: () -> Unit,
     destructive: Boolean = false,
-    showDivider: Boolean = true
+    showDivider: Boolean = true,
+    value: String? = null
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp, color = if (destructive) Fl.Danger else Fl.Ink)
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                color = if (destructive) Fl.Danger else Fl.Ink)
             detail?.let { Text(it, fontSize = 11.sp, color = Fl.Muted, modifier = Modifier.padding(top = 4.dp)) }
         }
+        value?.let {
+            Text(it, fontSize = 12.sp, color = Fl.Muted, modifier = Modifier.padding(start = 12.dp, end = 5.dp))
+        }
         if (!destructive) Icon(painterResource(R.drawable.ic_portal_chevron_right),
-            contentDescription = null, tint = Fl.Muted, modifier = Modifier.size(20.dp))
+            contentDescription = null, tint = Fl.Muted, modifier = Modifier.size(15.dp))
     }
-    if (showDivider) HorizontalDivider(color = PortalLine, modifier = Modifier.padding(start = 18.dp))
+    if (showDivider) HorizontalDivider(color = PortalLine.copy(alpha = 0.65f), modifier = Modifier.padding(horizontal = 20.dp))
 }

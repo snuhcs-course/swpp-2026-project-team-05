@@ -97,7 +97,10 @@ the API; abbreviation is presentation only.
 
 Create original SVG sources in the repository and matching native Android vector
 drawables. Use a shared 64-unit grid and restrained linear gradients for a
-cohesive softly dimensional set that remains legible at 36dp. Keep consistent
+cohesive softly dimensional set. The Reader keeps those five assets and places
+each icon beside its count, above the label, with a soft purple selected state.
+Use a stacked cell when the text size or available width prevents a legible row.
+Keep consistent
 proportions and optical weight, readable light/dark colors, and clear selected/pressed states. The reference supplies the five-cell
 interaction, not reusable artwork. Do not copy its emoji images or use platform
 emoji glyphs in place of the requested assets. The generated concept sheet is

@@ -46,6 +46,12 @@ class ArticleReactionsInstrumentedTest {
             compose.runOnIdle { assertEquals(ReactionKind.LIKE, chosen) }
             compose.mainClock.advanceTimeBy(500)
             compose.onNodeWithText("1.2만").assertIsDisplayed()
+            val artwork = compose.onNodeWithTag("reaction-artwork-LIKE", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            val number = compose.onNodeWithTag("reaction-count-LIKE", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            assertEquals(artwork.center.y, number.center.y, 1f)
+            org.junit.Assert.assertTrue(artwork.right <= number.left)
             compose.onNodeWithTag("reaction-LIKE").assertContentDescriptionEquals("좋아요, 12345 명")
             capture("reactions-$isDark.png")
         }

@@ -2,13 +2,12 @@ package com.swpp.team5.frameless.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -27,12 +26,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,42 +68,69 @@ internal fun ArticleReactionSection(
     modifier: Modifier = Modifier
 ) {
     Column(modifier.fillMaxWidth().testTag("article-reactions")) {
-        HorizontalDivider(color = Fl.Line)
-        Text("이 기사를 어떻게 보셨나요?", color = Fl.Ink2, fontSize = 13.sp,
-            fontWeight = FontWeight.Medium, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 16.dp))
+        HorizontalDivider(color = Fl.Line.copy(alpha = 0.65f))
+        Text("이 기사를 어떻게 보셨나요?", color = Fl.Ink, fontSize = 16.sp, lineHeight = 23.sp,
+            fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
         val page = state.page
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            ReactionKind.entries.forEach { kind ->
-                val selected = page?.selected == kind
-                val actionKind = state.intent?.kind ?: page?.selected
-                val spinning = state.pending && actionKind == kind
-                val shape = RoundedCornerShape(12.dp)
-                Column(
-                    Modifier.weight(1f).fillMaxHeight().heightIn(min = 100.dp).clip(shape)
-                        .background(if (selected) Fl.Inset else Color.Transparent, shape)
-                        .border(1.dp, if (selected) Fl.Line else Color.Transparent, shape)
-                        .selectable(selected = selected, enabled = page != null && !state.pending,
-                            role = Role.RadioButton, onClick = { onSelect(kind) })
-                        .testTag("reaction-${kind.name}")
-                        .semantics {
-                            contentDescription = "${kind.label}, ${page?.counts?.get(kind)?.let { "$it 명" } ?: "불러오는 중"}"
+        val countStyle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+        val measurer = rememberTextMeasurer()
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val density = LocalDensity.current
+            val widestCount = page?.counts?.values?.maxOfOrNull {
+                measurer.measure(reactionCountLabel(it), style = countStyle, maxLines = 1).size.width
+            } ?: with(density) { 14.dp.roundToPx() }
+            val cellWidth = (maxWidth - 8.dp) / ReactionKind.entries.size
+            val stacked = with(density) { 28.dp.toPx() + widestCount > cellWidth.toPx() }
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                ReactionKind.entries.forEach { kind ->
+                    val selected = page?.selected == kind
+                    val actionKind = state.intent?.kind ?: page?.selected
+                    val spinning = state.pending && actionKind == kind
+                    val shape = RoundedCornerShape(9.dp)
+                    val contentColor = if (selected) Fl.InkDiff else Fl.Muted
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 60.dp).clip(shape)
+                            .background(if (selected) Fl.TintDiff.copy(alpha = 0.48f) else Color.Transparent, shape)
+                            .selectable(selected = selected, enabled = page != null && !state.pending,
+                                role = Role.RadioButton, onClick = { onSelect(kind) })
+                            .testTag("reaction-${kind.name}")
+                            .semantics {
+                                contentDescription = "${kind.label}, ${page?.counts?.get(kind)?.let { "$it 명" } ?: "불러오는 중"}"
+                            }
+                            .padding(horizontal = 2.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        val artwork: @Composable () -> Unit = {
+                            Box(Modifier.size(21.dp).testTag("reaction-artwork-${kind.name}"),
+                                contentAlignment = Alignment.Center) {
+                                if (spinning) CircularProgressIndicator(Modifier.size(16.dp),
+                                    strokeWidth = 1.7.dp, color = contentColor)
+                                else Image(painterResource(kind.icon()), contentDescription = null, modifier = Modifier.size(21.dp))
+                            }
                         }
-                        .padding(horizontal = 1.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                        if (spinning) CircularProgressIndicator(Modifier.size(23.dp), strokeWidth = 1.8.dp, color = Fl.Muted)
-                        else Image(painterResource(kind.icon()), contentDescription = null, modifier = Modifier.size(36.dp))
+                        val count: @Composable () -> Unit = {
+                            if (page == null) Box(Modifier.size(14.dp, 8.dp)
+                                .background(Fl.Inset, RoundedCornerShape(3.dp)))
+                            else Text(reactionCountLabel(page.counts.getValue(kind)), style = countStyle,
+                                color = contentColor, textAlign = TextAlign.Center,
+                                modifier = Modifier.testTag("reaction-count-${kind.name}"))
+                        }
+                        if (stacked) {
+                            artwork()
+                            count()
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                artwork()
+                                count()
+                            }
+                        }
+                        Text(kind.label, color = contentColor, fontSize = 11.sp, lineHeight = 15.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            textAlign = TextAlign.Center)
                     }
-                    Text(kind.label, color = Fl.Ink2, fontSize = 10.sp, lineHeight = 15.sp,
-                        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
-                    Spacer(Modifier.weight(1f))
-                    if (page == null) Box(Modifier.padding(top = 5.dp).size(18.dp, 10.dp)
-                        .background(Fl.Inset, RoundedCornerShape(4.dp)))
-                    else Text(reactionCountLabel(page.counts.getValue(kind)), color = Fl.Ink,
-                        fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 3.dp).testTag("reaction-count-${kind.name}"))
                 }
             }
         }
@@ -114,6 +143,6 @@ internal fun ArticleReactionSection(
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        HorizontalDivider(color = Fl.Line.copy(alpha = 0.65f), modifier = Modifier.padding(top = 12.dp))
     }
 }
