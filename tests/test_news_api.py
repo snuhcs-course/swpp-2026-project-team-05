@@ -4,6 +4,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from django.contrib.auth.hashers import make_password
+from django.core import signing
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.test.utils import CaptureQueriesContext
 from django.test import Client, TestCase, override_settings
@@ -12,6 +13,7 @@ from django.utils import timezone
 from scripts.smoke_release_api import validate_article
 from server.analysis_history import save_analysis_record
 from server.authentication import create_session
+from server.news_queries import STORY_CURSOR_SALT
 from server.models import (
     AnalysisStatus,
     Article,
@@ -442,6 +444,46 @@ class NewsApiTests(TestCase):
         )
         self.assertEqual(invalid.status_code, 400)
         self.assertEqual(invalid.json()["error"]["code"], "INVALID_CURSOR")
+
+    def test_story_pages_exclude_newly_ingested_coverage_until_refresh(self):
+        older_cluster = StoryCluster.objects.create(category=NewsCategory.POLITICS)
+        older = self._article(publisher=self.yna, title="이전 주제", body="기존 본문",
+                              published_at=self.source.published_at - timedelta(days=2),
+                              url="https://example.com/previous-topic")
+        Article.objects.filter(pk=older.pk).update(story_cluster=older_cluster)
+        first = self.client.get("/api/v1/stories", {"limit": 1}).json()
+        self.assertEqual(first["items"][0]["story_key"], f"cluster:{self.cluster.id}")
+        params = {"cursor": first["next_cursor"], "limit": 1}
+        old_page = self.client.get("/api/v1/stories", params).json()
+        self.assertEqual(old_page["items"][0]["representative_article"]["id"], str(older.id))
+
+        followup = self._article(publisher=self.mbc, title="새 후속 보도", body="후속 본문",
+                                 published_at=self.source.published_at + timedelta(minutes=5),
+                                 url="https://example.com/new-followup")
+        Article.objects.filter(pk=followup.pk).update(story_cluster=older_cluster)
+        backdated = self._article(publisher=self.mbc, title="나중에 추가한 이전 기사", body="소급 기사 본문",
+                                  published_at=self.source.published_at - timedelta(days=1),
+                                  url="https://example.com/backdated")
+        Article.objects.filter(pk=backdated.pk).update(story_cluster=None)
+
+        self.assertEqual(self.client.get("/api/v1/stories", params).json(), old_page)
+        fresh = self.client.get("/api/v1/stories", {"limit": 3}).json()
+        self.assertEqual([item["story_key"] for item in fresh["items"]],
+                         [f"cluster:{older_cluster.id}", f"cluster:{self.cluster.id}", f"article:{backdated.id}"])
+        self.assertEqual(fresh["items"][0]["publisher_count"], 2)
+
+    def test_legacy_story_cursor_still_resumes(self):
+        singleton = self._article(publisher=self.yna, title="이전 단독 기사", body="본문",
+                                  published_at=self.source.published_at - timedelta(days=2),
+                                  url="https://example.com/legacy-singleton")
+        Article.objects.filter(pk=singleton.pk).update(story_cluster=None)
+        first = self.client.get("/api/v1/stories", {"limit": 1}).json()
+        payload = signing.loads(first["next_cursor"], salt=STORY_CURSOR_SALT)
+        del payload["inserted_by"]
+        legacy_cursor = signing.dumps(payload, salt=STORY_CURSOR_SALT)
+        response = self.client.get("/api/v1/stories", {"cursor": legacy_cursor, "limit": 1})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["items"][0]["story_key"], f"article:{singleton.id}")
 
     def test_story_feed_keeps_unclustered_articles(self):
         article = Article.objects.create(
@@ -1056,6 +1098,58 @@ class NewsApiTests(TestCase):
             [row["id"] for row in response.json()["items"]],
             [str(title_match.id), str(publisher_match.id), str(body_match.id)],
         )
+
+    def test_count_free_search_preserves_tiers_and_cursor(self):
+        now = timezone.now()
+        outlet = Publisher.objects.create(code="ranked", name_ko="달빛뉴스",
+                                          domain="ranked.example.com", display_order=3)
+        fixture = [
+            (outlet, "달빛 새 소식", "본문에도 달빛", now - timedelta(days=2), True),
+            (self.yna, "달빛 다른 소식", "제목에만 일치", now - timedelta(days=2), True),
+            (outlet, "언론사에서만 일치", "제목보다 새 기사", now, True),
+            (self.yna, "본문에만 일치", "본문에 달빛이 있습니다.", now, True),
+            (outlet, "숨겨진 달빛", "노출 금지", now, False),
+        ]
+        rows = [self._article(publisher=pub, title=title, body=body, published_at=when,
+                              url=f"https://example.com/short-search/{i}", feed_visible=visible)
+                for i, (pub, title, body, when, visible) in enumerate(fixture)]
+        expected = [str(row.id) for row in sorted(rows[:2], key=lambda row: row.id, reverse=True)]
+        expected += [str(row.id) for row in rows[2:4]]
+        for query in ("달", "달빛"):
+            for limit in (1, 3):
+                with self.subTest(query=query, limit=limit):
+                    params = {"q": query, "limit": limit, "category": "POLITICS"}
+                    observed = []
+                    for _ in range(len(expected)):
+                        counted = self.client.get("/api/v1/articles", params).json()
+                        with CaptureQueriesContext(connection) as captured:
+                            response = self.client.get("/api/v1/articles", {**params, "include_total": "0"})
+                        self.assertEqual(response.status_code, 200)
+                        page = response.json()
+                        self.assertNotIn("total_count", page)
+                        self.assertFalse(any("COUNT(" in sql["sql"].upper() for sql in captured))
+                        self.assertEqual(counted["total_count"], len(expected))
+                        self.assertEqual(page["items"], counted["items"])
+                        observed.extend(item["id"] for item in page["items"])
+                        if not page["next_cursor"]:
+                            break
+                        params["cursor"] = page["next_cursor"]
+                    self.assertIsNone(page["next_cursor"])
+                    self.assertEqual(observed, expected)
+        for query in ("달빛이", "검색에 없는 단어"):
+            with CaptureQueriesContext(connection) as captured:
+                page = self.client.get("/api/v1/articles", {"q": query, "include_total": "0"}).json()
+            self.assertNotIn("total_count", page)
+            self.assertFalse(any("COUNT(" in sql["sql"].upper() for sql in captured))
+        self.assertEqual(self.client.get("/api/v1/articles", {"q": "달", "include_total": "1"}).json()["total_count"],
+                         len(expected))
+
+    def test_search_rejects_invalid_include_total(self):
+        with CaptureQueriesContext(connection) as captured:
+            response = self.client.get("/api/v1/articles", {"q": "검색", "include_total": "false"})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"]["code"], "VALIDATION_ERROR")
+        self.assertEqual(len(captured), 0)
 
     def test_search_combines_filters_and_excludes_non_feed_articles(self):
         self.target.is_feed_visible = False

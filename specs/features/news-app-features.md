@@ -128,9 +128,10 @@ Parameters:
 | `publisher` | No | Existing repeatable publisher-code filter |
 | `limit` | No | Existing range of 1 to 50; clients use 20 |
 | `cursor` | No | Opaque continuation cursor issued for the same search context |
+| `include_total` | No | `1` (default) retains the exact search count. `0` omits it. |
 
 The response keeps the existing article-page shape. While `q` is active, the
-page also carries the exact `total_count` for the same filters before cursor
+page by default carries the exact `total_count` for the same filters before cursor
 application, and article summaries include the nullable field below:
 
 ```json
@@ -151,10 +152,25 @@ application, and article summaries include the nullable field below:
 }
 ```
 
-`total_count` is present only while `q` is active. It counts the exact searchable
+`total_count` is present when `q` is active and `include_total` is omitted or
+`1`. It counts the exact searchable
 corpus after visibility, category, publisher, and scope filters and before the
 cursor, so it remains stable across pages of one search context. Ordinary feed
 responses do not add this search-only field.
+
+Current Android and Web clients set `include_total=0` during search because the
+screen needs only the page and continuation cursor. The flag changes only count
+projection. Total-free short searches visit title, publisher, and body tiers in
+rank order and stop after filling the page plus its continuation probe. Every
+tier still covers the complete eligible corpus. Same-tier order and excerpts
+are identical to the counted mode. Android derives its existing telemetry
+bucket from first-page size and continuation when the count is omitted.
+
+PostgreSQL indexes visible article ordering and uppercase title and body
+substrings. Database writes maintain indexes automatically, including articles
+manually added, corrected, or made visible. A sparse short body search may
+still scan eligible text. Query results remain correct before the index
+migration is applied.
 
 ### 3.1 Cursor integrity
 
@@ -171,6 +187,7 @@ Changing the query or any filter always resets pagination on the client.
 | --- | --- |
 | Missing session with `scope=ALL` | Public guest search with `is_saved=false` |
 | Missing session with `scope=FOLLOWING` | Existing `401 AUTH_REQUIRED` |
+| `include_total` outside `0` or `1` | `400 VALIDATION_ERROR` |
 | Supplied invalid or expired session | Existing `401 AUTH_REQUIRED` |
 | Unsupported category or publisher | Existing `400 VALIDATION_ERROR` |
 | Query longer than 100 characters | `400 VALIDATION_ERROR` with `q` field detail |

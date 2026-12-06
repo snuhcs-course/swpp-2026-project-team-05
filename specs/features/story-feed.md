@@ -133,6 +133,15 @@ binds category, scope, viewer identity, and the sorted followed-publisher set.
 Changing any bound value invalidates the cursor with `INVALID_CURSOR` rather
 than returning a page with gaps or duplicates.
 
+The first page records an article insertion cutoff in the cursor. Later pages
+use the same cutoff for both topic ordering and representative/coverage
+selection. New articles, including backdated imports and follow-up reports on
+previously loaded topics, enter the next fresh feed rather than moving topics
+across an active cursor. Current visibility and publisher availability still
+apply. Editing, hiding, moving, or publishing an already stored row can alter
+the live result set. Previously issued cursors continue with their original
+live-query behavior until the next first page.
+
 The existing `/api/v1/articles` contract remains article-based and gains no
 grouping behavior. Its repeatable `publisher` filter is used for publisher
 pages.

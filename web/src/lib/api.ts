@@ -57,7 +57,10 @@ export function articleQueryString({ category, scope = 'ALL', publishers = [], q
   if (category) params.set('category', category)
   params.set('scope', scope)
   publishers.forEach((publisher) => params.append('publisher', publisher))
-  if (query) params.set('q', query)
+  if (query) {
+    params.set('q', query)
+    params.set('include_total', '0')
+  }
   if (cursor) params.set('cursor', cursor)
   return params.toString()
 }

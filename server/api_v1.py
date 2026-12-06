@@ -306,6 +306,10 @@ def articles(request):
         if set(publisher_codes) != known:
             return _error("VALIDATION_ERROR", "지원하지 않는 언론사가 포함되어 있습니다.", 400)
     query = normalize_search_query(request.GET.get("q"))
+    include_total = request.GET.get("include_total", "1")
+    if include_total not in ("0", "1"):
+        return _error("VALIDATION_ERROR", "검색 개수 옵션을 확인해 주세요.", 400,
+                      fields={"include_total": "0 또는 1을 선택해 주세요."})
     if query and not MIN_QUERY_LENGTH <= len(query) <= MAX_QUERY_LENGTH:
         return _error(
             "VALIDATION_ERROR",
@@ -328,6 +332,7 @@ def articles(request):
             cursor=request.GET.get("cursor") or None,
             limit=limit,
             scope=scope,
+            include_total=include_total == "1",
         )
     except InvalidCursor:
         return _error("INVALID_CURSOR", "기사 목록을 처음부터 다시 불러와 주세요.", 400)

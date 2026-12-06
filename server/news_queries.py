@@ -10,10 +10,11 @@ from uuid import UUID
 from django.core import signing
 from django.db.models import BooleanField, DateTimeField, Exists, F, Max, OuterRef, Prefetch, Q, Subquery, Value, Window
 from django.db.models.functions import RowNumber
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from .publisher_ordering import publisher_name_key
-from .article_search import apply_article_search, search_excerpt
+from .article_search import article_search_conditions, apply_article_search, search_excerpt, short_search_page
 from .article_body_formatting import body_formatting_payload
 from .article_images import article_images_payload, safe_image_url, thumbnail_url_expression
 from .economic_lens import economic_payload
@@ -205,7 +206,8 @@ def list_publishers(*, user: UserAccount | None) -> list[dict]:
 
 def list_articles(*, user: UserAccount | None, category: str | None,
                   publisher_codes: list[str], query: str | None,
-                  cursor: str | None, limit: int, scope: str = "ALL") -> dict:
+                  cursor: str | None, limit: int, scope: str = "ALL",
+                  include_total: bool = True) -> dict:
     is_saved = (
         Exists(SavedArticle.objects.filter(user=user, article_id=OuterRef("pk")))
         if user is not None else Value(False, output_field=BooleanField())
@@ -230,17 +232,6 @@ def list_articles(*, user: UserAccount | None, category: str | None,
         queryset = queryset.filter(publisher__code__in=publisher_codes)
     if scope == "FOLLOWING":
         queryset = queryset.filter(publisher__code__in=followed_publisher_codes)
-    if query:
-        queryset = apply_article_search(queryset, query).order_by(
-            "search_rank", "-published_at", "-id"
-        )
-        # Count the exact searchable corpus before applying the continuation
-        # cursor. This is the stable total for the active corpus or category
-        # filter rather than the size of the currently loaded page.
-        total_count = queryset.count()
-    else:
-        queryset = queryset.order_by("-published_at", "-id")
-
     context = _context_fingerprint(
         query=query,
         category=category,
@@ -248,6 +239,7 @@ def list_articles(*, user: UserAccount | None, category: str | None,
         scope=scope,
         followed_publisher_codes=followed_publisher_codes,
     )
+    rank, position = None, Q()
     if cursor:
         rank, published_at, article_id = decode_cursor(
             cursor, context=context, search_active=bool(query),
@@ -256,11 +248,22 @@ def list_articles(*, user: UserAccount | None, category: str | None,
             Q(published_at__lt=published_at)
             | Q(published_at=published_at, id__lt=article_id)
         )
-        if query:
-            queryset = queryset.filter(Q(search_rank__gt=rank) | Q(search_rank=rank) & position)
+    total_count = None
+    if query:
+        publisher_ids = list(Publisher.objects.filter(is_active=True, name_ko__icontains=query)
+                             .values_list("pk", flat=True))
+        conditions = article_search_conditions(query, publisher_ids)
+        if not include_total and len(query) < 3:
+            rows = short_search_page(queryset, conditions, rank=rank, position=position, size=limit + 1)
         else:
-            queryset = queryset.filter(position)
-    rows = list(queryset[:limit + 1])
+            ranked = apply_article_search(queryset, conditions)
+            if include_total:
+                total_count = ranked.count()
+            if rank is not None:
+                ranked = ranked.filter(Q(search_rank__gt=rank) | Q(search_rank=rank) & position)
+            rows = list(ranked.order_by("search_rank", "-published_at", "-id")[:limit + 1])
+    else:
+        rows = list(queryset.filter(position).order_by("-published_at", "-id")[:limit + 1])
     has_more = len(rows) > limit
     visible = rows[:limit]
     payload = {
@@ -274,7 +277,7 @@ def list_articles(*, user: UserAccount | None, category: str | None,
             if has_more and visible else None
         ),
     }
-    if query:
+    if total_count is not None:
         payload["total_count"] = total_count
     return payload
 
@@ -296,20 +299,21 @@ def _story_context(*, user: UserAccount | None, category: str | None,
 
 
 def _encode_story_cursor(*, latest_published_at: datetime, story_key: str,
-                         context: str) -> str:
+                         context: str, inserted_by: datetime | None) -> str:
     return signing.dumps(
         {
             "v": 1,
             "context": context,
             "latest_published_at": latest_published_at.isoformat(),
             "story_key": story_key,
+            "inserted_by": inserted_by.isoformat() if inserted_by is not None else None,
         },
         salt=STORY_CURSOR_SALT,
         compress=True,
     )
 
 
-def _decode_story_cursor(value: str, *, context: str) -> tuple[datetime, str]:
+def _decode_story_cursor(value: str, *, context: str) -> tuple[datetime, str, datetime | None]:
     try:
         payload = signing.loads(
             value, salt=STORY_CURSOR_SALT, max_age=60 * 60 * 24 * 7,
@@ -324,7 +328,12 @@ def _decode_story_cursor(value: str, *, context: str) -> tuple[datetime, str]:
         if prefix not in {"cluster", "article"}:
             raise ValueError
         UUID(raw_id)
-        return latest, story_key
+        inserted_by = None
+        if payload.get("inserted_by") is not None:
+            inserted_by = parse_datetime(str(payload["inserted_by"]))
+            if inserted_by is None or inserted_by.tzinfo is None:
+                raise ValueError
+        return latest, story_key, inserted_by
     except (signing.BadSignature, KeyError, TypeError, ValueError) as exc:
         raise InvalidCursor from exc
 
@@ -365,7 +374,9 @@ def list_stories(*, user: UserAccount | None, category: str | None,
     cursor_latest: datetime | None = None
     cursor_key: str | None = None
     if cursor:
-        cursor_latest, cursor_key = _decode_story_cursor(cursor, context=context)
+        cursor_latest, cursor_key, inserted_by = _decode_story_cursor(cursor, context=context)
+    else:
+        inserted_by = timezone.now()
 
     eligible = Article.objects.filter(
         visibility=ArticleVisibility.VISIBLE,
@@ -374,6 +385,8 @@ def list_stories(*, user: UserAccount | None, category: str | None,
     )
     if category:
         eligible = eligible.filter(category=category)
+    if inserted_by is not None:
+        eligible = eligible.filter(created_at__lte=inserted_by)
     if scope == "FOLLOWING":
         eligible = eligible.filter(publisher__code__in=followed_codes)
 
@@ -430,6 +443,7 @@ def list_stories(*, user: UserAccount | None, category: str | None,
 
     items = _hydrate_story_positions(
         visible_positions, user=user, category=category, scope=scope, followed_set=followed_set,
+        inserted_by=inserted_by,
     )
     next_cursor = None
     if has_more and visible_positions:
@@ -437,6 +451,7 @@ def list_stories(*, user: UserAccount | None, category: str | None,
         next_cursor = _encode_story_cursor(
             latest_published_at=last["latest_published_at"],
             story_key=last["story_key"], context=context,
+            inserted_by=inserted_by,
         )
     return {"items": items, "next_cursor": next_cursor}
 
@@ -458,7 +473,7 @@ def hydrate_story_keys(story_keys: list[str], *, user: UserAccount | None) -> li
 
 def _hydrate_story_positions(visible_positions: list[dict], *, user: UserAccount | None,
                              category: str | None = None, scope: str = "ALL",
-                             followed_set: set[str]) -> list[dict]:
+                             followed_set: set[str], inserted_by: datetime | None = None) -> list[dict]:
     cluster_ids = [row["cluster_id"] for row in visible_positions if row["cluster_id"]]
     singleton_ids = [row["article_id"] for row in visible_positions if row["article_id"]]
     coverage = Article.objects.filter(
@@ -469,6 +484,8 @@ def _hydrate_story_positions(visible_positions: list[dict], *, user: UserAccount
     )
     if category:
         coverage = coverage.filter(category=category)
+    if inserted_by is not None:
+        coverage = coverage.filter(created_at__lte=inserted_by)
     coverage_rows = list(coverage.annotate(thumbnail_url=thumbnail_url_expression())
                         .select_related("publisher", "story_cluster").defer(
         "body_text", "body_formatting", "economic_context", "frame_context", "story_cluster__issue_table",

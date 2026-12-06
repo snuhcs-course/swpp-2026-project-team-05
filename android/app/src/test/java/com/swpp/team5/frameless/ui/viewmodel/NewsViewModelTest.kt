@@ -1369,6 +1369,24 @@ class NewsViewModelTest {
     }
 
     @Test
+    fun searchWithoutTotalUsesItsContinuationToRecordTheTopBucket() {
+        val repository = FakeNewsDataSource().apply {
+            searchPages.values.forEach {
+                it += ArticlePage((1..20).map { ordinal -> summary("result-$ordinal") }, "more")
+            }
+        }
+        val telemetry = RecordingTelemetry()
+        val viewModel = NewsViewModel(repository, telemetry)
+
+        viewModel.openSearch()
+        viewModel.updateSearchInput("뉴스")
+        mainLooper.idleFor(301, TimeUnit.MILLISECONDS)
+
+        assertEquals(mapOf<String, Any>("results" to "21+"),
+            telemetry.events.single { it.first == TelemetryEvent.SEARCH_RESULT }.second)
+    }
+
+    @Test
     fun failuresReportCrashesExceptLostConnectionsAndOfflineIsRecordedOnce() {
         val repository = FakeNewsDataSource().apply {
             pageFailure = NewsApiException("NETWORK_ERROR", "연결이 끊겼어요.")
