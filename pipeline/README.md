@@ -2,6 +2,21 @@
 
 팀이 이벤트 배치(ps_matrix4 ~ ps_matrix9)를 만들어 공유 DB에 넣을 때 실제로 돌린 순서와 스크립트를 그대로 옮긴 폴더다. 모든 단계는 `python pipeline/run.py <단계>` 하나로 실행하고, 단계마다 결과를 확인한 뒤 다음 단계로 넘어간다.
 
+## 날짜만 넣고 한 번에
+
+```
+python pipeline/run.py auto 20261210                 # 분석 결과 파일까지
+python pipeline/run.py upload ps_matrix20261210 --yes   # DB에 올리기 (DATABASE_URL 필요)
+```
+
+`auto`는 아래 단계를 모두 차례로 돈다. 사람이 하던 판단 네 가지는 모델이 같은 기준으로 대신한다.
+- `pick`: 사건과 기준 기사 고르기(`steps/auto_pick.py`). 기준 기사는 코드가 본문 여덟 문장 이상인지 확인한다. `DATABASE_URL`이 있으면 이미 DB에 있는 사건은 고르지 않는다.
+- `drop`: 분석이 끝나지 않았거나, `qc` 뒤 비교가 하나도 남지 않았거나, 카드 문장이 실패한 사건을 뺀다.
+- `pairs` 검토: `prompts/pair_review.md`.
+- 어조 검토: `prompts/tone_review.md`.
+
+배치 이름은 `ps_matrix<날짜>`, 사건 이름은 `p`·`s` + 월일 + 순서 글자(`p1210a`)다. `upload`는 `import` → `patch` → `pairs` → `drop-pairs` → `wording` → `write`다. Codex 같은 에이전트에게 맡길 때의 안내는 `pipeline/AGENTS.md`에 있다.
+
 ```
 days → pick → analyze → expand → dataset → cards → qc → (drop → dataset) → import → patch
      → pairs → (사람이 읽고 표시) → drop-pairs → wording → (사람이 읽고 표시) → write
@@ -133,7 +148,9 @@ python pipeline/run.py write ps_matrix10 --yes
 1. `pairs`
    - API가 내보내는 그대로 비교 한 줄씩을 `items.json`에 쓴다.
    - 모델이 비교마다 네 가지를 고른다(`prompts/pair_check.md`): 같은 사실인지, 말한 주체가 같은지, 차이가 느껴지는지, 표시 구절이 차이를 담는지.
-   - "다른 사실"로 본 비교만 `pair_review.json`에 `"drop": false`로 모인다. 사람이 하나씩 읽고, B가 정말 다른 내용일 때만 `true`로 바꾼다.
+   - "다른 사실"로 본 비교만 `pair_review.json`에 모인다.
+   - 이어서 모델이 사람 대신 하나씩 다시 읽고(`prompts/pair_review.md`), B가 정말 다른 내용일 때만 `"drop": true`로 둔다.
+   - 사람이 직접 보려면 `drop-pairs` 전에 이 값을 고친다.
    - 이 판정은 엄격하다. 12월 6일 피드 판정에서는 "다른 사실" 59건 중 정말 다른 내용은 9건이었고, 같은 쟁점의 다른 측면이 15건, 판정이 지나친 것이 35건이었다.
 2. `drop-pairs`
    - 표시한 비교를 양방향으로 지우고, 비교가 하나도 남지 않은 하이라이트도 지운다.
@@ -142,7 +159,9 @@ python pipeline/run.py write ps_matrix10 --yes
    - `tones`: 한 하이라이트의 표현들을 한꺼번에 보고 기대·긍정 / 사실 전달 / 우려·비판을 고른다(`prompts/tone_reader.md`).
      - 기자 자신의 말이 평가할 때만 우려·비판이나 기대·긍정이다. 딱지, 비꼼, 책임 지우기, 위기를 키우는 틀(좌초 위기, 쇼크)이 여기에 든다.
      - 나쁜 소식을 그대로 전하거나 남의 비판을 전한 것은 사실 전달이다.
-     - 저장된 어조와 달라진 것만 `tone_review.json`에 모인다. 사람이 읽고 저장된 어조를 지킬 것은 `"keep": true`로 바꾼다(12월 6일에는 169건 중 7건).
+     - 저장된 어조와 달라진 것만 `tone_review.json`에 모인다.
+     - `tone-review`: 모델이 사람 대신 바뀐 것마다 최종 어조를 고른다(`prompts/tone_review.md`). 저장된 어조로 돌아가면 `"keep": true`가 된다(12월 6일에 사람이 되돌린 건 169건 중 7건이다).
+     - 사람이 직접 보려면 `write` 전에 이 값을 고친다.
    - `versions`: 같은 방식으로 쓴 표현을 한 버전으로 묶고, 가장 담담한 버전을 기준으로 고른다(`prompts/wording_versions.md`).
      - 기준이 아닌 버전마다 차이 종류(단어 선택 / 확실성 / 덧붙인 정보·해석, Recasens et al. 2013, BASIL)를 단다.
    - `messages`: 기사 하나에 한 번 호출한다. 기준이 아닌 버전들을 "그래서 무엇을 말하려는가"로 묶는다(`prompts/wording_message.md`).

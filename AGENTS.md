@@ -1,5 +1,8 @@
 # FrameLESS repository guidance
 
+To run the article analysis for a date (pick events, analyze, and optionally store them), follow
+`pipeline/AGENTS.md`: `python pipeline/run.py auto <YYYYMMDD>`.
+
 ## Sources of truth
 
 Use this order when behavior is unclear:

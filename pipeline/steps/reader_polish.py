@@ -10,14 +10,18 @@ Every step reads or writes files in one work folder <work>; the model steps reus
   reader_polish.py pairs <model> <work>         model: same content? (and owner / felt / marker) per row ->
                                                 pair_judge.json; rows judged "다른 사실" -> pair_review.json with
                                                 "drop": false for a person to read and set
-  reader_polish.py drop-pairs <work> --yes      DATABASE_URL: deletes the rows marked "drop": true (both directions)
+  reader_polish.py pair-review <model> <work>   model, as the person did: "drop" only where B is really other
+                                                content (pipeline/prompts/pair_review.md)
+  reader_polish.py drop-pairs <work> --yes     DATABASE_URL: deletes the rows marked "drop": true (both directions)
                                                 and highlights left without a comparison; backup pairs_backup.json
                                                 (restore: python manage.py loaddata <work>/pairs_backup.json)
   reader_polish.py tones <model> <work>         model, one call per few highlights: every wording of a highlight
                                                 labelled together (pipeline/prompts/tone_reader.md) -> tone_sets.json;
                                                 the changes against the stored tone -> tone_review.json ("keep": true
                                                 keeps the stored tone)
-  reader_polish.py versions <model> <work>      model: same-way wordings -> versions, the plainest as 기준
+  reader_polish.py tone-review <model> <work>   model, as the person did: the final tone of every change; the
+                                                stored tone is kept when the model returns it (prompts/tone_review.md)
+  reader_polish.py versions <model> <work>     model: same-way wordings -> versions, the plainest as 기준
                                                 (pipeline/prompts/wording_versions.md) -> versions.json
   reader_polish.py messages <model> <work>      model, one call per article: the other versions grouped by what they
                                                 want to say, headline + stance (pipeline/prompts/wording_message.md)
@@ -173,11 +177,42 @@ def pairs(model: str, work: Path) -> None:
             key = (r["finding"], r["b_article"], r["b_marker"])
             review.append({"row": i, "finding": r["finding"], "b_article": r["b_article"], "a_pub": r["pub"],
                            "a_marker": r["a_marker"], "a_sentence": r["a_sentence"], "b_pub": r["b_pub"],
-                           "b_marker": r["b_marker"], "b_sentence": r["b_sentence"], "reason": v["reason"],
-                           "drop": old.get(key, {}).get("drop", False)})
+                           "b_marker": r["b_marker"], "b_sentence": r["b_sentence"], "reason": v["reason"], "drop": False,
+                           **{k: w for k, w in old.get(key, {}).items() if k in ("drop", "review", "review_reason")}})
     save(work, "pair_review.json", review)
     print("judged", len(done), "of", len(rows), "| 다른 사실", len(review),
           "-> read pair_review.json and set \"drop\": true only where B is really other content")
+
+
+def pair_review(model: str, work: Path) -> None:
+    """The person's reading of pair_review.json, done by the model (pipeline/prompts/pair_review.md): "drop" only
+    when B is really other content. Entries already reviewed are not asked again."""
+    import llm_client as L
+    review = load(work, "pair_review.json")
+    brief = (PROMPTS / "pair_review.md").read_text(encoding="utf-8")
+    item = {"type": "object", "additionalProperties": False, "required": ["id", "verdict", "reason"],
+            "properties": {"id": {"type": "string"}, "reason": {"type": "string"},
+                           "verdict": {"type": "string", "enum": ["다른 내용", "같은 쟁점의 다른 측면", "같은 내용"]}}}
+    schema = {"type": "object", "additionalProperties": False, "required": ["items"],
+              "properties": {"items": {"type": "array", "items": item}}}
+    todo = [str(k) for k, x in enumerate(review) if "review" not in x]
+
+    def ask_one(n, ids):
+        parts = [f"- id {k} [{review[int(k)]['a_pub']}] A 문장: {review[int(k)]['a_sentence']}\n"
+                 f"  A 표현: «{review[int(k)]['a_marker']}»\n"
+                 f"  [{review[int(k)]['b_pub']}] B 문장: {review[int(k)]['b_sentence']}\n"
+                 f"  B 표현: «{review[int(k)]['b_marker']}»" for k in ids]
+        ans = L.ask(work / "llm", f"pair_review-{n}", brief + "\n\n# 비교들\n\n" + "\n".join(parts), schema, model, "medium")
+        return {x["id"]: x for x in ans.get("items", []) if x["id"] in ids}
+
+    got = ask_all([todo[k:k + 20] for k in range(0, len(todo), 20)], ask_one, work, "pair_review_answers.json",
+                  load(work, "pair_review_answers.json", {}))
+    for k, x in enumerate(review):
+        a = got.get(str(k))
+        if a and "review" not in x:
+            x.update(review=a["verdict"], review_reason=a["reason"], drop=a["verdict"] == "다른 내용")
+    save(work, "pair_review.json", review)
+    print("reviewed", sum("review" in x for x in review), "of", len(review), "| to drop", sum(x["drop"] for x in review))
 
 
 def drop_pairs(work: Path) -> None:
@@ -257,11 +292,57 @@ def tones(model: str, work: Path) -> None:
     for k, v in labels.items():
         new = Counter(t for t, _ in v).most_common(1)[0][0]
         if new != info[k]["stored"]:
-            review.append({**info[k], "new": new, "why": v[0][1], "keep": old.get(k, {}).get("keep", False)})
+            prior = old.get(k, {})
+            review.append({**info[k], "new": new, "why": v[0][1], "keep": False,
+                           **({x: prior[x] for x in ("new", "keep", "reviewed") if x in prior} if "reviewed" in prior
+                              else {"keep": prior.get("keep", False)})})
     save(work, "tone_review.json", review)
     print("highlights", len(done), "of", len(groups), "| wordings", len(labels), "changed", len(review),
           dict(Counter(f"{x['stored'] or '-'}->{x['new']}" for x in review)),
           "-> read tone_review.json; \"keep\": true keeps the stored tone")
+
+
+def tone_review(model: str, work: Path) -> None:
+    """The person's reading of tone_review.json, done by the model (tone_reader.md + tone_review.md): the final tone
+    of every changed wording; the stored one is kept ("keep": true) when the model returns it."""
+    import llm_client as L
+    review = load(work, "tone_review.json")
+    brief = (PROMPTS / "tone_reader.md").read_text(encoding="utf-8") + "\n\n" + \
+        (PROMPTS / "tone_review.md").read_text(encoding="utf-8")
+    rows = load(work, "items.json")
+    sentence = {}
+    for r in rows:
+        sentence.setdefault((r["article"], r["finding"]), r["a_sentence"])
+        if r["b_finding"]:
+            sentence.setdefault((r["b_article"], r["b_finding"]), r["b_sentence"])
+    item = {"type": "object", "additionalProperties": False, "required": ["id", "tone", "why"],
+            "properties": {"id": {"type": "string"}, "tone": {"type": "string", "enum": ["POS", "FACT", "NEG"]},
+                           "why": {"type": "string"}}}
+    schema = {"type": "object", "additionalProperties": False, "required": ["items"],
+              "properties": {"items": {"type": "array", "items": item}}}
+    todo = [str(k) for k, x in enumerate(review) if "reviewed" not in x]
+
+    def ask_one(n, ids):
+        parts = []
+        for k in ids:
+            x = review[int(k)]
+            parts.append(f"- id {k} [{x['pub']}] 문장: {sentence.get((x['article'], x['finding']), '')}\n"
+                         f"  표현: [[{x['marker']}]]  stored: {x['stored'] or '-'}  new: {x['new']} ({x['why']})")
+        ans = L.ask(work / "llm", f"tone_review-{n}", brief + "\n\n# 표현들\n\n" + "\n".join(parts), schema, model, "medium")
+        return {x["id"]: x for x in ans.get("items", []) if x["id"] in ids}
+
+    got = ask_all([todo[k:k + 20] for k in range(0, len(todo), 20)], ask_one, work, "tone_review_answers.json",
+                  load(work, "tone_review_answers.json", {}))
+    for k, x in enumerate(review):
+        a = got.get(str(k))
+        if a and "reviewed" not in x:
+            x["reviewed"] = a["why"]
+            if a["tone"] == x["stored"]:
+                x["keep"] = True
+            else:
+                x["new"], x["keep"] = a["tone"], False
+    save(work, "tone_review.json", review)
+    print("reviewed", sum("reviewed" in x for x in review), "of", len(review), "| kept stored", sum(x["keep"] for x in review))
 
 
 # ------------------------------------------------------------------------------------------------------------- versions
@@ -456,8 +537,9 @@ def main(argv: list) -> None:
         sys.exit(f"{cmd} writes to the database in DATABASE_URL: pass --yes")
     if cmd == "items":
         items(Path(argv[2]), argv[3])
-    elif cmd in ("pairs", "tones", "versions", "messages"):
-        {"pairs": pairs, "tones": tones, "versions": versions, "messages": messages}[cmd](argv[2], Path(argv[3]))
+    elif cmd in ("pairs", "pair-review", "tones", "tone-review", "versions", "messages"):
+        {"pairs": pairs, "pair-review": pair_review, "tones": tones, "tone-review": tone_review, "versions": versions,
+         "messages": messages}[cmd](argv[2], Path(argv[3]))
     elif cmd == "drop-pairs":
         drop_pairs(Path(argv[2]))
     elif cmd == "write":

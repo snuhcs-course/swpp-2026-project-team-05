@@ -1,5 +1,10 @@
 """One batch of events from the day's news to the database, step by step, as the team runs it.
 
+  python pipeline/run.py auto <YYYYMMDD> [--yes]       every step below from the date alone, the person's picks done
+                                                       by the model (batch ps_matrix<YYYYMMDD>); with --yes and
+                                                       DATABASE_URL, then `upload`
+  python pipeline/run.py upload <batch> --yes          DATABASE_URL: import, patch, pairs, drop-pairs, wording, write
+
   python pipeline/run.py days <YYYYMMDD>               the day's politics / society stories run by several outlets
   python pipeline/run.py pick <YYYYMMDD> <batch> S0.m2=p101 S4.m0=s102 ...
                                                        chosen stories (and the member article used as the source)
@@ -194,12 +199,54 @@ def reader(step: str, name: str) -> None:
     if step == "pairs":
         run(["reader_polish.py", "items", work, name])
         run(["reader_polish.py", "pairs", MODEL, work])
+        run(["reader_polish.py", "pair-review", MODEL, work])
     elif step == "wording":  # rows read again, so comparisons dropped since `pairs` are left out
         run(["reader_polish.py", "items", work, name])
-        for sub in ("tones", "versions", "messages"):
+        for sub in ("tones", "tone-review", "versions", "messages"):
             run(["reader_polish.py", sub, MODEL, work])
     else:  # drop-pairs, write
         run(["reader_polish.py", step, work, "--yes"])
+
+
+def drop_failed(name: str) -> int:
+    """Leaves out the events auto_pick.py failed lists; returns how many."""
+    out = subprocess.run([PY, "auto_pick.py", "failed", name], cwd=STEPS, capture_output=True, text=True,
+                         encoding="utf-8").stdout.split()
+    for slug in out:
+        drop(name, slug)
+    return len(out)
+
+
+def auto(date: str) -> str:
+    """Every step from the date to the files `upload` stores, with the picks a person made done by the model."""
+    name = f"ps_matrix{date}"
+    days(date)
+    if os.environ.get("DATABASE_URL"):  # stories already in the database are not picked again
+        run(["auto_pick.py", "known", date])
+    run(["auto_pick.py", "pick", MODEL, date, name])
+    analyze(name, None)
+    drop_failed(name)
+    if not events(batch_dir(name)):
+        sys.exit("no event finished the analysis")
+    expand(name)
+    dataset(name)
+    cards(name)
+    qc(name, False)
+    if drop_failed(name):
+        if not events(batch_dir(name)):
+            sys.exit("no event passed the check")
+        dataset(name)
+    qc(name, True)
+    print(f"\ndone: {batch_dir(name)} (import file {WORK / f'event_issue_dataset_{name}.json'})")
+    return name
+
+
+def upload(name: str) -> None:
+    """import, patch, then the reader steps with the model's review in place of a person's."""
+    import_batch(name)
+    patch(name)
+    for step in ("pairs", "drop-pairs", "wording", "write"):
+        reader(step, name)
 
 
 def main(argv: list) -> None:
@@ -236,6 +283,17 @@ def main(argv: list) -> None:
     elif command in ("drop-pairs", "write"):
         need_db(args)
         reader(command, args[0])
+    elif command == "auto":
+        if "--yes" in args:
+            need_db(args)  # checked before the long run, not after it
+        name = auto(args[0])
+        if "--yes" in args:
+            upload(name)
+        else:
+            print(f"to store it: python pipeline/run.py upload {name} --yes  (DATABASE_URL set)")
+    elif command == "upload":
+        need_db(args)
+        upload(args[0])
     else:
         sys.exit(__doc__)
 
