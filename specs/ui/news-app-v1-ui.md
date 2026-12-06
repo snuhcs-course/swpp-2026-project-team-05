@@ -769,6 +769,9 @@ height, with external spacing and room to grow for larger text. See
   the email as secondary text when available; if it is unavailable, omit the
   secondary text. Guest sign-in guidance appears only when there is no active
   session.
+  Guest and generated-name accounts use the existing neutral profile icon in
+  the avatar; do not derive an initial from `내 계정`. Only a chosen username
+  supplies an avatar initial. The icon uses theme colors in both appearances.
 - Logout clears the local token and personalized state, then continues in the
   public Home or current public Reader. Saved becomes its guest sign-in state;
   subscription state is removed from the active UI.

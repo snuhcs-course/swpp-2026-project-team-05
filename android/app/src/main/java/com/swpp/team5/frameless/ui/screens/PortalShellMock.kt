@@ -563,11 +563,13 @@ internal fun PortalProfileScreen(
     onReportProblem: (() -> Unit)? = null,
     onAuthMethods: (() -> Unit)? = null
 ) {
+    val chosenName = session?.user?.username?.takeUnless {
+        it.isBlank() || it.startsWith("reader_", ignoreCase = true)
+    }
     val accountName = when {
         session == null -> "FrameLESS 게스트"
-        session.user.username.isBlank() || session.user.username.startsWith("reader_", ignoreCase = true) ->
-            "내 계정"
-        else -> session.user.username
+        chosenName == null -> "내 계정"
+        else -> chosenName
     }
     val accountDetail = session?.user?.email?.takeIf { it.isNotBlank() }
     LazyColumn(Modifier.fillMaxSize().background(PortalPage)) {
@@ -589,12 +591,13 @@ internal fun PortalProfileScreen(
                     Modifier.size(44.dp).background(Fl.Inset, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        accountName.take(1).uppercase(),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Fl.Ink
-                    )
+                    if (chosenName == null) {
+                        Icon(painterResource(R.drawable.ic_portal_profile), contentDescription = null,
+                            tint = Fl.Muted, modifier = Modifier.size(23.dp).testTag("profile-default-avatar"))
+                    } else {
+                        Text(chosenName.take(1).uppercase(), fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold, color = Fl.Ink)
+                    }
                 }
                 Column(Modifier.padding(start = 14.dp).weight(1f)) {
                     Text(
