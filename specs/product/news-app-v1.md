@@ -341,7 +341,8 @@ external-original link.
 The target is the existing `Article` identified by `article_id`, not a copied or
 temporary comparison record. Reader navigation carries the exact stored target
 marker as transient context, scrolls it into view, and keeps the original source
-link available as a secondary action. Back synchronously restores the source
+link available as a secondary action. Android does not add an extra navigation
+notice above that article. Back synchronously restores the source
 article's loaded content, scroll offset, and selected finding. A reverse link to
 that immediately previous article performs the same restoration instead of
 creating a duplicate `A → B → A` Reader history entry.

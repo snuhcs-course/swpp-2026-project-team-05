@@ -687,11 +687,11 @@ Comparison behavior:
 - The stored target marker is shown with a restrained comparison-context style
   and scrolled into view. It is not presented as an A–G finding and does not
   alter the article string.
-- The target Reader shows one compact comparison-context notice inside the
-  article scroll area, so it leaves the screen naturally while reading. It
-  must not occupy persistent top chrome. When that target has no standalone
-  findings, say so explicitly without implying that the comparison marker is
-  missing or invalid.
+- Android does not add a comparison-navigation notice above the article.
+  The target marker's context styling and initial scroll focus remain. When
+  that target has no standalone findings, say so explicitly without implying
+  that the comparison marker is missing or invalid. Web retains its compact
+  comparison-context notice inside article scrolling.
 - Saving from the target Reader uses the ordinary saved-article control. A
   comparison-support article stays absent from feed and search unless
   `is_feed_visible` is separately enabled.

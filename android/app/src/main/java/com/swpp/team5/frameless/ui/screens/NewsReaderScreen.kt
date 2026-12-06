@@ -544,27 +544,6 @@ private fun NewsReaderContent(
                     .verticalScroll(scroll)
                     .padding(horizontal = bodyContentPadding, vertical = bodyContentPadding)
             ) {
-                if (comparisonFocus != null) {
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .background(Fl.Inset, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            Modifier.size(width = 3.dp, height = 30.dp)
-                                .background(Fl.InkDiff, RoundedCornerShape(50))
-                        )
-                        Column {
-                            Text("비교 기사에서 이어 읽는 중", fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold, color = Fl.Ink)
-                            Text("확인한 표현을 본문에 표시했어요.", fontSize = 11.sp,
-                                lineHeight = 16.sp, color = Fl.Muted)
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                }
                 Caption("${article.publisher.name} · ${formatNewsTimestamp(article.publishedAt)} · ${article.category.label}")
                 Spacer(Modifier.height(10.dp))
                 FindingText(
