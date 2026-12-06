@@ -602,10 +602,12 @@ Do not describe the article as neutral.
   system click, including fling inertia and its final settling frame (subject to
   the phone's haptic setting). Initial layout, programmatic/tutorial movement
   and direct marker taps stay silent. There is no dwell or interval limit.
-- In `이 기사의 시각`, outlet artwork stays 24dp inside a standard 48dp icon
-  button. A pressed tonal surround and Material ripple make the touched outlet
-  visible in either theme. Release opens its article once; cancellation clears
-  feedback without navigation, delay or an added vibration.
+- In `이 기사의 시각`, keep the 24dp outlet artwork inside a 48dp icon button.
+  A quiet filled surround and small up-right arrow identify the article action
+  at rest in both themes. Buttons are separate and wrap when needed. A pressed
+  tonal surround and Material ripple show which outlet is touched. Release
+  opens its article once. Cancellation clears feedback without navigation,
+  delay or an added vibration.
 - A comparison-backed dock shows `다른 보도 N곳 ›`; tapping it opens the
   existing comparison sheet directly. A source-only dock has no comparison
   action and never opens an empty sheet.
