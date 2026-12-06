@@ -17,6 +17,7 @@ from django.utils.dateparse import parse_datetime
 
 from .economic_lens import EconomicLensError, validate_context
 from .article_body_formatting import validate_body_formatting
+from .article_footers import clean_article_footer
 from .event_issues import IssueTableError, validate_frame_context, validate_issue_table
 from .models import (
     AnalysisStatus,
@@ -218,6 +219,11 @@ def import_dataset(
                 raise DatasetError(
                     f"{article_context}: stored article title or body changed for {canonical_url}; "
                     "review and import it as a new dataset revision"
+                )
+            if existing is None and clean_article_footer(body, canonical_url) != body:
+                raise DatasetError(
+                    f"{article_context}: confirmed page footer in new article; "
+                    "clean the source before analysis and regenerate/review its offsets"
                 )
             economic_context = article_item.get("economic_context")
             if economic_context is not None and category != NewsCategory.ECONOMY:

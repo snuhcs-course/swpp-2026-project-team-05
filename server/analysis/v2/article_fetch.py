@@ -499,6 +499,8 @@ def fetch_article(url: str) -> dict[str, str]:
         raise ArticleFetchError("HTML에서 기사 본문을 찾지 못했습니다.", stage="extraction")
     parser = _TitleParser(url)
     parser.feed(html)
+    from server.article_footers import clean_article_footer
+    body = clean_article_footer(body, url)
     if _is_ytn_host(hostname) or parser.publisher.casefold() == "ytn":
         body = _strip_ytn_footer(body)
     if hostname in _THEFACT_HOSTS:
@@ -523,6 +525,12 @@ def fetch_article_body(url: str) -> str:
 
 if __name__ == "__main__":
     import argparse
+    import sys
+    from pathlib import Path
+
+    # Preserve direct-file CLI use as well as `python -m ...` now that the
+    # extractor shares its footer policy with the reviewed-dataset importer.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
     parser = argparse.ArgumentParser(description="Print the body of one news URL")
     parser.add_argument("url", help="Article URL")

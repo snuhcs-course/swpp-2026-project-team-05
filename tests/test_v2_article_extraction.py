@@ -142,7 +142,9 @@ class YtnExtractionTests(TestCase):
         response.headers = Message()
         response.headers.add_header("Content-Type", "text/html; charset=utf-8")
         raw = (YTN_STORY + "\nYTN 임예진 (imyj77@ytn.co.kr)\n"
-               "※ '당신의 제보가 뉴스가 됩니다'\n[카카오톡] YTN 검색해 채널 추가")
+               "※ '당신의 제보가 뉴스가 됩니다'\n[카카오톡] YTN 검색해 채널 추가\n"
+               "기사의 섹션 정보는 해당 언론사의 분류를 따르고 있습니다. "
+               "언론사는 개별 기사를 2개 이상 섹션으로 중복 분류할 수 있습니다.\n닫기")
         with (patch("server.analysis.v2.article_fetch.build_opener") as build,
               patch("trafilatura.extract", return_value=raw)):
             build.return_value.open.return_value = response
