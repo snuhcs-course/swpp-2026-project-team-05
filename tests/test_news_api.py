@@ -1,15 +1,16 @@
 import json
 from datetime import timedelta
+from unittest.mock import patch
 from uuid import uuid4
 
 from django.contrib.auth.hashers import make_password
-from django.db import IntegrityError, transaction
-from django.db import connection
+from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.test.utils import CaptureQueriesContext
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
 from scripts.smoke_release_api import validate_article
+from server.analysis_history import save_analysis_record
 from server.authentication import create_session
 from server.models import (
     AnalysisStatus,
@@ -231,6 +232,114 @@ class NewsApiTests(TestCase):
         authenticated = self.client.get("/api/v1/articles", **self.auth)
         self.assertEqual(authenticated.status_code, 200)
         self.assertIn("Authorization", authenticated.headers["Vary"])
+
+    def _assert_private_account_response(self, response, status):
+        self.assertEqual(response.status_code, status)
+        self.assertEqual(response.headers["Cache-Control"], "private, no-store")
+        self.assertIn("Authorization", response.headers["Vary"].split(", "))
+
+    def test_account_aware_reads_are_not_cacheable(self):
+        article = f"/api/v1/articles/{self.source.id}"
+        public_paths = (
+            "/api/v1/publishers", "/api/v1/articles?q=정부", "/api/v1/stories",
+            article, f"{article}/analysis", f"{article}/reactions",
+            "/api/v1/trends", "/api/v1/home-highlights",
+        )
+        record_id = save_analysis_record(self.user, self.source.canonical_url, {
+            "analysis_status": {"comparison_status": "no_matches", "execution_status": "success"},
+            "source_analysis": {"title": self.source.title},
+        })
+        self.assertIsNotNone(record_id)
+        protected_paths = (
+            "/api/v1/saved-articles", "/api/v1/articles?scope=FOLLOWING",
+            "/api/v1/stories?scope=FOLLOWING", "/api/analyses", f"/api/analyses/{record_id}",
+        )
+        for path in (*public_paths, *protected_paths):
+            for label, status, auth in (
+                ("guest", 200 if path in public_paths else 401, {}),
+                ("valid", 200, self.auth),
+                ("malformed", 401, {"HTTP_AUTHORIZATION": "Basic invalid"}),
+            ):
+                with self.subTest(path=path, viewer=label):
+                    self._assert_private_account_response(self.client.get(path, **auth), status)
+        self.session.expires_at = timezone.now() - timedelta(seconds=1)
+        self.session.save(update_fields=["expires_at"])
+        self._assert_private_account_response(self.client.get(article, **self.auth), 401)
+
+    def test_account_aware_writes_and_handled_errors_are_not_cacheable(self):
+        saved = f"/api/v1/saved-articles/{self.source.id}"
+        follow = "/api/v1/me/followed-publishers"
+        article = f"/api/v1/articles/{self.source.id}"
+        for method, path, status, auth, data in (
+            ("PUT", follow, 200, self.auth, {"publisher_codes": ["yna"]}),
+            ("PUT", follow, 400, self.auth, {"publisher_codes": ["unknown"]}),
+            ("PUT", saved, 200, self.auth, {}),
+            ("DELETE", saved, 204, self.auth, {}),
+            ("DELETE", saved, 401, {}, {}),
+            ("PUT", f"{article}/reactions", 200, self.auth, {"reaction": "LIKE"}),
+            ("POST", f"{article}/view", 204, self.auth, {}),
+            ("GET", "/api/v1/saved-articles?limit=0", 400, self.auth, {}),
+            ("GET", f"/api/v1/articles/{uuid4()}", 404, self.auth, {}),
+            ("GET", follow, 405, self.auth, {}),
+        ):
+            with self.subTest(method=method, path=path, status=status):
+                response = self.client.generic(method, path, data=json.dumps(data),
+                                               content_type="application/json", **auth)
+                self._assert_private_account_response(response, status)
+
+        with patch("server.api_v1.trend_payload", side_effect=DatabaseError):
+            response = self.client.get("/api/v1/trends", **self.auth)
+        self._assert_private_account_response(response, 503)
+        self.assertEqual(response.headers["Retry-After"], "60")
+
+    def test_saved_and_followed_state_stays_isolated_across_account_switches(self):
+        other = UserAccount.objects.create(
+            email="cache-other@example.com", username="cache_other",
+            password_hash=make_password("safe-password-456"),
+        )
+        other_token, _ = create_session(other)
+        other_auth = {"HTTP_AUTHORIZATION": f"Bearer {other_token}"}
+        seed = ((self.auth, self.source, "yna"), (other_auth, self.target, "mbc"))
+        for auth, saved, publisher in seed:
+            self._assert_private_account_response(
+                self.client.put(f"/api/v1/saved-articles/{saved.id}", **auth), 200,
+            )
+            self._assert_private_account_response(
+                self.client.put("/api/v1/me/followed-publishers",
+                                data={"publisher_codes": [publisher]},
+                                content_type="application/json", **auth), 200,
+            )
+
+        # Keep the same client and URLs during A → B → Guest → A.
+        for auth, saved, publisher in (*seed, ({}, None, None), seed[0]):
+            with self.subTest(viewer=publisher or "guest"):
+                saved_id = str(saved.id) if saved else None
+                listing = self.client.get("/api/v1/saved-articles", **auth)
+                following = self.client.get("/api/v1/stories?scope=FOLLOWING", **auth)
+                for response in (listing, following):
+                    self._assert_private_account_response(response, 200 if saved else 401)
+                if saved:
+                    self.assertEqual([row["id"] for row in listing.json()["items"]], [saved_id])
+                    self.assertEqual(
+                        [row["representative_article"]["id"] for row in following.json()["items"]],
+                        [saved_id],
+                    )
+
+                directory = self.client.get("/api/v1/publishers", **auth)
+                self._assert_private_account_response(directory, 200)
+                followed = [row["code"] for row in directory.json()["items"] if row["is_followed"]]
+                self.assertEqual(followed, [publisher] if publisher else [])
+                for path in ("/api/v1/articles", "/api/v1/articles?q=정부"):
+                    feed = self.client.get(path, **auth)
+                    self._assert_private_account_response(feed, 200)
+                    self.assertEqual(
+                        {row["id"]: row["is_saved"] for row in feed.json()["items"]},
+                        {str(item.id): str(item.id) == saved_id for item in (self.source, self.target)},
+                    )
+                detail = self.client.get(f"/api/v1/articles/{self.source.id}", **auth)
+                self._assert_private_account_response(detail, 200)
+                self.assertEqual(detail.json()["is_saved"], str(self.source.id) == saved_id)
+                self.assertEqual(detail.json()["body"], self.source.body_text)
 
     def test_personalized_news_operations_still_require_authentication(self):
         for path in (

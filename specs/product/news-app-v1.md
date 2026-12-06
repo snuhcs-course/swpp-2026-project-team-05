@@ -745,8 +745,9 @@ and completed analyses with no forced comparisons.
 - Never log database URLs, API keys, full article bodies, or raw model output.
 - Enforce every personalized boundary on the server, not only in client
   navigation; public reads follow the explicit guest contract.
-- Vary credential-dependent public-read responses by `Authorization` so a
-  shared cache cannot leak personalized flags.
+- For account-aware news routes, use `Vary: Authorization` and
+  `Cache-Control: private, no-store` for every viewer and handled error.
+  Keep app-managed caches scoped to the viewer.
 - Preserve SSRF protection when the management command fetches URLs.
 - Limit request bodies and validate all enum, UUID, cursor, and filter inputs.
 - Use constant-time password checks through Django hashers.
