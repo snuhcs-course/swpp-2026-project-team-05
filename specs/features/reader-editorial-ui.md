@@ -32,8 +32,9 @@ Pages outside stored groups remain reachable in the fallback section. Without
 groups use the existing tone/category grouping, or a plain publisher list.
 
 Selecting a wording opens its context and pair-specific explanation immediately
-under that row. Same-wording publishers share a row, but every publisher has its
-own labelled selector, so each underlying article can be read. The source reference is static: it shows the current phrase and explanation,
+under that row. Every compared article has its own peer row with its publisher name, logo and
+actual evidence marker, even when another outlet uses identical wording. No
+publisher is a representative parent and no nested publisher selectors appear. The source reference is static: it shows the current phrase and explanation,
 without a chevron, click action, expanded passage or return-to-reader action. A horizontal swipe
 still moves between comparisons; selecting another row updates the same selected
 page state. Selection is keyed to the current finding, initially the first
@@ -96,3 +97,13 @@ sheet's existing scroll region with no extra heading, card or read-more action.
 Other outlets keep their own pair-specific explanations in their expanded detail;
 never substitute or synthesize one explanation for the other. Blank source
 explanation adds no paragraph or reserved spacing.
+
+## Peer article rows (2026-12-07 follow-up)
+
+Keep stored message/version groups unchanged as analysis metadata. Render each
+comparison article as a separate, equally indented row within its classification.
+Use that article's publisher and marker; never use a group's first publisher or
+marker to represent another member. Identical markers remain separate rows.
+A row toggles only its own context, stored group headline, pair explanation and
+read action. Existing initial collapse, fixed sheet height, source explanation
+and static grey source reference remain unchanged.
