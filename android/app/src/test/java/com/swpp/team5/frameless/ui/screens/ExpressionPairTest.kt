@@ -203,4 +203,29 @@ class ExpressionPairTest {
         assertNull(pairRationale("요약은 표시하지 않음"))
         assertNull(pairRationale("정도를 강조하는 표현:   "))
     }
+
+    @Test
+    fun currentArticlePageShowsItsOwnPassageAroundTheHighlight() {
+        val body = "앞 문단이다.\n양측은 조율을 이어가는 중이다.\n뒤 문단이다."
+        val sentenceStart = body.indexOf("양측은")
+        val sentence = "양측은 조율을 이어가는 중이다."
+        val markerStart = body.indexOf("조율을")
+        val finding = FindingUi(
+            "f1", listOf("D"), "BODY", TextRange(sentenceStart, sentenceStart + sentence.length), sentence,
+            TextRange(markerStart, markerStart + "조율을 이어가는 중이다".length), "조율을 이어가는 중이다", "", "",
+            listOf(page(evidence("BODY", "본문", "본문")))
+        )
+        val article = com.swpp.team5.frameless.data.ArticleDetail(
+            "a1", PublisherItem("yna", "연합뉴스", null), "현재 기사 제목", body,
+            com.swpp.team5.frameless.data.NewsCategory.POLITICS, "2026-11-19T09:00:00+09:00",
+            "https://example.com/a1", com.swpp.team5.frameless.data.StoredAnalysisState.READY
+        )
+        val page = currentArticlePage(article, finding)
+        assertEquals("a1", page.articleId)
+        val evidence = pairEvidence(page)!!
+        assertEquals("조율을 이어가는 중이다", evidence.markerText)
+        val excerpt = passageExcerpt(page.body, evidence.sentenceRange, evidence.markerRange)!!
+        assertEquals(body, excerpt.text)
+        assertEquals("조율을 이어가는 중이다", excerpt.text.substring(excerpt.marker.first, excerpt.marker.last + 1))
+    }
 }

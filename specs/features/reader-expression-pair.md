@@ -41,6 +41,13 @@ pipeline, or mapper change.
   reachable. Each page then opens with its group's stance and headline (or
   `기준`). Without stored groups, the tone / category list is used, also with
   same-wording outlets on one row.
+- The current article is a page too, left of the first comparison (the sheet
+  still opens on the first comparison). A row with only the current article
+  opens that page: `현재 기사 · <publisher>`, its title and its own passage
+  around the highlight, marked like the other outlets', with `이 기사로
+  돌아가기` closing the sheet back to the article. A row the current article
+  shares with other outlets (same wording) opens the first of those outlets,
+  as before.
 
 ## 3. Paired expression panel (top of every publisher page)
 
