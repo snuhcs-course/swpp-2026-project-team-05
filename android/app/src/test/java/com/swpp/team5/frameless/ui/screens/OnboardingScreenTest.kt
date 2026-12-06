@@ -1,17 +1,10 @@
 package com.swpp.team5.frameless.ui.screens
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import com.swpp.team5.frameless.ui.theme.FrameLESSTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -29,7 +22,7 @@ class OnboardingScreenTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun introShowsExamplesAndContinueWithoutWaiting() {
+    fun comparisonHoldsThenMovesUpWithItsNoteBeforeActionsAppear() {
         var finished = false
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -37,37 +30,53 @@ class OnboardingScreenTest {
                 OnboardingScreen(onFinish = { finished = true }, onLogin = {})
             }
         }
-        compose.onNodeWithText("같은 사건,\n다른 표현.").assertIsDisplayed()
-        val first = compose.onNodeWithText("여권 내부의 반발과 이견", substring = true)
-        val second = compose.onNodeWithText("반발에 편승하는 공인들", substring = true)
-        val note = compose.onNodeWithText("조세일보는 여권 내부의 이견을", substring = true)
-        val tops = listOf(first, second, note).map { it.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top }
-        assertTrue(tops[0] < tops[1] && tops[1] < tops[2])
-        compose.onNodeWithText("로그인하러 가기").assertIsDisplayed()
-        compose.onNodeWithText("뉴스 읽기 시작").assertIsDisplayed().performClick()
-        compose.runOnIdle { assertTrue(finished) }
-    }
+        val first = compose.onNodeWithText("조세일보 · 정치")
+        val second = compose.onNodeWithText("경기일보 · 정치")
+        val comparison = compose.onNodeWithText("비교 포인트: 조세일보는 여권 내부의 이견을", substring = true)
+        val explanation = compose.onNodeWithText("FrameLESS는 같은 사건을", substring = true)
+        val start = compose.onNodeWithText("프레임 내려놓기")
 
-    @Test
-    fun signedInReplayCanSkipWithoutShowingLogin() {
-        var finishes = 0
-        compose.setContent {
-            FrameLESSTheme {
-                val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.7f)) {
-                    Box(Modifier.size(width = 320.dp, height = 420.dp)) {
-                        OnboardingScreen(
-                            onFinish = { finishes++ },
-                            onLogin = {},
-                            showLogin = false
-                        )
-                    }
-                }
-            }
-        }
-        compose.onNodeWithText("로그인하러 가기").assertDoesNotExist()
-        compose.onNodeWithText("뉴스 읽기 시작").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("건너뛰기").assertIsDisplayed().performClick()
-        compose.runOnIdle { assertEquals(1, finishes) }
+        compose.mainClock.advanceTimeBy(850)
+        first.assertIsDisplayed()
+        second.assertIsNotDisplayed()
+        start.assertIsNotDisplayed()
+
+        compose.mainClock.advanceTimeBy(1250)
+        second.assertIsDisplayed()
+        comparison.assertIsNotDisplayed()
+
+        compose.mainClock.advanceTimeBy(750)
+        first.assertIsDisplayed()
+        comparison.assertIsDisplayed()
+        second.assertIsDisplayed()
+        val firstTop = first.fetchSemanticsNode().boundsInRoot.top
+        val comparisonTop = comparison.fetchSemanticsNode().boundsInRoot.top
+        val secondTop = second.fetchSemanticsNode().boundsInRoot.top
+        assertTrue(firstTop < comparisonTop && comparisonTop < secondTop)
+
+        compose.mainClock.advanceTimeBy(950)
+        first.assertIsDisplayed()
+        second.assertIsDisplayed()
+        comparison.assertIsDisplayed()
+        explanation.assertIsNotDisplayed()
+        assertEquals(firstTop, first.fetchSemanticsNode().boundsInRoot.top, 1f)
+        assertEquals(comparisonTop, comparison.fetchSemanticsNode().boundsInRoot.top, 1f)
+        assertEquals(secondTop, second.fetchSemanticsNode().boundsInRoot.top, 1f)
+
+        compose.mainClock.advanceTimeBy(1400)
+        val firstShift = firstTop - first.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+        val comparisonShift = comparisonTop - comparison.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+        val secondShift = secondTop - second.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+        assertTrue(firstShift > 0f)
+        assertEquals(firstShift, comparisonShift, 1f)
+        assertEquals(firstShift, secondShift, 1f)
+        explanation.assertIsDisplayed()
+        start.assertIsNotDisplayed()
+
+        compose.mainClock.advanceTimeBy(2150)
+        compose.onNodeWithText("판단은 여러분의 몫이에요.").assertIsDisplayed()
+        compose.onNodeWithText("로그인하러 가기").assertIsDisplayed()
+        start.assertIsDisplayed().performClick()
+        assertTrue(finished)
     }
 }

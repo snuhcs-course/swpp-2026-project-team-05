@@ -255,8 +255,8 @@ internal fun EditorialFindingSheet(
                     }
                     Spacer(Modifier.height(22.dp))
                 }
-                if (coachVisible) CoachTooltip(step = 3, totalSteps = 3, title = "어떻게 다르게 썼을까요?",
-                    body = "다른 표현을 누르면 기사 속 문맥과 차이를 볼 수 있어요.", primaryLabel = "완료",
+                if (coachVisible) CoachTooltip(stepLabel = "3 / 3", title = "다른 언론사는 이렇게 썼어요",
+                    body = "표현을 누르면 문맥과 설명을 함께 볼 수 있어요.", primaryLabel = "완료",
                     onPrimary = onCoachDone, secondaryLabel = null, onSecondary = {},
                     modifier = Modifier.padding(bottom = 16.dp))
                 if (ordered.comparisons.all { editorialPairDescription(it).isBlank() } && ordered.comparisonOverview.isNotBlank()) {

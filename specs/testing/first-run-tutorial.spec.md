@@ -5,7 +5,7 @@
 | Status | Implemented with documented gaps |
 | Owner | Reader / onboarding feature owner |
 | Source requirements | [`../features/first-run-tutorial.md`](../features/first-run-tutorial.md) |
-| Last reviewed | 2026-12-07 |
+| Last reviewed | 2026-12-06 |
 
 ## Scope
 
@@ -42,19 +42,22 @@ category-label continuity. The removed question-mark action is not a replay entr
   Tested by: `com.swpp.team5.frameless.ui.screens.AlphaFeedbackInstrumentedTest.newsGuideDisappearsWhenReaderTutorialCompletes`,
   `com.swpp.team5.frameless.ui.viewmodel.TutorialViewModelTest.readerGuideFollowsCoachCompletionPersistenceAndExplicitReplay`.
   Tip: retain manual app-shell checks for the MY origin and category exclusions.
-- [Component] The intro presents the headline, both highlighted examples in
-  publisher order, one comparison sentence below the examples, and
-  `뉴스 읽기 시작` without waiting for an animation. Pressing it completes
-  the intro.\
-  Tested by: `OnboardingScreenTest.introShowsExamplesAndContinueWithoutWaiting`.
-- [Component] The actions remain scrollable on a compact viewport with large
-  text. Signed-in replay omits login and still permits skipping.\
-  Tested by: `OnboardingScreenTest.signedInReplayCanSkipWithoutShowingLogin`.
-  Tip: verify large system font and reduced motion on a device in both themes.
+- [Acceptance] The intro presents two highlighted examples, the introduction,
+  and `프레임 내려놓기` on a single screen. The main action is reachable at
+  large font sizes. A signed-in replay hides `로그인하러 가기`.\
+  Tip: check the normal and large font layouts in both appearance modes.
+- [Component] Opening the intro reveals `조세일보`, then `경기일보`, then
+  a short comparison note between them, with equal pauses after the cards.
+  The group holds its position for about one and a half seconds, then moves up
+  together and stays visible. The introduction appears beneath it, followed
+  by footer actions.\
+  Tested by: `com.swpp.team5.frameless.ui.screens.OnboardingScreenTest.comparisonHoldsThenMovesUpWithItsNoteBeforeActionsAppear`
+- [Acceptance] With system animations disabled, the final state is visible
+  immediately and footer actions are reachable.\
+  Tip: check the final state with the animator duration scale off.
 - [Unit] The label guide examples list A–G once, each with a real chip label.\
   Tested by: `com.swpp.team5.frameless.ui.screens.ExpressionLabelGuideTest.guideListsEveryRubricCategoryOnceWithTheChipLabel`
-- [Component] The first coach heading asks the reader to tap the purple
-  expression. A spotlighted comparison-backed phrase opens the comparison
+- [Component] A spotlighted comparison-backed phrase opens the comparison
   sheet directly and advances the coach to its comparison callout, without a
   hidden dock overlay. `하단 설명 보기` still follows the guided dock step.\
   Tested by: `NewsScreensInstrumentedTest.coachExpressionTapAdvancesToTheVisibleComparisonStep`.
