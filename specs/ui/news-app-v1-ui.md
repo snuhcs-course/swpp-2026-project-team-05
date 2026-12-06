@@ -633,7 +633,7 @@ adding information.
 │──────────────────────────────────────│
 │  연합뉴스 · 발행 시각                 │
 │  비교 기사 제목                       │
-│  [이 기사 읽기]             원문 보기 │
+│  [이 기사 읽기]                       │
 │                  ┌───────────┐ │
 │                  │  ‹  1 / 2  ›  │ │
 │                  └───────────┘ │
@@ -658,8 +658,8 @@ Comparison behavior:
 - One publisher occupies one horizontal page.
 - Multiple supporting sentences from one publisher remain in that page.
 - Show publisher, publication time, exact target marker, a filled primary
-  `이 기사 읽기`/`Read full article` action, and a visually quieter original
-  link. The article title comes before these actions so the destination is
+  `이 기사 읽기`/`Read full article` action. The original-source link is available
+  on the ordinary Reader, not in this sheet. The article title comes before the action so the destination is
   clear before navigation.
 - The primary action opens the existing article Reader for that comparison
   target. It does not create a second comparison-only article view.
@@ -687,11 +687,11 @@ Comparison behavior:
 - The stored target marker is shown with a restrained comparison-context style
   and scrolled into view. It is not presented as an A–G finding and does not
   alter the article string.
-- The target Reader shows one compact comparison-context notice inside the
-  article scroll area, so it leaves the screen naturally while reading. It
-  must not occupy persistent top chrome. When that target has no standalone
-  findings, say so explicitly without implying that the comparison marker is
-  missing or invalid.
+- Android does not add a comparison-navigation notice above the article.
+  The target marker's context styling and initial scroll focus remain. When
+  that target has no standalone findings, say so explicitly without implying
+  that the comparison marker is missing or invalid. Web retains its compact
+  comparison-context notice inside article scrolling.
 - Saving from the target Reader uses the ordinary saved-article control. A
   comparison-support article stays absent from feed and search unless
   `is_feed_visible` is separately enabled.

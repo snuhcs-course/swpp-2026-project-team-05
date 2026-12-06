@@ -39,13 +39,13 @@ precedes an expanded comparison sheet, while direct marker taps remain available
   original external link remains available.\
   Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage comparison navigation > opens a comparison target in Reader context and returns to its source`,
   `com.swpp.team5.frameless.ui.viewmodel.NewsViewModelTest.comparisonReaderNavigationPreservesSourceBackStackAndFocus`
-- [Component] The internal full-article action is visually primary and named as
-  a Reader destination, while the publisher original remains secondary. The
-  target Reader keeps one transient context notice inside article scrolling;
-  an article with no standalone findings describes that state without treating
+- [Component] Android's comparison sheet offers in-app article reading, with
+  the publisher-original link retained on the ordinary Reader. Its target
+  Reader has no extra comparison-navigation notice, while keeping the exact
+  context marker styled and initially scrolled into view. An article with no standalone findings describes that state without treating
   the comparison marker as a finding or an error.\
   Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage comparison navigation > opens a comparison target in Reader context and returns to its source`,
-  `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > comparisonTargetExplainsTransientContextWithoutClaimingAStandaloneFinding`,
+  `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > comparisonTargetKeepsMarkedContextWithoutExtraNavigationNotice`,
   `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > comparisonTargetWaitsForLayoutBeforeScrollingToFocusedPassage`,
   `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
 

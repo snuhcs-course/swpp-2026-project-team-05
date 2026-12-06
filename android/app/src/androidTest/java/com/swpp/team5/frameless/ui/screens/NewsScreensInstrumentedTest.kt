@@ -97,6 +97,12 @@ class NewsScreensInstrumentedTest {
     }
 
     @Test
+    fun readerKeepsPublisherOriginalLinkOutsideComparisonSheet() {
+        setSummaryReader(summaryArticle("reader-original-link", "기사 본문입니다."), emptyList())
+        compose.onNodeWithText("원 기사 바로가기").assertIsDisplayed()
+    }
+
+    @Test
     fun profileHidesGeneratedSocialUsernameAndGuestPromptForSignedInAccount() {
         val session = mutableStateOf(AppSession(
             NewsUser("social-user", null, "reader_0123456789abcdefabcd", false),
@@ -440,7 +446,7 @@ class NewsScreensInstrumentedTest {
     }
 
     @Test
-    fun comparisonTargetExplainsTransientContextWithoutClaimingAStandaloneFinding() {
+    fun comparisonTargetKeepsMarkedContextWithoutExtraNavigationNotice() {
         val body = "조선비즈는 통상 약 12시간 머물렀다고 전했다."
         val marker = "통상 약 12시간"
         val markerStart = body.indexOf(marker)
@@ -467,8 +473,13 @@ class NewsScreensInstrumentedTest {
             )
         }
 
-        compose.onNodeWithText("비교 기사에서 이어 읽는 중").assertIsDisplayed()
-        compose.onNodeWithText("확인한 표현을 본문에 표시했어요.").assertIsDisplayed()
+        compose.onAllNodesWithText("비교 기사에서 이어 읽는 중").assertCountEquals(0)
+        compose.onAllNodesWithText("확인한 표현을 본문에 표시했어요.").assertCountEquals(0)
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(body).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertTrue("The exact comparison marker stays styled", layouts.single().layoutInput.text.spanStyles.any {
+            it.start == markerStart && it.end == markerStart + marker.length
+        })
         compose.onNodeWithText("이 기사의 별도 표현 분석은 없어요.").assertIsDisplayed()
         compose.onAllNodesWithText("분석은 완료되었지만", substring = true).assertCountEquals(0)
     }
@@ -503,7 +514,7 @@ class NewsScreensInstrumentedTest {
         }
 
         compose.waitForIdle()
-        compose.onNodeWithText("비교 기사에서 이어 읽는 중").assertIsNotDisplayed()
+        compose.onAllNodesWithText("비교 기사에서 이어 읽는 중").assertCountEquals(0)
         compose.onNodeWithText(body).assertIsDisplayed()
     }
 

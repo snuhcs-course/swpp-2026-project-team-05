@@ -328,14 +328,20 @@ When comparisons exist, add `같은 내용을 다른 기사에서는`:
   and explains the overall wording pattern once;
 - one publisher per horizontal comparison page;
 - at most three publisher-diverse pages;
-- publisher, target title, publication time, target sentence, highlighted target marker, and original link;
+- publisher, target title, publication time, target sentence, and highlighted target marker;
 - multiple evidence sentences from one publisher remain on the same page.
 
-Each comparison page also links to the compared article's ordinary Reader. The
-target is the existing `Article` identified by `article_id`, not a copied or
+Each comparison page also links to the compared article's ordinary Reader.
+The Android sheet uses `이 기사 읽기` as its only article-reading action (the current
+article's own page uses `이 기사로 돌아가기`). Opening the original publisher site
+remains available from the ordinary Reader's title area; the sheet has no
+external-original link.
+
+The target is the existing `Article` identified by `article_id`, not a copied or
 temporary comparison record. Reader navigation carries the exact stored target
 marker as transient context, scrolls it into view, and keeps the original source
-link available as a secondary action. Back synchronously restores the source
+link available as a secondary action. Android does not add an extra navigation
+notice above that article. Back synchronously restores the source
 article's loaded content, scroll offset, and selected finding. A reverse link to
 that immediately previous article performs the same restoration instead of
 creating a duplicate `A → B → A` Reader history entry.

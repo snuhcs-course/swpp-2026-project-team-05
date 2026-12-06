@@ -133,7 +133,6 @@ import com.swpp.team5.frameless.ui.theme.FilledPill
 import com.swpp.team5.frameless.ui.theme.Fl
 import com.swpp.team5.frameless.ui.theme.OutlinedPill
 import com.swpp.team5.frameless.ui.theme.SourceLink
-import com.swpp.team5.frameless.ui.theme.ORIGINAL_ARTICLE_LINK
 import androidx.compose.runtime.ReadOnlyComposable
 import com.swpp.team5.frameless.ui.theme.TagPill
 import com.swpp.team5.frameless.ui.viewmodel.ArticleReaderState
@@ -545,27 +544,6 @@ private fun NewsReaderContent(
                     .verticalScroll(scroll)
                     .padding(horizontal = bodyContentPadding, vertical = bodyContentPadding)
             ) {
-                if (comparisonFocus != null) {
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .background(Fl.Inset, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            Modifier.size(width = 3.dp, height = 30.dp)
-                                .background(Fl.InkDiff, RoundedCornerShape(50))
-                        )
-                        Column {
-                            Text("비교 기사에서 이어 읽는 중", fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold, color = Fl.Ink)
-                            Text("확인한 표현을 본문에 표시했어요.", fontSize = 11.sp,
-                                lineHeight = 16.sp, color = Fl.Muted)
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                }
                 Caption("${article.publisher.name} · ${formatNewsTimestamp(article.publishedAt)} · ${article.category.label}")
                 Spacer(Modifier.height(10.dp))
                 FindingText(
@@ -1150,7 +1128,6 @@ internal fun FindingDetailSheet(
                         modifier = Modifier.padding(end = 12.dp, bottom = 12.dp),
                         extra = {
                             CoachTermRow("이 기사 읽기", "앱에서 이 기사 전체를 읽어요")
-                            CoachTermRow(ORIGINAL_ARTICLE_LINK, "언론사 사이트에서 원 기사를 열어요")
                         }
                     )
                 }
@@ -1170,9 +1147,6 @@ internal fun FindingDetailSheet(
                     section = sections?.let {
                         if (current) it.firstOrNull { s -> s.versions.any(GlanceVersion::includesCurrent) }
                         else sectionOfPage(it, index)
-                    },
-                    onOriginalOpen = {
-                        onReaderEvent(TelemetryEvent.ORIGINAL_OPEN, mapOf("from" to "comparison"))
                     }
                 )
             }
@@ -1249,10 +1223,8 @@ private fun NewsComparisonPage(
     onDismiss: () -> Unit,
     onOpenArticle: (ComparisonArticleUi) -> Unit,
     section: GlanceSection? = null,
-    current: Boolean = false,
-    onOriginalOpen: () -> Unit = {}
+    current: Boolean = false
 ) {
-    val uriHandler = LocalUriHandler.current
     val scroll = rememberScrollState()
     val titleEvidence = page.evidence.filter { it.scope == "TITLE" }
     val highlightColors = readerHighlightColors()
@@ -1318,17 +1290,8 @@ private fun NewsComparisonPage(
                         .testTag("comparison-excerpt"))
                 Spacer(Modifier.height(6.dp))
             }
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilledPill(text = if (current) CURRENT_ARTICLE_BACK else "이 기사 읽기", onClick = { onOpenArticle(page) })
-                SourceLink(onClick = {
-                    onOriginalOpen()
-                    uriHandler.openUri(page.originalUrl)
-                })
-            }
+            FilledPill(text = if (current) CURRENT_ARTICLE_BACK else "이 기사 읽기",
+                onClick = { onOpenArticle(page) }, modifier = Modifier.padding(vertical = 4.dp))
         }
     }
 }

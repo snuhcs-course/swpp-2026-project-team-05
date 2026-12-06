@@ -101,7 +101,7 @@ class ExpressionPairInstrumentedTest {
     }
 
     @Test
-    fun comparisonSheetShowsOnlyTheNeighbouringSentencesAndKeepsOriginalArticleActions() {
+    fun comparisonSheetKeepsInAppReadingAndOmitsExternalLink() {
         val bodyOnlyText = "전문에만 있는 별도의 문단입니다."
         val before = "앞 문단이다.\n"
         val body = before + first.body + "\n뒤 문단이다.\n" + bodyOnlyText.repeat(30)
@@ -125,7 +125,7 @@ class ExpressionPairInstrumentedTest {
         compose.onAllNodesWithText(bodyOnlyText, substring = true).assertCountEquals(0)
         compose.onNodeWithText("앞 문단이다.\n" + first.body + "\n뒤 문단이다.").assertIsDisplayed()
         compose.onNodeWithText(page.title).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("원 기사 바로가기").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("원 기사 바로가기").assertCountEquals(0)
         compose.onNodeWithText("이 기사 읽기").performScrollTo().performClick()
         compose.waitUntil { opened != null }
         assertEquals(page, opened)
