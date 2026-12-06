@@ -14,8 +14,8 @@ jacoco {
 }
 
 // Firebase telemetry (specs/features/telemetry.md: Analytics, Crashlytics for crashes and ANRs, Performance Monitoring
-// for app start and HTTP response times) starts only when a local app/google-services.json exists. The file stays out
-// of git, so CI and other builds run without telemetry.
+// for app start and HTTP response times) starts when app/google-services.json exists. The team's file is in git, so
+// every build of this repository sends telemetry to the team project; delete the file locally to build without it.
 if (file("google-services.json").isFile) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
@@ -38,13 +38,14 @@ require(kakaoNativeKey.isEmpty() || kakaoNativeKey.matches(Regex("[a-fA-F0-9]{32
     "framelessKakaoNativeKey must be a native app key"
 }
 
-// Release signing for store uploads. The keystore and its passwords stay outside the repository; pass the path of a
-// keystore.properties file (storeFile, storePassword, keyAlias, keyPassword) as -PframelessSigning=<path> or put
-// framelessSigning=<path> in local.properties. Without it, release builds stay unsigned.
-val signingProperties = (providers.gradleProperty("framelessSigning").orNull
+// Release signing with the ONE Store key. The team's key is in git (android/release/keystore.properties: storeFile,
+// storePassword, keyAlias, keyPassword; storeFile relative to that file), so a plain assembleRelease is store-signed.
+// Another keystore.properties can be passed as -PframelessSigning=<path> or framelessSigning=<path> in local.properties.
+val signingFile = (providers.gradleProperty("framelessSigning").orNull
     ?: localProperties.getProperty("framelessSigning"))
     ?.let { file(it) }
-    ?.takeIf { it.isFile }
+    ?: rootProject.file("release/keystore.properties")
+val signingProperties = signingFile.takeIf { it.isFile }
     ?.let { source -> Properties().apply { source.inputStream().use { load(it) } } }
 
 android {
@@ -79,7 +80,7 @@ android {
     signingConfigs {
         if (signingProperties != null) {
             create("release") {
-                storeFile = file(signingProperties.getProperty("storeFile"))
+                storeFile = signingFile.parentFile.resolve(signingProperties.getProperty("storeFile"))
                 storePassword = signingProperties.getProperty("storePassword")
                 keyAlias = signingProperties.getProperty("keyAlias")
                 keyPassword = signingProperties.getProperty("keyPassword")
