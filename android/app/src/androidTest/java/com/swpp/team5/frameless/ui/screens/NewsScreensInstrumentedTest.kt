@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -734,7 +735,8 @@ class NewsScreensInstrumentedTest {
                                       article.title to titleFinding, article.title to titleFinding)) {
             tapReaderText(text, finding.markerText)
             compose.onNodeWithText("다른 보도와 비교").assertIsDisplayed()
-            compose.onNodeWithTag("comparison-inline-detail").assertIsDisplayed()
+            compose.onNodeWithTag("comparison-inline-detail").assertDoesNotExist()
+            compose.onNodeWithTag("comparison-current-explanation").assertTextEquals(finding.explanation)
             compose.onNodeWithContentDescription("비교 상세 닫기").performClick()
             compose.onAllNodesWithText("다른 보도와 비교").assertCountEquals(0)
             compose.onNodeWithText("“${finding.markerText}”").assertIsDisplayed()
@@ -900,12 +902,14 @@ class NewsScreensInstrumentedTest {
         compose.onNodeWithContentDescription("비교 상세 닫기").assertIsDisplayed()
         compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(0)
         compose.onAllNodesWithText("기자 표현").assertCountEquals(0)
-        compose.onNodeWithText("속도를 평가하지 않고 확장 상태를 서술해요.").assertIsDisplayed()
+        compose.onNodeWithTag("comparison-inline-detail").assertDoesNotExist()
+        compose.onNodeWithTag("comparison-row-comparison-1").performScrollTo().performClick()
+        compose.onNodeWithText("속도를 평가하지 않고 확장 상태를 서술해요.").performScrollTo().assertIsDisplayed()
         compose.onAllNodesWithText("1 / 2").assertCountEquals(0)
         compose.onAllNodesWithContentDescription("다음 비교 기사").assertCountEquals(0)
         compose.onNodeWithText("사업 영역 확장").assertIsDisplayed()
 
-        // A row of the list at the top moves the pager to that outlet's page.
+        // Each peer row opens only that outlet's detail.
         compose.onNodeWithText(secondMarker).performClick()
         compose.onNodeWithText("사업 영역 확대").assertIsDisplayed()
         compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(0)
@@ -917,7 +921,8 @@ class NewsScreensInstrumentedTest {
         compose.onNodeWithTag("analysis-annotation-dock").assertIsDisplayed()
 
         compose.onNodeWithText("다른 보도 2곳", substring = true).performClick()
-        compose.onNodeWithText("이 기사 읽기").performClick()
+        compose.onNodeWithTag("comparison-row-comparison-1").performScrollTo().performClick()
+        compose.onNodeWithText("이 기사 읽기").performScrollTo().performClick()
         compose.waitUntil { openedComparison != null }
         assertEquals("comparison-1", openedComparison?.articleId)
         assertEquals(targetMarker, openedComparison?.evidence?.single()?.markerText)

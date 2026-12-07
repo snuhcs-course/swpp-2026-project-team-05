@@ -5,12 +5,13 @@
 | Status | Implemented with documented gaps |
 | Owner | Reader / onboarding feature owner |
 | Source requirements | [`../features/first-run-tutorial.md`](../features/first-run-tutorial.md) |
-| Last reviewed | 2026-12-06 |
+| Last reviewed | 2026-12-07 |
 
 ## Scope
 
 Android first-launch onboarding, the first-analyzed-article coach marks, and
-category-label continuity. The removed question-mark action is not a replay entry.
+selected-expression/explanation continuity (A–G dock labels and sentence-group
+stances are distinct metadata). The removed question-mark action is not a replay entry.
 
 ### Non-goals
 

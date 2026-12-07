@@ -1,5 +1,6 @@
 package com.swpp.team5.frameless.ui.screens
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.swpp.team5.frameless.data.*
@@ -53,8 +54,12 @@ class ReaderEditorialInstrumentedTest {
         compose.setContent { FrameLESSTheme {
             FindingDetailSheet(finding, { closed = true }, { opened = it }, sourcePublisher = "서울경제")
         } }
-        compose.onNodeWithText("판매 변화를 전함").assertIsDisplayed()
-        compose.onNodeWithContentDescription("MBC", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithText("판매 변화를 전함").assertDoesNotExist()
+        compose.onNodeWithTag("comparison-inline-detail").assertDoesNotExist()
+        compose.onNodeWithTag("comparison-row-newsis").assertExists()
+        compose.onNodeWithTag("comparison-row-mbc").assertExists()
+        compose.onNodeWithTag("comparison-row-mbc").performScrollTo().performClick()
+        compose.onNodeWithText("판매 변화를 전함").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("MBC 짝별 설명").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("뉴시스 짝별 설명").assertDoesNotExist()
         compose.onNodeWithText("이 기사 읽기").performScrollTo().performClick()
@@ -63,13 +68,14 @@ class ReaderEditorialInstrumentedTest {
         assertTrue(closed)
     }
 
-    @Test fun sourceAndUncoveredRowsStayReachable() {
+    @Test fun sourceReferenceStaysStaticAndUncoveredRowsRemainReadable() {
         var closed = false
         compose.setContent { FrameLESSTheme { FindingDetailSheet(finding, { closed = true }, sourcePublisher = "서울경제") } }
         compose.onNodeWithContentDescription("경향신문").performScrollTo().performClick()
         compose.onNodeWithText("경향신문 짝별 설명").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("comparison-current-reference").performScrollTo().performClick()
-        compose.waitUntil { closed }
+        compose.onNodeWithTag("comparison-current-reference").performScrollTo().assertHasNoClickAction()
+        compose.onNodeWithTag("comparison-current-explanation").assertTextEquals(finding.explanation)
+        assertTrue(!closed)
     }
 
     @Test fun emptyComparisonsDoNotOpenSheet() {
@@ -79,19 +85,103 @@ class ReaderEditorialInstrumentedTest {
 
     @Test fun openRowCollapsesAndReopensWithoutChangingPublisher() {
         compose.setContent { FrameLESSTheme { FindingDetailSheet(finding, {}, sourcePublisher = "서울경제") } }
-        compose.onNodeWithContentDescription("MBC", useUnmergedTree = true).performScrollTo().performClick()
+        compose.onNodeWithTag("comparison-row-mbc").performScrollTo().performClick()
         compose.onNodeWithText("MBC 짝별 설명").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithContentDescription("뉴시스 · MBC").performScrollTo().performClick()
+        compose.onNodeWithTag("comparison-row-mbc").performScrollTo().performClick()
         compose.onNodeWithTag("comparison-inline-detail").assertDoesNotExist()
-        compose.onNodeWithContentDescription("뉴시스 · MBC").performClick()
+        compose.onNodeWithTag("comparison-row-mbc").performClick()
         compose.onNodeWithText("MBC 짝별 설명").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("뉴시스 짝별 설명").assertDoesNotExist()
     }
 
-    @Test fun currentArticleAppearsOnceWithItsBaseMembership() {
+    @Test fun currentArticleAppearsOnceWithoutNeutralityVerdict() {
         compose.setContent { FrameLESSTheme { FindingDetailSheet(finding, {}, sourcePublisher = "서울경제") } }
         compose.onAllNodesWithText("잠식했다", substring = true).assertCountEquals(1)
-        compose.onNodeWithText("기준 · $BASE_TITLE").assertIsDisplayed()
-        compose.onNodeWithContentDescription("뉴시스 · MBC").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("기준 · $BASE_TITLE").assertDoesNotExist()
+        compose.onNodeWithText("비교 기준 · 담담한 표현").assertDoesNotExist()
+        compose.onNodeWithTag("comparison-current-reference").assertHasNoClickAction()
+        compose.onNodeWithTag("comparison-current-explanation").assertTextEquals(finding.explanation)
+        compose.onNodeWithTag("comparison-row-newsis").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("comparison-row-mbc").performScrollTo().assertIsDisplayed()
     }
+    @Test fun sharedBaseArticlesUseTheirOwnMarkersInPeerRows() {
+        val different = page("mbc", "MBC", "순리대로 처리할 것으로 생각한다", "MBC만의 설명")
+        val grouped = finding.copy(comparisons = listOf(one, different, extra), groups = WordingGroupsUi(
+            "대상", listOf("newsis", "mbc"), listOf(WordingGroupUi("현재 메시지", "NONE", listOf(listOf("source", "khan"))))))
+        compose.setContent { FrameLESSTheme { FindingDetailSheet(grouped, {}, sourcePublisher = "서울경제") } }
+        compose.onNodeWithTag("comparison-row-newsis").performScrollTo().assert(hasText("국내 판매 증가"))
+        compose.onNodeWithTag("comparison-row-mbc").performScrollTo().assert(hasText("순리대로 처리할 것으로 생각한다"))
+            .performClick()
+        compose.onNodeWithText("MBC만의 설명").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("뉴시스 짝별 설명").assertDoesNotExist()
+    }
+
+    @Test fun disclosureParentCountsAllChildrenWithoutPromotingGenericChild() {
+        fun article(id: String) = ViewCardArticleUi(id, PublisherItem(id, id, null))
+        val items = listOf("같은 초점", "사실 전달", "사법체계 개편 후 첫 합동수사").mapIndexed { i, label ->
+            ViewCardItemUi(label, listOf(article("${i}a"), article("${i}b")))
+        }
+        val card = ViewCardUi("저장된 요약", emptyList(), listOf(ViewCardSideUi("neutral", "중립·사실 전달", items)))
+        compose.setContent { FrameLESSTheme { EditorialViewCard(card, {}) } }
+        compose.onNodeWithTag("view-card-disclosure").performClick()
+        compose.onNodeWithText("중립·사실 전달").assertIsDisplayed()
+        compose.onNodeWithText("6곳").assertIsDisplayed()
+        items.forEach { item ->
+            compose.onNodeWithText(item.label).assertIsDisplayed()
+            item.articles.forEach { compose.onNodeWithTag("view-card-article-${it.articleId}").assertIsDisplayed() }
+        }
+    }
+
+    @Test fun initiallyCollapsedSheetKeepsHeightWhenPeerOpensAndCloses() {
+        compose.setContent { FrameLESSTheme { FindingDetailSheet(finding, {}, sourcePublisher = "서울경제") } }
+        compose.onNodeWithTag("comparison-inline-detail").assertDoesNotExist()
+        val initial = compose.onNodeWithTag("comparison-glance").fetchSemanticsNode().boundsInRoot.height
+        compose.onNodeWithTag("comparison-row-newsis").performScrollTo().performClick()
+        compose.onNodeWithText("뉴시스 짝별 설명").performScrollTo().assertIsDisplayed()
+        assertEquals(initial, compose.onNodeWithTag("comparison-glance").fetchSemanticsNode().boundsInRoot.height, 1f)
+        compose.onNodeWithTag("comparison-row-newsis").performScrollTo().performClick()
+        compose.onNodeWithTag("comparison-inline-detail").assertDoesNotExist()
+        assertEquals(initial, compose.onNodeWithTag("comparison-glance").fetchSemanticsNode().boundsInRoot.height, 1f)
+    }
+
+    @Test fun dividersOnlySeparateClassificationsRegardlessOfExpansion() {
+        compose.setContent { FrameLESSTheme { FindingDetailSheet(finding, {}, sourcePublisher = "서울경제") } }
+        fun assertBoundary() {
+            compose.onNodeWithTag("comparison-classification-divider-0").assertDoesNotExist()
+            compose.onAllNodesWithTag("comparison-classification-divider-1").assertCountEquals(1)
+            compose.onNodeWithTag("comparison-classification-divider-2").assertDoesNotExist()
+        }
+        assertBoundary()
+        compose.onNodeWithTag("comparison-row-mbc").performScrollTo().performClick()
+        assertBoundary()
+        compose.onNodeWithTag("comparison-row-mbc").performScrollTo().performClick()
+        assertBoundary()
+    }
+
+    @Test fun findingChangeResetsDetailAndBlankSourceAddsNoParagraph() {
+        val current = mutableStateOf(finding)
+        compose.setContent { FrameLESSTheme { FindingDetailSheet(current.value, {}, sourcePublisher = "서울경제") } }
+        compose.onNodeWithTag("comparison-row-mbc").performScrollTo().performClick()
+        compose.onNodeWithText("MBC 짝별 설명").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { current.value = finding.copy(id = "next", markerText = "새 표현", explanation = "새 표현의 설명",
+            comparisons = listOf(extra), groups = null) }
+        compose.onNodeWithTag("comparison-inline-detail").assertDoesNotExist()
+        compose.onNodeWithTag("comparison-current-explanation").performScrollTo().assertTextEquals("새 표현의 설명")
+        compose.onNodeWithTag("comparison-row-mbc").assertDoesNotExist()
+        compose.runOnIdle { current.value = current.value.copy(explanation = "") }
+        compose.onNodeWithTag("comparison-current-explanation").assertDoesNotExist()
+    }
+
+    @Test fun overviewIsOnlyAFallbackWhenEveryPairSummaryIsBlank() {
+        val blank = one.copy(evidence = one.evidence.map { it.copy(summary = "") })
+        val current = mutableStateOf(finding.copy(comparisons = listOf(blank), comparisonOverview = "공통 비교 설명"))
+        compose.setContent { FrameLESSTheme { FindingDetailSheet(current.value, {}, sourcePublisher = "서울경제") } }
+        compose.onNodeWithText("공통 비교 설명").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("comparison-current-explanation").performScrollTo().assertTextEquals(finding.explanation)
+        compose.runOnIdle { current.value = current.value.copy(comparisons = listOf(blank, two)) }
+        compose.onNodeWithText("공통 비교 설명").assertDoesNotExist()
+        compose.onNodeWithTag("comparison-row-mbc").performScrollTo().performClick()
+        compose.onNodeWithText("MBC 짝별 설명").performScrollTo().assertIsDisplayed()
+    }
+
 }
