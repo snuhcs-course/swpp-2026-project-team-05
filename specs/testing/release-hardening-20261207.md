@@ -36,9 +36,12 @@ uses the repository's deterministic `-PframelessKakaoNativeKey=` JVM setting;
 actual release builds continue using the existing key. Do not report the first
 run as a product assertion failure or hide it.
 
-Full JVM coverage/lint/debug and instrumentation APK compilation: pending final
-command result. The new deletion UI test covers both themes, explicit consent,
-password and pending controls. Compiling this test is not device execution.
+Final local run: 302 JVM tests, zero failures/errors/skips; coverage gates pass
+(data 81.0%, presentation state 97.0%, ViewModel 89.6%). Lint: zero errors,
+72 warnings. Debug APK and instrumentation APK compiled successfully. The new
+deletion UI test covers both themes, explicit consent, password and pending
+controls. Compiling this test is not device execution. Compose view coverage
+remains tracking-only (37.3%), with device UI execution an explicit gap.
 A real account is never deleted during release verification.
 
 ## Operational limits
