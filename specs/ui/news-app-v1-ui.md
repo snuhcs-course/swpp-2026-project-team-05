@@ -626,60 +626,28 @@ surface. The Reader already supplies its source context, so repeating the
 expression and sentence in a full-height sheet would add navigation without
 adding information.
 
-### 6.3 Comparison publisher pages
+### 6.3 Android comparison sheet
 
-```text
-┌──────────────────────────────────────┐
-│  같은 내용을 다른 기사에서는      [×] │
-│  ┌────────────────────────────────┐  │
-│  │ 언론사별 표현 차이를 한 번에 설명 │  │
-│  └────────────────────────────────┘  │
-│──────────────────────────────────────│
-│  연합뉴스 · 발행 시각                 │
-│  비교 기사 제목                       │
-│  [이 기사 읽기]                       │
-│                  ┌───────────┐ │
-│                  │  ‹  1 / 2  ›  │ │
-│                  └───────────┘ │
-└──────────────────────────────────────┘
-```
+The current presentation contract is
+[`reader-editorial-ui.md`](../features/reader-editorial-ui.md), verified by
+[`reader-editorial-ui.spec.md`](../testing/reader-editorial-ui.spec.md).
 
-Comparison behavior:
-
-- When comparisons exist, the expanded sheet begins directly with `같은 내용을
-  다른 기사에서는`. It does not repeat the dock's categories or explanation.
-  Each publisher page includes the paired expression card defined in
-  [`reader-expression-pair.md`](../features/reader-expression-pair.md): the
-  current and compared markers appear together for direct comparison. Paging
-  changes the compared side while retaining the current article's side.
-- Keep an explicit `×` close action in the fixed heading. Do not render gesture
-  instructions such as swipe or pull-to-close copy; the pager, handle, and
-  controls communicate those interactions directly.
-- Show the proposition-level comparison overview once between the fixed heading
-  and pageable evidence. It remains visible while publisher pages change and
-  must not be duplicated inside those pages.
-- Return at most three publisher-diverse pages.
-- One publisher occupies one horizontal page.
-- Multiple supporting sentences from one publisher remain in that page.
-- Show publisher, publication time, exact target marker, a filled primary
-  `이 기사 읽기`/`Read full article` action. The original-source link is available
-  on the ordinary Reader, not in this sheet. The article title comes before the action so the destination is
-  clear before navigation.
-- The primary action opens the existing article Reader for that comparison
-  target. It does not create a second comparison-only article view.
-- Show a speaker label such as `교육부 표현` only when a specific attributed
-  speaker is stored. Omit the generic `기자 표현` label.
-- The sheet opens without an intermediate anchor and fits its comparison
-  content up to the available screen height. The full compared article and its
-  auto-scroll area are omitted; full-text reading uses `이 기사 읽기`. Keep the
-  paired expressions and context previews above the article controls. Long
-  comparison pages scroll vertically, and horizontal swiping changes publishers.
-- With multiple pages, a compact floating `‹  n / N  ›` pill overlays the
-  bottom edge and mirrors horizontal swiping without reserving article height.
-  Its surface is lightly translucent but keeps accessible contrast. Boundary
-  actions are disabled, and bottom article padding keeps the last line reachable.
-- Each page keeps its own vertical position while paging.
-- If a target article becomes unavailable, remove its page rather than showing broken content.
+- `다른 보도와 비교` has a fixed close action and a full-height content area
+  with one vertical scroll region. All other-article details start collapsed.
+- Only the current article has a static grey reference containing its publisher,
+  selected expression and full original dock explanation. It is not expandable.
+- Group equal classifications together. Every compared article has its own peer
+  row with its own logo, publisher and evidence marker, even for shared wording.
+  Keep stored message groups intact; expose the message headline within detail.
+- Only classification boundaries receive horizontal rules. A row toggles its
+  own excerpt, pair explanation, destination title and `이 기사 읽기` action.
+- A stored base appears as `다른 표현`, without a neutrality/correctness claim
+  or privileged background. Do not cap the list at three publishers or invent
+  a representative publisher, nested selectors, paired card or numeric pager.
+- Show the shared overview once only when all pair summaries are blank.
+  Full article reading and the external source action belong to ordinary Reader.
+- Horizontal swipes select other articles in visible row order. Selection does
+  not resize the sheet; long text scrolls within it.
 
 ### 6.4 Navigation and gesture ownership
 
@@ -699,14 +667,16 @@ Comparison behavior:
 - Saving from the target Reader uses the ordinary saved-article control. A
   comparison-support article stays absent from feed and search unless
   `is_feed_visible` is separately enabled.
-- There is no middle sheet anchor and no expand/collapse transition.
+- There is no middle sheet anchor or sheet-height transition; peer details can
+  expand/collapse inside the fixed-height sheet.
 - Back, outside tap, or downward dismissal returns to the same Reader position
   and the same persistent annotation. Automatic replacement resumes only when
   another user scroll brings a different marker into the eligible band.
 - The fixed-heading close action follows the same dismissal path.
 - Back with only the dock visible leaves Reader normally.
 - The dock itself has no swipe or drag gesture. Inside the expanded sheet,
-  vertical gestures scroll overflowing comparison content and horizontal gestures page publishers.
+  vertical gestures scroll overflowing content and horizontal gestures select
+  peer article rows.
 - Downward drag dismisses from the top handle, the fixed comparison heading, or
   the comparison metadata/evidence area when it is at the top.
 - Comparison content scrolls normally; once that content is already at its top,

@@ -1,105 +1,97 @@
 # Editorial Reader analysis verification
 
-Intent: implement the approved 2026-12-07 “읽기 중심” proposal using existing
-stored analysis, while preserving every source and grounded comparison route.
-Source: `specs/features/reader-editorial-ui.md`.
+Source of truth: [reviewed feature](../features/reader-editorial-ui.md), including
+the December 7 user decisions in PRs #176–#182. Fixtures are local and deterministic;
+no publisher site, production credentials, DB mutation or live model is required.
+`Tested by` identifies the regression case, not proof that it ran in this review.
+Actual execution and outstanding device checks are recorded separately below.
 
-Preconditions: a view card with populated and empty groups; a finding with base,
-message groups, same-wording publishers, and an ungrouped comparison; stored context
-and pair explanations. No network or real model is required by deterministic tests.
+## Intent and partitions
+
+Check article side/focus hierarchy independently from sentence-level message
+classification. Cover current article inside/outside the base; current-only and
+shared bases; identical/different markers within one stored version; interleaved
+FAVOR/NONE/AGAINST groups; uncovered pages; missing pair/source explanation;
+legacy count-only cards; collapsed/open/changed finding states. Do not equate
+NONE, tone FACT or base membership with each other or with correctness.
 
 ## Postconditions
 
-- Every comparison detail starts collapsed, and opening/collapsing details does
-  not resize the full-height sheet. Tip: automated regression coverage deferred
-  at the user’s explicit request; this follow-up is install-and-merge only.
-
-- The view summary remains verbatim, initially collapsed, and expanding reveals
-  the actual nonempty groups and article links. Tested by:
+- Summary stays verbatim and initially collapsed; opening reveals nonempty
+  groups and exact article links and closing hides them. Tested by:
   `ReaderEditorialInstrumentedTest.viewCardDisclosesActualGroupsWithoutEmptySections`.
-- The publisher count deduplicates publishers without conflating them with
-  perspectives; legacy count-only entries require no invented links. Tested by:
-  `ReaderEditorialModelTest.publisherCountUsesDistinctPublishers`;
-  `ReaderEditorialModelTest.legacyCountOnlyCardUsesStoredCounts`.
-- Group construction preserves base, message headlines, same-wording versions,
+- Total publisher counts deduplicate publishers, including legacy cards;
+  repeated side keys keep all generic/specific focus labels and links. Tested by:
+  `ReaderEditorialModelTest.publisherCountUsesDistinctPublishers`,
+  `ReaderEditorialModelTest.legacyCountOnlyCardUsesStoredCounts`,
+  `ReaderEditorialModelTest.repeatedViewSidesPreserveGenericAndSpecificChildrenAndArticleLinks`.
+- A neutral side with three disjoint two-publisher children shows six at its
+  parent and retains every child/link. Tested by:
+  `ReaderEditorialInstrumentedTest.disclosureParentCountsAllChildrenWithoutPromotingGenericChild`.
+- Exact equal stance keys coalesce for FAVOR, NONE and AGAINST without merging
+  messages/versions. Equal fallback headings coalesce without inferring stance.
+  Tested by: `ReaderEditorialModelTest.allEqualStancesCoalesceWithoutMergingMessagesOrVersions`,
+  `ReaderEditorialModelTest.fallbackBucketsMatchExactHeadingsWithoutGuessingStance`.
+- Stored membership survives source-row filtering, including shared versions
   and uncovered pages. Tested by:
-  `ExpressionPairTest.storedGroupsOrderThePagesAndPackSameWordingOutletsIntoOneRow`.
-- Selecting any same-wording publisher shows its own context/explanation and
-  opens that exact complete article after dismissing. Tested by:
-  `ReaderEditorialInstrumentedTest.sameWordingPublishersRemainIndividuallyReadable`.
-- Missing pair explanation adds no substitute from another page; source-only
-  and uncovered rows remain available. Tested by:
-  `ReaderEditorialModelTest.emptySummaryDoesNotBorrowAnotherExplanation`;
-  `ReaderEditorialInstrumentedTest.sourceAndUncoveredRowsStayReachable`.
-- Empty comparisons produce no sheet; long content has a single vertical scroll
-  region and retains its final action. Tested by:
-  `ReaderEditorialInstrumentedTest.emptyComparisonsDoNotOpenSheet`.
-  Tip: inspect long lists and 1.3x font scale on the connected phone.
-- Tapping an open wording row collapses its detail and tapping again restores
-  the same selected publisher, including a shared-wording row. Tested by:
+  `ReaderEditorialModelTest.currentOnlyRowsAreRemovedButSharedOutletsArePreserved`,
+  `ExpressionPairTest.storedGroupsOrderThePagesAndPackSameWordingOutletsIntoOneRow`
+  (the latter verifies analysis grouping, not the current peer-row rendering).
+- Identical wording remains independently readable with exact per-article
+  explanations and destinations; shared-base articles with different markers
+  render their own phrases in equal rows. Tested by:
+  `ReaderEditorialInstrumentedTest.sameWordingPublishersRemainIndividuallyReadable`,
+  `ReaderEditorialInstrumentedTest.sharedBaseArticlesUseTheirOwnMarkersInPeerRows`.
+- The current reference appears once without a neutrality verdict or click
+  action and retains the dock explanation; uncovered peers remain readable.
+  Tested by: `ReaderEditorialInstrumentedTest.currentArticleAppearsOnceWithoutNeutralityVerdict`,
+  `ReaderEditorialInstrumentedTest.sourceReferenceStaysStaticAndUncoveredRowsRemainReadable`.
+- Details begin collapsed and the sheet keeps its height when a peer opens or
+  closes. Reopening a row restores that peer rather than another publisher.
+  Tested by: `ReaderEditorialInstrumentedTest.initiallyCollapsedSheetKeepsHeightWhenPeerOpensAndCloses`,
   `ReaderEditorialInstrumentedTest.openRowCollapsesAndReopensWithoutChangingPublisher`.
-- The current article appears only in its top reference; its base/message
-  membership remains there and shared-wording outlets remain reachable. Tested by:
-  `ReaderEditorialModelTest.currentOnlyRowsAreRemovedButSharedOutletsArePreserved`;
-  `ReaderEditorialInstrumentedTest.currentArticleAppearsOnceWithItsBaseMembership`.
-- Light and dark colors, the top-level spacing and selected inline detail match
-  the approved proposal. Tip: compare connected-phone screenshots in both modes;
-  pixel fidelity is not established by unit tests.
-- Header close, Reader back stack, scroll-synchronized highlighting and in-app
-  comparison navigation remain intact. Tested by:
-  `NewsScreensInstrumentedTest.readerAnnotationOpensFullComparisonDetail`;
+- Dividers separate classifications only and remain unchanged by expansion.
+  Tested by: `ReaderEditorialInstrumentedTest.dividersOnlySeparateClassificationsRegardlessOfExpansion`.
+- Missing pair explanation never borrows from a different article. Empty
+  comparisons create no sheet. Tested by:
+  `ReaderEditorialModelTest.emptySummaryDoesNotBorrowAnotherExplanation`,
+  `ReaderEditorialInstrumentedTest.emptyComparisonsDoNotOpenSheet`.
+- Marker/dock entry preserves the exact finding, its visible source explanation,
+  initial collapse, Reader geometry and close/re-entry behavior. Tested by:
+  `NewsScreensInstrumentedTest.expressionTapsOpenExactComparisonRegardlessOfCurrentSelection`,
+  `NewsScreensInstrumentedTest.readerAnnotationOpensFullComparisonDetail`.
+- Compared context is grounded, omits full article content/external actions and
+  opens the exact ordinary Reader after dismissal. Tested by:
+  `ExpressionPairInstrumentedTest.eachPageShowsTheComparedSentenceWithoutThePairCard`,
+  `ExpressionPairInstrumentedTest.comparisonSheetKeepsInAppReadingAndOmitsExternalLink`,
   `NewsViewModelTest.comparisonReaderNavigationPreservesSourceBackStackAndFocus`.
+- Swipe navigation follows displayed row order, excludes the static current
+  reference, and clamps at both ends. Tip: add a device swipe regression with
+  interleaved stored stances; grouping tests alone do not establish gestures.
+- Changing the selected finding resets the open peer and source explanation;
+  blank source explanation reserves no paragraph. Tested by:
+  `ReaderEditorialInstrumentedTest.findingChangeResetsDetailAndBlankSourceAddsNoParagraph`.
+- The overview appears only when all pair summaries are blank, while source
+  explanation remains independent. Tested by:
+  `ReaderEditorialInstrumentedTest.overviewIsOnlyAFallbackWhenEveryPairSummaryIsBlank`.
+- Source explanation wraps fully; light/dark appearance, right-aligned logos,
+  narrow widths and large text preserve every publisher/action. Tip: inspect
+  both themes at 1.3x font scale; unit tests do not establish pixel fidelity.
+- Top-only downward dismissal, Back, coach and scroll/haptic behavior remain
+  intact. Tip: retain the dedicated Reader/coach regressions and a device
+  dismissal check; this file does not claim new gesture execution evidence.
 
-Undefined: this change does not judge or rewrite generated classifications. An
-unknown stance keeps its stored message headline with a neutral visual treatment.
+## Execution record
 
-## Group hierarchy follow-up
+This review updates obsolete assertions that expected nested outlet selectors,
+initially open details, a clickable current source or a neutrality label. Those
+were superseded by explicit user-approved behavior, not removed to hide failures.
+Execution results are recorded in
+[the review record](recent-main-review-20261207.md).
+Android device UI execution must not be inferred from compilation or JVM results.
 
-Preconditions: interleaved FAVOR / AGAINST / NONE message groups; multiple
-versions per group; current article either inside or outside the base; repeated
-article-side keys and generic versus specific focus labels.
+## Undefined behavior
 
-- Equal stances (and equal fallback tone/category headings) appear together with
-  one heading, preserving distinct messages and all publishers. Tip: deferred
-  automated regression coverage under the user's no-additional-tests request.
-- The current source has a quiet reference area and appears once; stored base
-  outlets never receive a neutrality/correctness label or privileged emphasis.
-  Other base outlets are shown as “다른 표현”. Tip: inspect both source/base
-  states on device; additional testing was explicitly excluded by the user.
-- Each side heading shows its total distinct publisher count without logos;
-  every child keeps its stored label and its own right-aligned links, including
-  generic labels. A neutral side with three disjoint two-publisher children
-  shows 6 at the parent and two links per child. Tip: inspect this real-data
-  case and equivalent favor/against/relative-side cases when testing resumes.
-- Message headlines appear on opening their own detail only, with that page's
-  context and explanation; initial collapse, full sheet height and toggle
-  behavior persist. Tip: update UI automation for this presentation when
-  testing resumes; previous tests asserting initial headline visibility are
-  superseded by this explicitly approved interaction.
-
-- The selected finding's dock explanation is present verbatim in the current
-  reference on initial open, independent of the comparison expansion state.
-  Long text wraps in the existing scroll area; blank text adds no paragraph.
-  Other outlets retain their own expanded pair explanation. Tip: add a
-  regression for distinct source/pair texts and initial collapsed state when
-  testing resumes; the user explicitly requested no additional tests now.
-
-- The grey current reference is static and has no chevron, click action or
-  expanded duplicate passage. Swiping visits other comparison articles only.
-  Tip: update source-row/swipe UI regression assertions when testing resumes;
-  this approved behavior supersedes the previous source-row return action.
-
-## Peer article rows
-
-Preconditions: the News1 justice-minister case has Hankook Ilbo and Asia Economy
-in one stored base; their evidence markers differ. Also include identical-marker
-outlets in a shared version and multiple message groups with one stance.
-
-- All compared articles render as peer rows using their own publisher and marker,
-  even for shared wording; stored group membership is unchanged. Tip: automate
-  the real-data case and identical-marker case when testing resumes; additional
-  local tests remain excluded by the user's instruction.
-- Tapping or collapsing one row affects only that article's detail; its own
-  explanation and exact read destination remain connected. No nested outlet
-  selectors or representative publisher row remains. Tip: replace the previous
-  shared-wording-selector UI assertions with peer-row assertions when tests resume.
+This UI does not reclassify generated analysis or judge the correctness of a
+stored base. Unknown data retains its fallback route; no publisher is promoted
+to an objective reference. Classification/model quality evaluation is separate.

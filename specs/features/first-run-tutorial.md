@@ -5,7 +5,7 @@
 | Status | Implemented |
 | Owner | Reader / onboarding feature owner |
 | Related behavior | [`Publisher subscriptions`](news-app-features.md#11-publisher-subscriptions); [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §§4–6 |
-| Last reviewed | 2026-12-06 |
+| Last reviewed | 2026-12-07 |
 
 ## 0. Product decision
 
@@ -57,7 +57,7 @@ start or consume the coach.
 | --- | --- | --- |
 | 1 / 3 | First finding (title first, otherwise body; the body scrolls it into view). Copy explains automatic scroll selection and direct phrase comparison. | `하단 설명 보기` selects the dock for step 2. Tapping the spotlight opens a valid comparison directly at step 3; a source-only finding goes to step 2. |
 | 2 / 3 | The fixed annotation dock. Copy explains its classification and opening comparison details. | `다음` opens the comparison sheet. If the finding has no comparisons the label reads `완료` (2 / 2) and ends the coach. |
-| 3 / 3 | Inline callout at the top of the comparison sheet: compare the two expressions and their context previews; `이 기사 읽기` = read the full article in the app. | `완료` ends the coach. |
+| 3 / 3 | Inline callout in the comparison sheet: retain the current expression/explanation and open a peer row for its context; `이 기사 읽기` = read the full article in the app. | `완료` ends the coach. |
 
 - Outside the spotlight, touches are blocked while a coach mark is visible.
 - Spotlight holes follow the actual marked glyph ranges on each rendered line,
@@ -72,11 +72,13 @@ start or consume the coach.
 
 ## 4. Classification continuity
 
-- The dock and expanded comparison sheet use the same natural-language category
-  labels for the selected finding. The sheet shows every applicable category and
-  identifies the current article's publisher while another outlet is paged.
-- The dock and comparison sheet are where readers encounter the existing
-  seven categories.
+- The dock shows the existing natural-language A–G feature labels. The current
+  reference carries its selected expression and original explanation into the
+  comparison sheet without requiring another tap.
+- The sheet's stance/message classifications are different metadata from A–G
+  expression categories; do not imply the sheet repeats every dock category.
+- The current peer-row presentation follows `reader-editorial-ui.md`; the
+  restored intro animation and three-step Reader coach remain unchanged.
 
 ## 5. Persistence
 

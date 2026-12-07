@@ -261,7 +261,7 @@ internal fun EditorialFindingSheet(
                 }
                 editorialComparisonBuckets(sections.filter { it.kind != GlanceKind.BASE }).forEachIndexed { index, bucket ->
                     if (index > 0 || base.isNotEmpty()) HorizontalDivider(color = Fl.Line.copy(alpha = 0.5f),
-                        modifier = Modifier.padding(bottom = 18.dp))
+                        modifier = Modifier.padding(bottom = 18.dp).testTag("comparison-classification-divider-$index"))
                     val heading = bucket.first().copy(versions = bucket.flatMap { it.versions })
                     EditorialSectionHeading(heading, ordered, sourcePublisher)
                     EditorialComparisonRows(bucket, ordered, selected, expanded, toggle) { page ->

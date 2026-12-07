@@ -19,9 +19,13 @@ typed.
 
 - Firebase starts only when the build has `android/app/google-services.json`. The Gradle file applies the
   `com.google.gms.google-services`, `com.google.firebase.crashlytics` and `com.google.firebase.firebase-perf` plugins
-  only when that file exists. The team's file is kept in git (course project, decided 2026-12-06), so every build of
-  the repository, CI included, reports to the team project; a build without the file runs with telemetry off
-  (`Telemetry.None`).
+  only when that file exists. The team's file is kept in git (course project, decided 2026-12-06),
+  so builds include the team Firebase configuration. Configuration or a passing build does not establish
+  dashboard receipt; that requires separate device/console evidence. A build without the file runs with
+  telemetry off (`Telemetry.None`).
+- Debug builds disable Firebase Performance bytecode instrumentation to keep JVM tests independent of
+  Android network runtime classes (#174). Release keeps that instrumentation. Explicit event/trace hooks
+  remain separate; do not infer release HTTP-trace delivery from debug/JVM test success.
 - Release builds are signed with the ONE Store key kept in `android/release/` (`keystore.properties`, storeFile
   relative to it), so `./gradlew :app:assembleRelease` gives an installable, store-signed APK.
 - The Firebase project registers the Android package that is installed (`com.swpp.team5.frameless`, and any test

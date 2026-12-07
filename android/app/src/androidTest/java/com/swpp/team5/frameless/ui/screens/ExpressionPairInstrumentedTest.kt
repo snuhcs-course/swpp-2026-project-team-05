@@ -35,7 +35,7 @@ class ExpressionPairInstrumentedTest {
             "https://example.com/$id", body,
             listOf(ComparisonEvidenceUi(
                 "BODY", TextRange(0, body.length), body, TextRange(start, start + marker.length), marker,
-                "REPORTER", null, "표시하지 않는 요약"
+                "REPORTER", null, "저장된 짝별 설명"
             ))
         )
     }
@@ -65,18 +65,19 @@ class ExpressionPairInstrumentedTest {
 
         compose.onNodeWithText("다른 보도와 비교").assertIsDisplayed()
         compose.onNodeWithText("“$sourceMarker”").assertIsDisplayed()
-        compose.onNodeWithText(first.body).assertIsDisplayed()
-        compose.onNodeWithText("연합뉴스 · 현재 기사").assertIsDisplayed()
+        compose.onNodeWithContentDescription("MBC").performScrollTo().performClick()
+        compose.onNodeWithText(first.body).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("연합뉴스 · 현재 기사").performScrollTo().assertIsDisplayed()
         compose.onAllNodesWithText(finding.comparisonOverview).assertCountEquals(0)
         compose.onAllNodesWithText(PAIR_HEADING).assertCountEquals(0)
         compose.onNodeWithText(first.body).assertIsDisplayed()
-        compose.onNodeWithText("표시하지 않는 요약").assertIsDisplayed()
+        compose.onNodeWithText("저장된 짝별 설명").assertIsDisplayed()
 
-        compose.onNodeWithContentDescription("한겨레").performClick()
-        compose.onNodeWithText("연합뉴스 · 현재 기사").assertIsDisplayed()
-        compose.onNodeWithText(second.body).assertIsDisplayed()
+        compose.onNodeWithContentDescription("한겨레").performScrollTo().performClick()
+        compose.onNodeWithText("연합뉴스 · 현재 기사").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(second.body).performScrollTo().assertIsDisplayed()
 
-        compose.onNodeWithText("이 기사 읽기").performClick()
+        compose.onNodeWithText("이 기사 읽기").performScrollTo().performClick()
         compose.waitUntil { opened != null }
         assertEquals("cmp-2", opened?.articleId)
         assertTrue(dismissed)
@@ -123,7 +124,8 @@ class ExpressionPairInstrumentedTest {
             )
         }
         compose.onAllNodesWithText(bodyOnlyText, substring = true).assertCountEquals(0)
-        compose.onNodeWithText("앞 문단이다.\n" + first.body + "\n뒤 문단이다.").assertIsDisplayed()
+        compose.onNodeWithContentDescription("MBC").performScrollTo().performClick()
+        compose.onNodeWithText("앞 문단이다.\n" + first.body + "\n뒤 문단이다.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(page.title).performScrollTo().assertIsDisplayed()
         compose.onAllNodesWithText("원 기사 바로가기").assertCountEquals(0)
         compose.onNodeWithText("이 기사 읽기").performScrollTo().performClick()
