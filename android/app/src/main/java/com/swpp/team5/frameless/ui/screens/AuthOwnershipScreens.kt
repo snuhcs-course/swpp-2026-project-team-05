@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -164,7 +165,7 @@ internal fun PasswordRecoveryScreen(email: String, loading: Boolean, error: Stri
 @Composable
 internal fun AuthMethodsScreen(methods: AuthMethods?, providers: List<String>, loading: Boolean, error: String?, notice: String?,
                                mailEnabled: Boolean, onVerify: () -> Unit, onSocial: (String) -> Unit,
-                               onRetry: () -> Unit, onBack: () -> Unit) {
+                               onRetry: () -> Unit, onBack: () -> Unit, onDelete: (() -> Unit)? = null) {
     AuthFrame(onBack = { if (!loading) onBack() }) {
         OwnershipHeading("로그인 방법", "지금 계정에 로그인 방법을 연결해 이어서 사용하세요.", onBack, loading)
         if (methods == null) {
@@ -190,5 +191,66 @@ internal fun AuthMethodsScreen(methods: AuthMethods?, providers: List<String>, l
             }
         }
         OwnershipMessages(error, notice)
+        if (methods != null && onDelete != null) TextButton(onClick = onDelete, enabled = !loading,
+            modifier = Modifier.padding(top = 28.dp).testTag("account-delete-entry")) {
+            Text("회원 탈퇴", color = Fl.Muted, fontSize = 12.sp)
+        }
+    }
+}
+
+
+@Composable
+internal fun AccountDeletionScreen(methods: AuthMethods?, providers: List<String>, password: String, confirmed: Boolean,
+                                  loading: Boolean, error: String?, onPassword: (String) -> Unit,
+                                  onConfirm: (Boolean) -> Unit, onDelete: () -> Unit,
+                                  onSocial: (String) -> Unit, onBack: () -> Unit) {
+    AuthFrame(onBack = { if (!loading) onBack() }) {
+        OwnershipHeading("회원 탈퇴", "계정과 저장한 기사, 구독, 반응 내역이 삭제되며 복구할 수 없어요.", onBack, loading)
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = confirmed, onCheckedChange = onConfirm, enabled = !loading,
+                modifier = Modifier.testTag("account-delete-confirm"))
+            Text("안내를 확인했으며 계정을 삭제할게요.", color = Fl.Ink, fontSize = 13.sp, lineHeight = 21.sp,
+                modifier = Modifier.weight(1f))
+        }
+        if (methods?.hasPassword == true) {
+            OutlinedTextField(password, onPassword, modifier = Modifier.fillMaxWidth().testTag("account-delete-password"),
+                label = { Text("현재 비밀번호") }, enabled = !loading, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(13.dp),
+                colors = authFieldColors(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = onDelete, enabled = !loading && confirmed && password.isNotBlank(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("account-delete-submit"),
+                shape = RoundedCornerShape(13.dp), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) {
+                Text(if (loading) "처리 중…" else "회원 탈퇴", fontWeight = FontWeight.SemiBold)
+            }
+        }
+        val linked = providers.filter { it in methods?.providers.orEmpty() }
+        if (linked.isNotEmpty()) {
+            AuthDivider("연결된 계정으로 본인 확인")
+            SocialAuthButtons(linked, loading || !confirmed, onSocial)
+        }
+        if (methods != null && !methods.hasPassword && linked.isEmpty()) Text(
+            "연결된 로그인 방법을 사용할 수 없어요. dl2026team28@gmail.com으로 문의해 주세요.",
+            color = Fl.Muted, fontSize = 13.sp, lineHeight = 21.sp)
+        OwnershipMessages(error)
+        TextButton(onClick = onBack, enabled = !loading, modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
+            Text("돌아가기", color = Fl.Muted)
+        }
+    }
+}
+
+@Composable
+internal fun PrivacyInfoScreen(onBack: () -> Unit) {
+    AuthFrame(onBack = onBack) {
+        OwnershipHeading("개인정보 처리 안내", "FrameLESS의 계정 정보와 이용 기록 처리 안내예요.", onBack, false)
+        listOf(
+            "계정과 이용 기록" to "이메일과 계정 식별자, 저장·구독·반응 및 최근 열람 기록을 서비스 제공에 사용해요. 비밀번호는 해시로 보관하며, 소셜 로그인 제공자의 비밀번호는 받지 않아요.",
+            "서비스 진단" to "Firebase를 통해 앱 이용 이벤트, 오류와 성능 정보를 확인해요. 인증번호·비밀번호·로그인 토큰은 진단 이벤트에 넣지 않아요.",
+            "보관과 삭제" to "회원 탈퇴 시 계정과 연결된 개인 이용 기록을 삭제해요. 보안용 요청 제한 기록은 단기 만료되며, 백업과 외부 진단 서비스의 기록은 별도 보관 정책이 적용돼요. 공개 기사와 분석은 계정 삭제 대상이 아니에요.",
+            "문의" to "개인정보 확인·삭제 문의: dl2026team28@gmail.com"
+        ).forEach { (title, body) ->
+            Text(title, color = Fl.Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 20.dp, bottom = 7.dp))
+            Text(body, color = Fl.Muted, fontSize = 13.sp, lineHeight = 23.sp)
+        }
     }
 }

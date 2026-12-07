@@ -149,3 +149,41 @@ class AuthConcurrencyTests(TransactionTestCase):
             ])
             self.assertEqual(AuthThrottleBucket.objects.get(scope="test", expires_at__gt=now,
                 key_hash=key_hash("test", identity)).count, 1)
+
+
+@skipUnless(connection.vendor == "postgresql", "Requires the isolated PostgreSQL run")
+class AccountDeletionConcurrencyTests(TransactionTestCase):
+    def test_view_and_deletion_serialize_without_leaving_anonymous_owned_rows(self):
+        from threading import Event
+        from server.models import Article, Publisher, ArticleView
+        from server.authentication import create_session
+        from server.trends import record_view as original_record_view
+        password = "deletion-race-secret-456"
+        user = UserAccount.objects.create(username="deletion-race", email="race@example.com", password_hash=make_password(password))
+        token = create_session(user)[0]
+        publisher = Publisher.objects.create(code="race", name_ko="테스트", domain="example.com")
+        article = Article.objects.create(publisher=publisher, canonical_url="https://example.com/race", title="기사", body_text="본문", content_hash="a" * 64, category="SOCIETY", published_at=timezone.now())
+        entered, release = Event(), Event()
+        def paused_view(**kwargs):
+            entered.set()
+            if not release.wait(10): raise RuntimeError("view lock was not released")
+            return original_record_view(**kwargs)
+        def request(path, body):
+            close_old_connections()
+            try:
+                return Client().post(path, json.dumps(body), content_type="application/json", HTTP_AUTHORIZATION="Bearer " + token).status_code
+            finally: close_old_connections()
+        with patch("server.api_v1.record_view", side_effect=paused_view), ThreadPoolExecutor(max_workers=2) as pool:
+            view = pool.submit(request, f"/api/v1/articles/{article.pk}/view", {})
+            self.assertTrue(entered.wait(10))
+            deletion = pool.submit(request, "/api/v1/auth/account/delete", {"confirm": True, "password": password})
+            release.set()
+            self.assertEqual(view.result(timeout=15), 204)
+            self.assertEqual(deletion.result(timeout=15), 204)
+        self.assertFalse(UserAccount.objects.filter(pk=user.pk).exists())
+        self.assertEqual(ArticleView.objects.count(), 0)
+        # A request whose optional-auth read raced ahead of deletion must recheck
+        # its account under the same lock before inserting a non-FK view row.
+        with patch("server.api_v1._optional_auth", return_value=(user, None)):
+            self.assertEqual(request(f"/api/v1/articles/{article.pk}/view", {}), 401)
+        self.assertEqual(ArticleView.objects.count(), 0)

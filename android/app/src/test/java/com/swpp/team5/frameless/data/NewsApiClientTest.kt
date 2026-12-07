@@ -67,6 +67,28 @@ class NewsApiClientTest {
         assertTrue(requests.all { !it.path.contains('?') && !it.path.contains("012345") && !it.path.contains("provider-token") })
     }
 
+    @Test fun deletionUsesAccountBearerDedicatedChallengeAndEmptySuccess() = runBlocking {
+        responses += Response(200, """{"challenge_id":"close-proof","nonce":"nonce","client_id":"client"}""")
+        val challenge = client.deletionChallenge("current-session", "GOOGLE")
+        assertEquals("CLOSE", org.json.JSONObject(requests.last().body).getString("action"))
+        assertEquals("Bearer current-session", requests.last().authorization)
+        responses += Response(204, "")
+        client.deleteAccount("current-session", "current-password", null, null)
+        var request = requests.last()
+        assertEquals("/api/v1/auth/account/delete", request.path)
+        assertEquals("POST", request.method); assertEquals("Bearer current-session", request.authorization)
+        var body = org.json.JSONObject(request.body)
+        assertEquals(setOf("confirm", "password"), body.keys().asSequence().toSet())
+        assertTrue(body.getBoolean("confirm")); assertEquals("current-password", body.getString("password"))
+        responses += Response(204, "")
+        client.deleteAccount("current-session", null, challenge, "provider-proof")
+        request = requests.last(); body = org.json.JSONObject(request.body)
+        assertEquals(setOf("confirm", "challenge_id", "id_token"), body.keys().asSequence().toSet())
+        assertEquals("close-proof", body.getString("challenge_id"))
+        assertEquals("provider-proof", body.getString("id_token"))
+        assertTrue(requests.all { '?' !in it.path })
+    }
+
     @Test
     fun utilityReadsArePublicAndKeepProviderTimestampsAndNumericDirection() = runBlocking {
         responses += Response(200, """{"city":"서울","temperature":-1.5,"minimum":-3.2,"maximum":5.6,"condition":"SNOW","observed_at":"2026-11-30T00:00:00+09:00"}""")

@@ -38,9 +38,8 @@ require(kakaoNativeKey.isEmpty() || kakaoNativeKey.matches(Regex("[a-fA-F0-9]{32
     "framelessKakaoNativeKey must be a native app key"
 }
 
-// Release signing with the ONE Store key. The team's key is in git (android/release/keystore.properties: storeFile,
-// storePassword, keyAlias, keyPassword; storeFile relative to that file), so a plain assembleRelease is store-signed.
-// Another keystore.properties can be passed as -PframelessSigning=<path> or framelessSigning=<path> in local.properties.
+// Existing ONE Store certificate is preserved outside git. Pass an external keystore.properties
+// using -PframelessSigning=<path> or the ignored local.properties entry. Debug builds need no release key.
 val signingFile = (providers.gradleProperty("framelessSigning").orNull
     ?: localProperties.getProperty("framelessSigning"))
     ?.let { file(it) }
@@ -58,7 +57,10 @@ android {
         applicationId = "com.swpp.team5.frameless"
         minSdk = 26
         targetSdk = 37
-        versionCode = 10
+        versionCode = providers.gradleProperty("framelessVersionCode").orNull?.let {
+            it.toIntOrNull()?.takeIf { code -> code in 1..2100000000 }
+                ?: error("framelessVersionCode must be a positive valid Android version code")
+        } ?: 10
         versionName = "1.0.0"
 
         buildConfigField("String", "BACKEND_BASE_URL", "\"${backendBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
@@ -204,4 +206,17 @@ tasks.register<JacocoReport>("jacocoDebugUnitTestReport") {
         xml.required.set(true)
         html.required.set(true)
     }
+}
+
+// Never deliver an unsigned release when an operator forgot its external signing path.
+val releaseSigningAvailable = signingProperties != null
+val validateReleaseSigningMaterial = tasks.register("validateReleaseSigningMaterial") {
+    doLast {
+        check(releaseSigningAvailable) {
+            "Release signing is unavailable. Set -PframelessSigning=/private/path/keystore.properties."
+        }
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(validateReleaseSigningMaterial)
 }

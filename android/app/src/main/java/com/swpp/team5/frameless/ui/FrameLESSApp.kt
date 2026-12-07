@@ -48,6 +48,8 @@ import com.swpp.team5.frameless.ui.screens.ReaderCoachUi
 import com.swpp.team5.frameless.ui.screens.RegistrationScreen
 import com.swpp.team5.frameless.ui.screens.EmailCodeScreen
 import com.swpp.team5.frameless.ui.screens.PasswordRecoveryScreen
+import com.swpp.team5.frameless.ui.screens.AccountDeletionScreen
+import com.swpp.team5.frameless.ui.screens.PrivacyInfoScreen
 import com.swpp.team5.frameless.ui.screens.AuthMethodsScreen
 import com.swpp.team5.frameless.ui.viewmodel.AuthPane
 import com.swpp.team5.frameless.data.SocialSignInClient
@@ -155,7 +157,22 @@ internal fun FrameLESSApp(
                     val onSocial: (String) -> Unit = { provider ->
                         auth.socialSignIn(provider) { challenge -> socialClient.idToken(provider, challenge) }
                     }
-                    if (auth.pane == AuthPane.CODE) {
+                    if (auth.pane == AuthPane.PRIVACY) {
+                        BackHandler { dismissAuth() }
+                        PrivacyInfoScreen(dismissAuth)
+                    } else if (auth.pane == AuthPane.DELETE) {
+                        BackHandler { auth.closeDeletion() }
+                        val deleted: (String) -> Unit = { userId ->
+                            authDestination = null; pendingSubscriptionCode = null
+                            rootTab = PortalTab.MY; profilePage = ProfilePage.OVERVIEW
+                            news.logout(userId) {}
+                        }
+                        AccountDeletionScreen(auth.methods, providers, auth.deletionPassword, auth.deletionConfirmed,
+                            auth.isLoading, auth.error, onPassword = { auth.deletionPassword = it },
+                            onConfirm = { auth.deletionConfirmed = it }, onDelete = { auth.deleteAccount(deleted) },
+                            onSocial = { provider -> auth.deleteWithProvider(provider,
+                                { challenge -> socialClient.idToken(provider, challenge) }, deleted) }, onBack = auth::closeDeletion)
+                    } else if (auth.pane == AuthPane.CODE) {
                         BackHandler { auth.backFromCode() }
                         EmailCodeScreen(auth.challengeEmail, auth.verificationCode, auth.codePurpose,
                             auth.isLoading, auth.error, auth.resendSeconds,
@@ -171,7 +188,7 @@ internal fun FrameLESSApp(
                         BackHandler { dismissAuth() }
                         AuthMethodsScreen(auth.methods, providers, auth.isLoading, auth.error, auth.notice,
                             auth.options.emailEnabled, onVerify = { auth.sendCode("VERIFY") }, onSocial = onSocial,
-                            onRetry = auth::openMethods, onBack = dismissAuth)
+                            onRetry = auth::openMethods, onBack = dismissAuth, onDelete = auth::openDeletion)
                     } else if (auth.showRegistration) {
                         BackHandler { backFromRegistration() }
                         RegistrationScreen(
@@ -489,6 +506,7 @@ internal fun FrameLESSApp(
                                     followedCount = news.feed.publishers.count { it.isFollowed },
                                     onLogin = auth::openLogin,
                                     onAuthMethods = auth::openMethods,
+                                    onPrivacy = auth::openPrivacy,
                                     onTutorial = tutorial::replay,
                                     onLogout = {
                                         session?.let { current -> news.logout(current.user.id, auth::logout) }

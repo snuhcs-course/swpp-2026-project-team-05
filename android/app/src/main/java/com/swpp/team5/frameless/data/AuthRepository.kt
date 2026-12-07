@@ -19,6 +19,8 @@ internal interface AuthDataSource {
     suspend fun startEmail(email: String, purpose: String): EmailChallenge = authUnsupported()
     suspend fun verifyEmail(proof: EmailProof): AuthMethods = authUnsupported()
     suspend fun authMethods(): AuthMethods = authUnsupported()
+    suspend fun deletionChallenge(provider: String): SocialChallenge = authUnsupported()
+    suspend fun deleteAccount(password: String? = null, challenge: SocialChallenge? = null, idToken: String? = null): Unit = authUnsupported()
     suspend fun resetPassword(proof: EmailProof, password: String, confirmation: String): Unit = authUnsupported()
     suspend fun socialChallenge(provider: String, link: Boolean): SocialChallenge = authUnsupported()
     suspend fun socialLogin(challenge: SocialChallenge, idToken: String): AppSession = authUnsupported()
@@ -116,6 +118,11 @@ internal class AuthRepository(
     }
     override suspend fun verifyEmail(proof: EmailProof) = service.verifyEmail(token(), proof)
     override suspend fun authMethods() = service.authMethods(token())
+    override suspend fun deletionChallenge(provider: String) = service.deletionChallenge(token(), provider)
+    override suspend fun deleteAccount(password: String?, challenge: SocialChallenge?, idToken: String?) {
+        service.deleteAccount(token(), password, challenge, idToken)
+        withContext(NonCancellable + Dispatchers.IO) { clear() }
+    }
     override suspend fun resetPassword(proof: EmailProof, password: String, confirmation: String) =
         service.resetPassword(proof, password, confirmation)
     override suspend fun socialChallenge(provider: String, link: Boolean): SocialChallenge {

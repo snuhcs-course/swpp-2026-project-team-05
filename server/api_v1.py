@@ -490,7 +490,13 @@ def article_view(request, article_id):
     except ValueError:
         return _error("VALIDATION_ERROR", "올바른 비로그인 식별값이 필요합니다.", 400)
     try:
-        found = record_view(article_id=article_id, key=key)
+        with transaction.atomic():
+            # Hashed view rows have no FK; serialize with account erasure.
+            if user is not None:
+                current = UserAccount.objects.select_for_update().filter(pk=user.pk).first()
+                if current is None or session_from_request(request) is None:
+                    return _error("AUTH_REQUIRED", "로그인이 만료됐어요. 다시 로그인해 주세요.", 401)
+            found = record_view(article_id=article_id, key=key)
     except IntegrityError:
         found = False
     except DatabaseError:

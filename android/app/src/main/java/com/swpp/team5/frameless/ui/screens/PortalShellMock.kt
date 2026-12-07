@@ -558,7 +558,8 @@ internal fun PortalProfileScreen(
     appearanceMode: AppearanceMode,
     onAppearance: () -> Unit,
     onReportProblem: (() -> Unit)? = null,
-    onAuthMethods: (() -> Unit)? = null
+    onAuthMethods: (() -> Unit)? = null,
+    onPrivacy: (() -> Unit)? = null
 ) {
     val chosenName = session?.user?.username?.takeUnless {
         it.isBlank() || it.startsWith("reader_", ignoreCase = true)
@@ -621,6 +622,7 @@ internal fun PortalProfileScreen(
             HorizontalDivider(color = PortalLine.copy(alpha = 0.65f), modifier = Modifier.padding(horizontal = 20.dp))
         }
         if (session == null || onAuthMethods != null) item { ProfileSectionLabel("계정") }
+        if (onPrivacy != null) item { ProfileAction("개인정보 처리 안내", null, onPrivacy) }
         if (session == null) {
             item { ProfileAction("로그인 또는 회원가입", null, onLogin) }
         } else if (onAuthMethods != null) {
