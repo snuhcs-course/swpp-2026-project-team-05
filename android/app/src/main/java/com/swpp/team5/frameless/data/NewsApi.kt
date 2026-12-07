@@ -59,6 +59,8 @@ internal interface NewsService {
     suspend fun startEmail(email: String, purpose: String, token: String?): EmailChallenge = authUnsupported()
     suspend fun verifyEmail(token: String, proof: EmailProof): AuthMethods = authUnsupported()
     suspend fun authMethods(token: String): AuthMethods = authUnsupported()
+    suspend fun deletionChallenge(token: String, provider: String): SocialChallenge = authUnsupported()
+    suspend fun deleteAccount(token: String, password: String?, challenge: SocialChallenge?, idToken: String?): Unit = authUnsupported()
     suspend fun resetPassword(proof: EmailProof, password: String, confirmation: String): Unit = authUnsupported()
     suspend fun socialChallenge(provider: String, token: String?): SocialChallenge = authUnsupported()
     suspend fun socialLogin(challenge: SocialChallenge, idToken: String): AppSession = authUnsupported()
@@ -110,6 +112,9 @@ internal object NewsApi : NewsService {
     override suspend fun startEmail(email: String, purpose: String, token: String?) = client.startEmail(email, purpose, token)
     override suspend fun verifyEmail(token: String, proof: EmailProof) = client.verifyEmail(token, proof)
     override suspend fun authMethods(token: String) = client.authMethods(token)
+    override suspend fun deletionChallenge(token: String, provider: String) = client.deletionChallenge(token, provider)
+    override suspend fun deleteAccount(token: String, password: String?, challenge: SocialChallenge?, idToken: String?) =
+        client.deleteAccount(token, password, challenge, idToken)
     override suspend fun resetPassword(proof: EmailProof, password: String, confirmation: String) = client.resetPassword(proof, password, confirmation)
     override suspend fun socialChallenge(provider: String, token: String?) = client.socialChallenge(provider, token)
     override suspend fun socialLogin(challenge: SocialChallenge, idToken: String) = client.socialLogin(challenge, idToken)
@@ -295,6 +300,17 @@ internal class NewsApiClient(baseUrl: String) {
         request("POST", "/api/v1/auth/social", body = socialBody(challenge, idToken)).let(::session)
     suspend fun linkSocial(token: String, challenge: SocialChallenge, idToken: String) =
         request("POST", "/api/v1/auth/social", token = token, body = socialBody(challenge, idToken)).let(::authMethods)
+    suspend fun deletionChallenge(token: String, provider: String): SocialChallenge =
+        request("POST", "/api/v1/auth/social/challenge", token = token,
+            body = JSONObject().put("provider", provider).put("action", "CLOSE")).let {
+            SocialChallenge(it.requireString("challenge_id"), it.requireString("nonce"), it.requireString("client_id"))
+        }
+    suspend fun deleteAccount(token: String, password: String?, challenge: SocialChallenge?, idToken: String?) {
+        val body = JSONObject().put("confirm", true)
+        if (password != null) body.put("password", password)
+        else { body.put("challenge_id", challenge?.id); body.put("id_token", idToken) }
+        request("POST", "/api/v1/auth/account/delete", token = token, body = body, allowEmpty = true)
+    }
     private fun proofBody(proof: EmailProof) = JSONObject().put("challenge_id", proof.challengeId).put("verification_code", proof.code)
     private fun socialBody(challenge: SocialChallenge, idToken: String) = JSONObject().put("challenge_id", challenge.id).put("id_token", idToken)
     private fun JSONObject.nullableString(key: String) = optString(key).takeIf { !isNull(key) && it.isNotBlank() }

@@ -39,6 +39,8 @@ set -a; source .env; set +a
 
 - `POST /api/v1/auth/register`, `POST /api/v1/auth/login`
 - `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`
+- `POST /api/v1/auth/account/delete`: bearer + explicit confirmation + current password or linked-provider CLOSE proof; see [account deletion](../specs/features/account-deletion.md).
+- Operational configuration and private backup rehearsal: [database operations](database-operations.md).
 - `GET /api/v1/publishers`, `PUT /api/v1/me/followed-publishers`
 - `GET /api/v1/articles`
 - `GET /api/v1/stories` (Android의 주제별 피드)

@@ -68,6 +68,9 @@ internal class AuthViewModel(
     var fieldErrors by mutableStateOf<Map<String, String>>(emptyMap())
         private set
 
+    var deletionPassword by mutableStateOf("")
+    var deletionConfirmed by mutableStateOf(false)
+
     var identifier by mutableStateOf("")
     var password by mutableStateOf("")
     var registrationEmail by mutableStateOf("")
@@ -198,6 +201,49 @@ internal class AuthViewModel(
         action { methods = repository.authMethods() }
     }
 
+    fun openPrivacy() {
+        if (isLoading) return
+        pane = AuthPane.PRIVACY; error = null
+    }
+
+    fun openDeletion() {
+        if (isLoading || session == null) return
+        deletionPassword = ""; deletionConfirmed = false; error = null; notice = null
+        pane = AuthPane.DELETE
+        if (methods == null) action { methods = repository.authMethods() }
+    }
+
+    fun closeDeletion() {
+        if (isLoading) return
+        deletionPassword = ""; deletionConfirmed = false; error = null
+        pane = AuthPane.METHODS
+    }
+
+    fun deleteAccount(onDeleted: (String) -> Unit) {
+        if (isLoading || !deletionConfirmed || deletionPassword.isBlank()) return
+        val userId = session?.user?.id ?: return
+        action {
+            repository.deleteAccount(password = deletionPassword)
+            finishDeletion(userId, onDeleted)
+        }
+    }
+
+    fun deleteWithProvider(provider: String, obtainToken: suspend (SocialChallenge) -> String, onDeleted: (String) -> Unit) {
+        if (isLoading || !deletionConfirmed || provider !in methods?.providers.orEmpty()) return
+        val userId = session?.user?.id ?: return
+        action {
+            val proof = repository.deletionChallenge(provider)
+            val idToken = obtainToken(proof)
+            repository.deleteAccount(challenge = proof, idToken = idToken)
+            finishDeletion(userId, onDeleted)
+        }
+    }
+
+    private fun finishDeletion(userId: String, onDeleted: (String) -> Unit) {
+        session = null; methods = null; clearSecrets(); pane = null
+        onDeleted(userId)
+    }
+
     fun sendCode(purpose: String = codePurpose) {
         refreshCooldowns()
         if (isLoading || (pane == AuthPane.CODE && resendSeconds > 0)) return
@@ -276,6 +322,7 @@ internal class AuthViewModel(
     }
 
     private fun clearSecrets() {
+        deletionPassword = ""; deletionConfirmed = false
         password = ""; registrationPassword = ""; registrationConfirmation = ""
         clearProof()
     }
@@ -320,7 +367,8 @@ internal class AuthViewModel(
                     if (registration != null) waitAfterLimit(registration, failure.retryAfterSeconds)
                     if (mail) beginResendWait(failure.retryAfterSeconds ?: 60)
                 }
-                error = failure.message; fieldErrors = failure.fields
+                if (pane == AuthPane.DELETE && failure.code == "AUTH_REQUIRED") sessionExpired()
+                else { error = failure.message; fieldErrors = failure.fields }
             } catch (_: Exception) { error = "요청을 처리하지 못했어요. 다시 시도해 주세요." }
             finally { isLoading = false }
         }
@@ -354,4 +402,4 @@ internal class AuthViewModel(
     }
 }
 
-internal enum class AuthPane { LOGIN, REGISTRATION, CODE, RECOVERY, METHODS }
+internal enum class AuthPane { LOGIN, REGISTRATION, CODE, RECOVERY, METHODS, DELETE, PRIVACY }

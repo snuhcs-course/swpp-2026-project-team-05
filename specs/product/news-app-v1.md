@@ -94,7 +94,7 @@ The following designs remain valid future work, but they are not required to shi
 - Article edit/version history
 - I-series analysis, including I1
 - Personalized ranking, recommendations, and notifications
-- Email verification, password reset, account deletion, and session management UI
+- Session listing and password-change UI (verified recovery and Android account deletion are defined in their feature specs)
 - Offline search, offline followed-story refresh, offline Saved writes, and Web offline storage
 - iOS client
 
@@ -216,8 +216,8 @@ state. Followed story reads, followed-source mutation, Saved list, Saved mutatio
 `auth/me` require a valid session. A supplied invalid token returns
 `AUTH_REQUIRED` rather than silently becoming a guest request.
 
-Password change, account deletion and session listing remain outside this vertical
-slice. Verified-email password recovery and Android Google/Kakao login are defined
+Password change and session listing remain outside this vertical slice. Android
+account deletion is defined in [`account-deletion.md`](../features/account-deletion.md). Verified-email password recovery and Android Google/Kakao login are defined
 in [`../features/verified-social-auth.md`](../features/verified-social-auth.md).
 Provider identities retain this account/session model; a missing provider email
 is null and social-only accounts have an unusable local password. Matching email

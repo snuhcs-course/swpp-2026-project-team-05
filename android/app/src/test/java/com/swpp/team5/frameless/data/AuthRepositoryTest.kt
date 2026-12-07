@@ -244,10 +244,34 @@ class AuthRepositoryTest {
         assertNull(repository.currentSession())
     }
 
+    @Test fun deletionFailureRetainsCredentialsAndSuccessClearsThem() = runBlocking {
+        val service = FakeNewsService(session)
+        val repo = repository(service)
+        assertEquals("AUTH_REQUIRED", (runCatching { repo.deleteAccount(password = "secret") }.exceptionOrNull() as NewsApiException).code)
+        assertEquals(0, service.deleteCalls)
+        repo.login("reader", "secret")
+        service.deleteFailure = NewsApiException("REAUTH_REQUIRED", "wrong proof")
+        assertThrows(NewsApiException::class.java) { runBlocking { repo.deleteAccount(password = "secret") } }
+        assertEquals(session, repo.currentSession())
+        service.deleteFailure = null
+        val proof = repo.deletionChallenge("GOOGLE")
+        repo.deleteAccount(challenge = proof, idToken = "provider-token")
+        assertEquals(listOf(session.token, session.token, session.token), service.ownershipBearers)
+        assertEquals(2, service.deleteCalls); assertNull(repo.currentSession()); assertNull(repo.restore())
+    }
+
     private class FakeNewsService(var currentSession: AppSession) : NewsService {
         val providerChallenge = SocialChallenge("provider-proof", "issued-nonce", "client")
         val connectedMethods = AuthMethods("reader@example.com", true, true, setOf("GOOGLE"))
         val ownershipBearers = mutableListOf<String?>()
+        var deleteFailure: Exception? = null
+        var deleteCalls = 0
+        override suspend fun deletionChallenge(token: String, provider: String): SocialChallenge {
+            ownershipBearers += token; return providerChallenge
+        }
+        override suspend fun deleteAccount(token: String, password: String?, challenge: SocialChallenge?, idToken: String?) {
+            ownershipBearers += token; deleteCalls++; deleteFailure?.let { throw it }
+        }
         var socialCalls = 0
         var resetProof: EmailProof? = null
         override suspend fun authOptions() = AuthOptions(true, "client", null)

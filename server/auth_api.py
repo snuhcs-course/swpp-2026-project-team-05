@@ -20,7 +20,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .api_v1 import _auth, _body, _error, _session_payload
 from .auth_throttle import auth_errors, client_ip, reserve
 from . import auth_ownership as ownership
-from .models import AuthChallenge, AuthSession, UserAccount
+from .models import AuthChallenge, AuthSession, AuthIdentity, UserAccount
 
 
 def ownership_errors(view):
@@ -139,20 +139,24 @@ def social_challenge(request):
     if error:
         return error
     provider, action = payload.get("provider"), payload.get("action", "LOGIN")
-    if provider not in ("GOOGLE", "KAKAO") or action not in ("LOGIN", "LINK"):
+    if provider not in ("GOOGLE", "KAKAO") or action not in ("LOGIN", "LINK", "CLOSE"):
         return _error("VALIDATION_ERROR", "로그인 방법을 확인해 주세요.", 400)
     client_id = ownership.provider_client_id(provider)
     if not client_id:
         return _error("PROVIDER_UNAVAILABLE", "이 로그인 방법을 준비 중이에요.", 503)
     user = None
-    if action == "LINK":
+    if action in ("LINK", "CLOSE"):
         user, error = _auth(request)
         if error:
             return error
+    if action == "CLOSE" and not AuthIdentity.objects.filter(user=user, provider=provider).exists():
+        return _error("REAUTH_REQUIRED", "연결된 로그인 방법으로 본인 확인을 진행해 주세요.", 401)
     reserve("social_ip", client_ip(request), limit=50, window=600)
     nonce = secrets.token_urlsafe(32)
     challenge = AuthChallenge(purpose="SOCIAL", provider=provider, action=action, user=user,
                               expires_at=timezone.now() + timedelta(minutes=5))
+    if action == "CLOSE":
+        challenge.credential_hash = ownership.credential_revision(user)
     challenge.proof_hash = ownership.proof_hash(challenge, nonce)
     challenge.save(force_insert=True)
     ownership.cleanup_challenges()
@@ -172,7 +176,7 @@ def social(request):
         challenge = AuthChallenge.objects.filter(pk=UUID(str(payload.get("challenge_id"))), purpose="SOCIAL").first()
     except ValueError:
         challenge = None
-    if not ownership.valid_challenge(challenge):
+    if not ownership.valid_challenge(challenge) or challenge.action not in ("LOGIN", "LINK"):
         return invalid_proof()
     if not ownership.provider_client_id(challenge.provider):
         return _error("PROVIDER_UNAVAILABLE", "이 로그인 방법을 준비 중이에요.", 503)
@@ -210,3 +214,19 @@ def social(request):
         # Another valid request won the identity/email unique constraint. Retry fresh.
         return _error("IDENTITY_CONFLICT", "다른 로그인 요청이 먼저 완료됐어요. 다시 시도해 주세요.", 409)
     return JsonResponse(result)
+
+
+@ownership_errors
+@csrf_exempt
+@require_POST
+def account_delete(request):
+    user, error = _auth(request)
+    if error:
+        return error
+    payload, error = _body(request)
+    if error:
+        return error
+    from .account_deletion import erase_account
+    if not erase_account(request, user, payload):
+        return _error("REAUTH_REQUIRED", "본인 확인을 다시 진행해 주세요.", 401)
+    return HttpResponse(status=204)

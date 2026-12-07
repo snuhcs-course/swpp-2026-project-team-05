@@ -368,8 +368,65 @@ class AuthViewModelTest {
         assertTrue(vm.notice.orEmpty().contains("변경"))
     }
 
+    @Test fun deletionRequiresConfirmationAndClearsOnlyAfterSuccess() {
+        val repo = FakeAuthDataSource().apply { current = session }
+        val vm = AuthViewModel(repo); mainLooper.idle(); vm.openDeletion(); mainLooper.idle()
+        val deleted = mutableListOf<String>()
+        vm.deletionPassword = "current-secret"
+        vm.deleteAccount { deleted += it }; mainLooper.idle()
+        assertEquals(0, repo.deleteCalls)
+        vm.deletionConfirmed = true
+        repo.deleteFailure = NewsApiException("REAUTH_REQUIRED", "check password")
+        vm.deleteAccount { deleted += it }; mainLooper.idle()
+        assertEquals(session, vm.session); assertEquals("current-secret", vm.deletionPassword)
+        assertTrue(deleted.isEmpty())
+        repo.deleteFailure = null
+        vm.deleteAccount { deleted += it }; vm.deleteAccount { deleted += it }; mainLooper.idle()
+        assertEquals(listOf(session.user.id), deleted); assertNull(vm.session); assertNull(vm.pane)
+        assertEquals("", vm.deletionPassword); assertFalse(vm.deletionConfirmed)
+        assertEquals(2, repo.deleteCalls)
+    }
+
+    @Test fun deletionProviderCancellationAndSessionExpiryAreDistinct() {
+        val repo = FakeAuthDataSource().apply { current = session }
+        val vm = AuthViewModel(repo); mainLooper.idle(); vm.openDeletion(); mainLooper.idle()
+        vm.deletionConfirmed = true
+        vm.deleteWithProvider("GOOGLE", { throw com.swpp.team5.frameless.data.SocialSignInCancelled() }) { error("deleted") }
+        mainLooper.idle()
+        assertNull(vm.error); assertEquals(session, vm.session); assertEquals(0, repo.deleteCalls)
+        assertEquals(1, repo.closeChallengeCalls); assertEquals(0, repo.loginCalls); assertEquals(0, repo.linkCalls)
+        vm.closeDeletion(); assertFalse(vm.deletionConfirmed); assertEquals(AuthPane.METHODS, vm.pane)
+        vm.openDeletion(); mainLooper.idle(); vm.deletionConfirmed = true; vm.deletionPassword = "secret"
+        repo.deleteFailure = NewsApiException("AUTH_REQUIRED", "expired")
+        vm.deleteAccount { error("deleted") }; mainLooper.idle()
+        assertNull(vm.session); assertEquals("", vm.deletionPassword); assertEquals(1, repo.clearCalls)
+    }
+
+    @Test fun linkedProviderDeletionUsesDedicatedProofAndCompletesOnce() {
+        val repo = FakeAuthDataSource().apply { current = session }
+        val vm = AuthViewModel(repo); mainLooper.idle(); vm.openDeletion(); mainLooper.idle()
+        vm.deletionConfirmed = true
+        var finished = 0
+        vm.deleteWithProvider("KAKAO", { error("unlinked") }) { finished++ }
+        assertEquals(0, repo.closeChallengeCalls)
+        vm.deleteWithProvider("GOOGLE", { assertEquals("close", it.id); "provider-token" }) { finished++ }
+        mainLooper.idle()
+        assertEquals(1, finished); assertNull(vm.session); assertEquals(1, repo.deleteCalls)
+        assertEquals(0, repo.loginCalls); assertEquals(0, repo.linkCalls)
+    }
+
     private inner class FakeAuthDataSource : AuthDataSource {
         override suspend fun authOptions() = com.swpp.team5.frameless.data.AuthOptions(emailEnabled = true)
+        var deleteFailure: Exception? = null
+        var deleteCalls = 0
+        var closeChallengeCalls = 0
+        override suspend fun deletionChallenge(provider: String): com.swpp.team5.frameless.data.SocialChallenge {
+            closeChallengeCalls++
+            return com.swpp.team5.frameless.data.SocialChallenge("close", "nonce", "client")
+        }
+        override suspend fun deleteAccount(password: String?, challenge: com.swpp.team5.frameless.data.SocialChallenge?, idToken: String?) {
+            deleteCalls++; deleteFailure?.let { throw it }; current = null
+        }
         var mailCalls = 0
         var mailFailure: Exception? = null
         var lastProof: com.swpp.team5.frameless.data.EmailProof? = null

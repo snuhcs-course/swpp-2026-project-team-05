@@ -26,8 +26,10 @@ typed.
 - Debug builds disable Firebase Performance bytecode instrumentation to keep JVM tests independent of
   Android network runtime classes (#174). Release keeps that instrumentation. Explicit event/trace hooks
   remain separate; do not infer release HTTP-trace delivery from debug/JVM test success.
-- Release builds are signed with the ONE Store key kept in `android/release/` (`keystore.properties`, storeFile
-  relative to it), so `./gradlew :app:assembleRelease` gives an installable, store-signed APK.
+- Release builds require the existing ONE Store signing material outside git. Set
+  `-PframelessSigning=/private/path/keystore.properties` (storeFile relative to that file),
+  or use the ignored local.properties entry. Missing release signing fails clearly;
+  debug/CI tests require no release key. See `release-signing-hardening.md`.
 - The Firebase project registers the Android package that is installed (`com.swpp.team5.frameless`, and any test
   package such as `com.swpp.team5.frameless.v7`). Crashlytics and Performance Monitoring are turned on in the Firebase
   console.

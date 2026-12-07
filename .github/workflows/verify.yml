@@ -67,7 +67,7 @@ jobs:
         run: >-
           python manage.py test tests.test_trends tests.test_trends_postgres
           tests.test_reactions tests.test_reactions_postgres tests.test_demo_activity
-          tests.test_auth_security_postgres tests.test_article_images tests.test_article_images_postgres
+          tests.test_auth_security_postgres tests.test_account_deletion tests.test_article_images tests.test_article_images_postgres
           tests.test_news_api.NewsApiTests.test_count_free_search_preserves_tiers_and_cursor
           tests.test_news_api.NewsApiTests.test_story_pages_exclude_newly_ingested_coverage_until_refresh
           tests.test_news_api.NewsApiTests.test_legacy_story_cursor_still_resumes
