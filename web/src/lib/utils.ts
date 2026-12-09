@@ -19,10 +19,6 @@ export function categoryLabel(category: string) {
   return category === 'SOCIETY' ? '사회' : '정치'
 }
 
-export function categoryFromParam(value: string | null) {
-  return value === 'SOCIETY' || value === 'ECONOMY' ? value : 'POLITICS'
-}
-
 /** How a view sees the event: its evaluation, or the move it reports when it evaluates nothing (the app's labels). */
 export function economicStanceLabel(stance: string, direction: string | null = null) {
   if (stance === 'OBSERVED') {

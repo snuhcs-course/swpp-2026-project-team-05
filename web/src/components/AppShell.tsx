@@ -2,14 +2,11 @@ import { LogIn, LogOut, Menu, UserRound, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
-import { NEWS_CATEGORIES } from '../lib/types'
-import { categoryFromParam, categoryLabel } from '../lib/utils'
 import { Button } from './ui/Button'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { session, logout } = useAuth()
   const location = useLocation()
-  const activeCategory = categoryFromParam(new URLSearchParams(location.search).get('category'))
   const [menuOpen, setMenuOpen] = useState(false)
   const returnPath = `${location.pathname}${location.search}`
 
@@ -21,16 +18,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             FrameLESS
           </Link>
           <nav className="ml-10 hidden h-full items-center gap-6 md:flex" aria-label="주요 메뉴">
-            {NEWS_CATEGORIES.map((category) => (
-              <Link
-                key={category}
-                to={`/?category=${category}`}
-                aria-current={location.pathname === '/' && activeCategory === category ? 'page' : undefined}
-                className="nav-link"
-              >
-                {categoryLabel(category)}
-              </Link>
-            ))}
+            <Link to="/" aria-current={location.pathname === '/' ? 'page' : undefined} className="nav-link">뉴스</Link>
             <Link
               to={session ? '/saved' : '/login'}
               state={session ? undefined : { from: returnPath }}
@@ -66,9 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {menuOpen && (
           <div className="border-t border-[var(--line)] px-5 py-4 md:hidden">
             <div className="flex flex-col gap-3 text-sm font-semibold">
-              {NEWS_CATEGORIES.map((category) => (
-                <Link key={category} to={`/?category=${category}`} onClick={() => setMenuOpen(false)}>{categoryLabel(category)}</Link>
-              ))}
+              <Link to="/" onClick={() => setMenuOpen(false)}>뉴스</Link>
               <Link
                 to={session ? '/saved' : '/login'}
                 state={session ? undefined : { from: returnPath }}
