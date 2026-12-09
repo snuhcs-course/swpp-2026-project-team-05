@@ -101,7 +101,7 @@ describe('guest news flow', () => {
     expect(await screen.findByText('Guest-readable article')).toBeInTheDocument()
     expect(api.article).toHaveBeenCalledWith(undefined, 'guest-article')
     expect(api.analysis).toHaveBeenCalledWith(undefined, 'guest-article')
-    await user.click(screen.getByRole('button', { name: 'Save article' }))
+    await user.click(screen.getByRole('button', { name: '기사 저장' }))
 
     expect(screen.getByLabelText('login-return-path')).toHaveTextContent('/articles/guest-article')
     expect(api.saveArticle).not.toHaveBeenCalled()

@@ -77,6 +77,23 @@ export interface ComparisonArticle {
   original_url: string
   body: string
   evidence: Evidence[]
+  /** The wording's tone (server/wording_tone.py): POS, FACT, NEG, or empty. */
+  tone?: string
+}
+
+/** One message group of a highlight's outlets: its stance toward the target, a one-line headline, and the versions
+ * (article ids that share one wording) in it (server/wording_groups.py). */
+export interface WordingGroup {
+  headline: string
+  stance: 'AGAINST' | 'FAVOR' | 'NONE' | string
+  versions: string[][]
+}
+
+export interface WordingGroups {
+  target: string
+  /** The plainest version: the reference the other wordings are read against. */
+  base: string[]
+  groups: WordingGroup[]
 }
 
 export interface Finding {
@@ -90,6 +107,8 @@ export interface Finding {
   explanation: string
   comparison_overview: string
   comparison_articles: ComparisonArticle[]
+  tone?: string
+  wording_groups?: WordingGroups | null
 }
 
 export type EconomicStance = 'CONCERN' | 'OPTIMISM' | 'LIMITED' | 'OBSERVED'
@@ -111,6 +130,8 @@ export interface EconomicOutlet {
 
 export interface EconomicLens {
   event: string
+  /** This article's stance on the event and a one-line summary, when the analysis has one. */
+  position?: { stance: string; summary: string } | null
   views: EconomicView[]
   others: EconomicOutlet[]
 }

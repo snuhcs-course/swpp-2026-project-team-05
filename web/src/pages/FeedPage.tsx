@@ -230,7 +230,7 @@ export function FeedPage() {
                 )}
                 onClick={() => setSearchFilter(filter)}
               >
-                {filter === 'ALL' ? 'All' : categoryLabel(filter)}
+                {filter === 'ALL' ? '전체' : categoryLabel(filter)}
               </button>
             ))}
           </nav>
@@ -241,8 +241,8 @@ export function FeedPage() {
             <div className="mb-5 flex items-center justify-between border-b border-black pb-3">
               <h2 className="text-sm font-black">
                 {activeQuery
-                  ? searchFilter === 'ALL' ? 'Search results' : `Search results · ${categoryLabel(searchFilter)}`
-                  : `${scope === 'FOLLOWING' ? 'Following' : categoryLabel(category)} Headlines`}
+                  ? searchFilter === 'ALL' ? '검색 결과' : `검색 결과 · ${categoryLabel(searchFilter)}`
+                  : `${scope === 'FOLLOWING' ? '팔로우' : categoryLabel(category)} 주요 뉴스`}
               </h2>
               <span className="text-xs text-zinc-500">
                 {activeQuery
@@ -293,7 +293,7 @@ export function FeedPage() {
                   </>
                 ) : scope === 'FOLLOWING' ? (
                   <>
-                    <p>Your followed sources have no {categoryLabel(category).toLowerCase()} stories right now.</p>
+                    <p>팔로우한 언론사에 지금 {categoryLabel(category)} 기사가 없어요.</p>
                     <Button variant="outline" className="mt-5" onClick={() => chooseScope('ALL')}>Browse Latest</Button>
                   </>
                 ) : (
@@ -347,9 +347,9 @@ function SearchResultSection({
   onRetry,
   onLoadMore,
 }: SearchResultSectionProps) {
-  const filterLabel = filter === 'ALL' ? 'all' : categoryLabel(filter).toLowerCase()
+  const filterLabel = filter === 'ALL' ? '전체' : categoryLabel(filter)
   return (
-    <section aria-label={`${filterLabel} search results`}>
+    <section aria-label={`${filterLabel} 검색 결과`}>
       {isLoading && (
         <div className="flex min-h-28 items-center justify-center gap-2 text-sm text-zinc-500">
           <LoaderCircle className="animate-spin" size={16} /> Searching this section…

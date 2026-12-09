@@ -123,8 +123,8 @@ describe('FeedPage search', () => {
     renderFeed()
     await waitFor(() => expect(api.articles).toHaveBeenCalled())
 
-    const politics = screen.getByRole('link', { name: 'Politics' })
-    const society = screen.getByRole('link', { name: 'Society' })
+    const politics = screen.getByRole('link', { name: '정치' })
+    const society = screen.getByRole('link', { name: '사회' })
     expect(politics).toHaveAttribute('href', '/?category=POLITICS')
     expect(society).toHaveAttribute('href', '/?category=SOCIETY')
     expect(screen.queryByLabelText('Search filters')).not.toBeInTheDocument()
@@ -137,8 +137,8 @@ describe('FeedPage search', () => {
       'test-token',
       expect.objectContaining({ category: 'ECONOMY', scope: 'ALL' }),
     ))
-    expect(screen.getByRole('link', { name: 'Economy' })).toHaveAttribute('href', '/?category=ECONOMY')
-    expect(screen.getByRole('heading', { name: 'Economy Headlines' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '경제' })).toHaveAttribute('href', '/?category=ECONOMY')
+    expect(screen.getByRole('heading', { name: '경제 주요 뉴스' })).toBeInTheDocument()
   })
 
   it('quietly moves reviewed examples first only in Latest', () => {
@@ -239,13 +239,13 @@ describe('FeedPage search', () => {
     expect(await screen.findByText('정치 검색 결과')).toBeInTheDocument()
     expect(screen.getByText('사회 검색 결과')).toBeInTheDocument()
     const filters = screen.getByLabelText('Search filters')
-    expect(filters).toHaveTextContent('AllPoliticsSociety')
+    expect(filters).toHaveTextContent('전체정치사회')
     expect(screen.queryByText(/\d+ results/)).not.toBeInTheDocument()
     await waitFor(() => expect(api.articles).toHaveBeenCalledWith('test-token', expect.objectContaining({
       category: undefined, scope: 'ALL', query: '공통 검색어',
     })))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Society' }))
+    fireEvent.click(screen.getByRole('button', { name: '사회' }))
     expect(await screen.findByText('사회 검색 결과')).toBeInTheDocument()
     expect(screen.queryByText('정치 검색 결과')).not.toBeInTheDocument()
     await waitFor(() => {
@@ -286,11 +286,11 @@ describe('FeedPage search', () => {
     })
 
     expect(await screen.findByText('유지된 사회 결과')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Politics' }))
+    await user.click(screen.getByRole('button', { name: '정치' }))
     expect(await screen.findByText('We could not search this section.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('재시도한 정치 결과')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Society' }))
+    await user.click(screen.getByRole('button', { name: '사회' }))
     expect(screen.getByText('유지된 사회 결과')).toBeInTheDocument()
   })
 
@@ -300,14 +300,14 @@ describe('FeedPage search', () => {
     const input = screen.getByRole('searchbox', { name: 'Search articles' })
 
     await user.type(input, '첫 검색어')
-    await screen.findByRole('button', { name: 'All', pressed: true })
-    await user.click(screen.getByRole('button', { name: 'Society' }))
-    expect(screen.getByRole('button', { name: 'Society' })).toHaveAttribute('aria-pressed', 'true')
+    await screen.findByRole('button', { name: '전체', pressed: true })
+    await user.click(screen.getByRole('button', { name: '사회' }))
+    expect(screen.getByRole('button', { name: '사회' })).toHaveAttribute('aria-pressed', 'true')
 
     await user.clear(input)
     await user.type(input, '새 검색어')
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'All' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: '전체' }))
       .toHaveAttribute('aria-pressed', 'true'))
     await waitFor(() => expect(api.articles).toHaveBeenCalledWith(
       'test-token',
@@ -377,7 +377,7 @@ describe('FeedPage search', () => {
 
     renderFeed()
     await user.click(screen.getByRole('button', { name: 'Following' }))
-    expect(await screen.findByText(/have no politics stories right now/)).toBeInTheDocument()
+    expect(await screen.findByText('팔로우한 언론사에 지금 정치 기사가 없어요.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Browse Latest' })).toBeInTheDocument()
   })
 })
