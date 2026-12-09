@@ -1,14 +1,20 @@
-import { LogIn, LogOut, Menu, UserRound, X } from 'lucide-react'
+import { LogIn, Menu, UserRound, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
-import { Button } from './ui/Button'
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { session, logout } = useAuth()
+  const { session } = useAuth()
   const location = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const returnPath = `${location.pathname}${location.search}`
+  const onMy = location.pathname === '/me' || location.pathname.startsWith('/me/')
+  // The app's tabs: 뉴스 / 저장 / MY.
+  const tabs = [
+    { label: '뉴스', to: '/', state: undefined, current: location.pathname === '/' },
+    { label: '저장', to: session ? '/saved' : '/login', state: session ? undefined : { from: returnPath }, current: location.pathname === '/saved' },
+    { label: 'MY', to: '/me', state: undefined, current: onMy },
+  ]
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)]">
@@ -18,23 +24,18 @@ export function AppShell({ children }: { children: ReactNode }) {
             FrameLESS
           </Link>
           <nav className="ml-10 hidden h-full items-center gap-6 md:flex" aria-label="주요 메뉴">
-            <Link to="/" aria-current={location.pathname === '/' ? 'page' : undefined} className="nav-link">뉴스</Link>
-            <Link
-              to={session ? '/saved' : '/login'}
-              state={session ? undefined : { from: returnPath }}
-              aria-current={location.pathname === '/saved' ? 'page' : undefined}
-              className="nav-link"
-            >저장</Link>
+            {tabs.map((tab) => (
+              <Link key={tab.label} to={tab.to} state={tab.state} aria-current={tab.current ? 'page' : undefined} className="nav-link">{tab.label}</Link>
+            ))}
           </nav>
           <div className="ml-auto hidden items-center gap-3 text-sm text-[var(--muted)] md:flex">
-            {session ? <>
-              <UserRound size={16} aria-hidden />
-              <span>{session.user.username}</span>
-              {session.user.is_developer && <span className="rounded-full bg-[var(--inset)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)]">ADMIN</span>}
-              <Button variant="ghost" size="small" onClick={() => void logout()}>
-                <LogOut size={15} aria-hidden /> 로그아웃
-              </Button>
-            </> : (
+            {session ? (
+              <Link to="/me" className="inline-flex items-center gap-2 hover:text-[var(--ink)]">
+                <UserRound size={16} aria-hidden />
+                <span>{session.user.username}</span>
+                {session.user.is_developer && <span className="rounded-full bg-[var(--inset)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)]">ADMIN</span>}
+              </Link>
+            ) : (
               <Link
                 to="/login"
                 state={{ from: returnPath }}
@@ -54,17 +55,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         {menuOpen && (
           <div className="border-t border-[var(--line)] px-5 py-4 md:hidden">
             <div className="flex flex-col gap-3 text-sm font-semibold">
-              <Link to="/" onClick={() => setMenuOpen(false)}>뉴스</Link>
-              <Link
-                to={session ? '/saved' : '/login'}
-                state={session ? undefined : { from: returnPath }}
-                onClick={() => setMenuOpen(false)}
-              >저장</Link>
-              {session ? (
-                <button className="mt-2 flex items-center gap-2 border-t border-[var(--line)] pt-3 text-left" onClick={() => void logout()}>
-                  <LogOut size={15} /> 로그아웃
-                </button>
-              ) : (
+              {tabs.map((tab) => (
+                <Link key={tab.label} to={tab.to} state={tab.state} aria-current={tab.current ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{tab.label}</Link>
+              ))}
+              {!session && (
                 <Link className="mt-2 flex items-center gap-2 border-t border-[var(--line)] pt-3" to="/login" state={{ from: returnPath }} onClick={() => setMenuOpen(false)}>
                   <LogIn size={15} /> 로그인
                 </Link>

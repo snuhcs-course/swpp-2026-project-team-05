@@ -13,7 +13,7 @@ export function PublisherLogo({ publisher, size = 24, className }: {
     <span
       aria-hidden="true"
       style={{ width: size, height: size }}
-      className={cn('inline-grid shrink-0 place-items-center overflow-hidden rounded-[6px] border border-[var(--line)] bg-white', className)}
+      className={cn('inline-grid shrink-0 place-items-center overflow-hidden rounded-[6px] border border-[var(--line)]', failed ? 'bg-[var(--inset)]' : 'bg-[#fff]', className)}
     >
       {failed
         ? <span className="text-[10px] font-bold text-[var(--muted)]">{publisher.name.slice(0, 1)}</span>

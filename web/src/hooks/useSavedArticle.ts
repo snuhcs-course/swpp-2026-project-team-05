@@ -32,7 +32,7 @@ export function useSavedArticle() {
 
   return useMutation({
     mutationFn: async ({ articleId, isSaved }: ToggleSavedInput) => {
-      if (!session) throw new Error('Sign in to save articles.')
+      if (!session) throw new Error('로그인 후 기사를 저장할 수 있어요.')
       if (isSaved) {
         await api.removeSavedArticle(session!.token, articleId)
         return false

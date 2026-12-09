@@ -5,6 +5,9 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './auth/AuthProvider'
 import './index.css'
+import { applyTheme, ThemeSync } from './lib/theme'
+
+applyTheme()
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -14,6 +17,7 @@ const queryClient = new QueryClient({
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <ThemeSync />
     <BrowserRouter>
       <QueryClientProvider client={queryClient}>
         <AuthProvider><App /></AuthProvider>

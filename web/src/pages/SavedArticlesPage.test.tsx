@@ -15,7 +15,8 @@ vi.mock('../auth/useAuth', () => ({
   }),
 }))
 
-vi.mock('../lib/api', () => ({
+vi.mock('../lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/api')>()),
   api: {
     savedArticles: vi.fn(),
     saveArticle: vi.fn(),
@@ -26,7 +27,7 @@ vi.mock('../lib/api', () => ({
 const savedArticle = {
   id: 'article-1',
   publisher: { code: 'yna', name: '연합뉴스', logo_url: '' },
-  title: '저장한 기사',
+  title: '다시 읽을 정치 기사',
   category: 'POLITICS' as const,
   published_at: '2026-11-02T10:00:00+09:00',
   analysis_state: 'READY' as const,
@@ -61,15 +62,18 @@ describe('SavedArticlesPage', () => {
     vi.mocked(api.savedArticles).mockResolvedValue({ items: [savedArticle], next_cursor: null })
     renderPage()
 
-    expect(await screen.findByText('저장한 기사')).toBeInTheDocument()
+    expect(await screen.findByText('다시 읽을 정치 기사')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '저장한 기사' })).toBeInTheDocument()
+    expect(screen.getByText('정치 · 연합뉴스')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remove from saved articles' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('link', { name: '저장한 기사' }))
+    fireEvent.click(screen.getByRole('link', { name: /다시 읽을 정치 기사/ }))
     expect(screen.getByTestId('route-state')).toHaveTextContent('{"from":"/saved"}')
   })
 
   it('renders the empty state', async () => {
     vi.mocked(api.savedArticles).mockResolvedValue({ items: [], next_cursor: null })
     renderPage()
-    expect(await screen.findByText('Your reading list is empty.')).toBeInTheDocument()
+    expect(await screen.findByText('아직 저장한 기사가 없어요')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '기사 둘러보기' })).toHaveAttribute('href', '/')
   })
 })

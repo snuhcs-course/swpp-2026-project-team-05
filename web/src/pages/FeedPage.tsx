@@ -5,10 +5,14 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { useAuth } from '../auth/useAuth'
 import { AppShell } from '../components/AppShell'
 import { BriefingRail } from '../components/BriefingRail'
+import { HomeHighlightLines, ReadingGuideCard, SubscribedPublishers } from '../components/FeedHomePieces'
 import { ManageSourcesDialog } from '../components/ManageSourcesDialog'
+import { PublisherArticlesPage, PublisherDirectory, type SubscriptionControls } from '../components/PublisherDirectory'
 import { api } from '../lib/api'
 import { feedBlocks, hasThumbnail } from '../lib/feedBlocks'
 import { articleRouteState } from '../lib/navigation'
+import { resetTutorials, usePreferences } from '../lib/preferences'
+import { orderedPublishers } from '../lib/publishers'
 import { NEWS_CATEGORIES, type ArticleSummary, type FeedScope, type NewsCategory, type Publisher, type StorySummary } from '../lib/types'
 import { categoryLabel, cn } from '../lib/utils'
 
@@ -28,7 +32,10 @@ export function FeedPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const section = sectionFromParam(params.get('category'))
+  const publishersTab = params.get('section') === 'publishers'
+  const publisherCode = publishersTab ? params.get('publisher') : null
+  const section = publishersTab ? null : sectionFromParam(params.get('category'))
+  const { readerCoachSeen } = usePreferences()
   const requestedScope = (params.get('scope') === 'following' ? 'FOLLOWING' : 'ALL') as FeedScope
   const scope: FeedScope = session ? requestedScope : 'ALL'
   const [queryInput, setQueryInput] = useState('')
@@ -66,7 +73,7 @@ export function FeedPage() {
     queryFn: ({ pageParam }) => api.stories(token, { category: section ?? undefined, scope, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
-    enabled: !searching,
+    enabled: !searching && !publishersTab,
   })
 
   const searchQuery = useInfiniteQuery({
@@ -101,6 +108,33 @@ export function FeedPage() {
       setSourcesOpen(false)
     },
   })
+
+  // 구독 / 구독 중 on the 언론사 tab: one publisher added to or removed from the follow set.
+  const subscriptionMutation = useMutation({
+    mutationFn: ({ code, follow }: { code: string; follow: boolean }) => {
+      if (!token) throw new Error('로그인 후 언론사를 구독할 수 있어요.')
+      const current = orderedPublishers(publisherQuery.data ?? [], 'SUBSCRIBED').map((p) => p.code).filter((c) => c !== code)
+      return api.replaceFollowedPublishers(token, follow ? [...current, code] : current)
+    },
+    onSuccess: async (codes) => {
+      const followed = new Set(codes)
+      queryClient.setQueryData<Publisher[]>(['publishers', viewerId], (current = []) => current.map((publisher) => ({
+        ...publisher,
+        is_followed: followed.has(publisher.code),
+        follow_order: codes.indexOf(publisher.code) >= 0 ? codes.indexOf(publisher.code) : null,
+      })))
+      void queryClient.invalidateQueries({ queryKey: ['publishers', viewerId] })
+      await queryClient.invalidateQueries({ queryKey: ['stories', viewerId] })
+    },
+  })
+  const subscriptionControls: SubscriptionControls = {
+    onToggle: (publisher) => {
+      if (!session) return toLogin()
+      subscriptionMutation.mutate({ code: publisher.code, follow: !publisher.is_followed })
+    },
+    pendingCode: subscriptionMutation.isPending ? subscriptionMutation.variables?.code : undefined,
+    errorCode: subscriptionMutation.isError ? subscriptionMutation.variables?.code : undefined,
+  }
 
   const blocks = useMemo(() => feedBlocks(storiesQuery.data?.pages.map((page) => page.items) ?? []), [storiesQuery.data])
   const searchResults = searchQuery.data?.pages.flatMap((page) => page.items) ?? []
@@ -208,7 +242,7 @@ export function FeedPage() {
           <div className="flex items-center border-b border-[var(--line)]">
             <nav className="flex" aria-label="뉴스 분야">
               {([null, ...NEWS_CATEGORIES] as const).map((category) => {
-                const active = section === category
+                const active = !publishersTab && section === category
                 return (
                   <Link
                     key={category ?? 'ALL'}
@@ -224,8 +258,19 @@ export function FeedPage() {
                   </Link>
                 )
               })}
+              <Link
+                to="/?section=publishers"
+                aria-current={publishersTab ? 'page' : undefined}
+                className={cn(
+                  'flex h-[50px] flex-col items-center justify-end gap-[7px] px-3 text-[15px]',
+                  publishersTab ? 'font-extrabold text-[var(--ink)]' : 'font-semibold text-[var(--muted)] hover:text-[var(--ink)]',
+                )}
+              >
+                언론사
+                <span className={cn('h-0.5', publishersTab ? 'w-6 bg-[var(--ink)]' : 'w-px bg-transparent')} />
+              </Link>
             </nav>
-            <div className="ml-auto flex items-center gap-1 text-[13px]" aria-label="피드 범위" role="group">
+            {!publishersTab && <div className="ml-auto flex items-center gap-1 text-[13px]" aria-label="피드 범위" role="group">
               {(['ALL', 'FOLLOWING'] as const).map((value) => (
                 <button
                   key={value}
@@ -244,7 +289,7 @@ export function FeedPage() {
               <button type="button" onClick={openSources} className="px-2 py-1.5 text-[var(--muted)] hover:text-[var(--ink)]">
                 언론사 관리
               </button>
-            </div>
+            </div>}
           </div>
         )}
 
@@ -262,6 +307,22 @@ export function FeedPage() {
               onShowAll={() => setSearchFilter('ALL')}
             />
           )
+        ) : publisherCode ? (
+          <PublisherArticlesPage
+            code={publisherCode}
+            publisher={publisherQuery.data?.find((p) => p.code === publisherCode)}
+            token={token}
+            viewerId={viewerId}
+            controls={subscriptionControls}
+          />
+        ) : publishersTab ? (
+          <PublisherDirectory
+            publishers={publisherQuery.data ?? []}
+            isLoading={publisherQuery.isLoading}
+            isError={publisherQuery.isError}
+            onRetry={() => void publisherQuery.refetch()}
+            controls={subscriptionControls}
+          />
         ) : storiesQuery.isLoading ? <LoadingFeed /> : storiesQuery.isError && !blocks.length ? (
           <FeedMessage title="뉴스를 불러오지 못했어요" detail="잠시 후 다시 시도해 주세요." action="다시 시도" onAction={() => void storiesQuery.refetch()} />
         ) : !blocks.length ? (
@@ -274,6 +335,8 @@ export function FeedPage() {
           )
         ) : (
           <section aria-label="뉴스 목록" className="pb-6">
+            {section === null && <HomeHighlightLines token={token} viewerId={viewerId} />}
+            {section === null && !readerCoachSeen && <ReadingGuideCard onClick={resetTutorials} />}
             {blocks.map((block, index) => (
               <div key={block.key}>
                 {block.kind === 'headline' && blocks[index - 1]?.kind === 'headline' && <hr className="border-[var(--line)]/70" />}
@@ -292,8 +355,15 @@ export function FeedPage() {
         )}
       </main>
       <aside className="hidden pt-[104px] lg:block" aria-label="오늘의 브리핑">
-        <div className="sticky top-6">
+        <div className="sticky top-20 flex max-h-[calc(100vh-6rem)] flex-col gap-7 overflow-y-auto pb-6 [scrollbar-width:thin]">
           <BriefingRail token={token} viewerId={viewerId} />
+          <SubscribedPublishers
+            publishers={publisherQuery.data ?? []}
+            signedIn={Boolean(session)}
+            token={token}
+            viewerId={viewerId}
+            onManage={openSources}
+          />
         </div>
       </aside>
       </div>
