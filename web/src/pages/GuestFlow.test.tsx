@@ -31,6 +31,11 @@ vi.mock('../lib/api', () => ({
     replaceFollowedPublishers: vi.fn(),
     saveArticle: vi.fn(),
     removeSavedArticle: vi.fn(),
+    articles: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+    homeHighlights: vi.fn().mockResolvedValue({ generated_at: '2026-12-09T12:00:00+09:00', breaking: null, issue: null, issues: [] }),
+    reactions: vi.fn().mockResolvedValue({ article_id: 'guest-article', counts: { RECOMMEND: 0, LIKE: 0, MOVED: 0, ANGRY: 0, SAD: 0 }, my_reaction: null }),
+    setReaction: vi.fn(),
+    recordView: vi.fn().mockResolvedValue(undefined),
   },
 }))
 

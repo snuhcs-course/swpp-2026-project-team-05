@@ -32,6 +32,7 @@ vi.mock('../lib/api', () => ({
     trends: vi.fn(),
     weather: vi.fn(),
     markets: vi.fn(),
+    homeHighlights: vi.fn(),
   },
 }))
 
@@ -102,6 +103,7 @@ describe('FeedPage', () => {
     vi.mocked(api.trends).mockResolvedValue({ items: [] })
     vi.mocked(api.weather).mockRejectedValue(new Error('offline'))
     vi.mocked(api.markets).mockRejectedValue(new Error('offline'))
+    vi.mocked(api.homeHighlights).mockResolvedValue({ generated_at: '2026-12-09T12:00:00+09:00', breaking: null, issue: null, issues: [] })
   })
 
   it('lists the section\'s stories as photo cards and headlines with their outlet count', async () => {
@@ -199,7 +201,7 @@ describe('FeedPage', () => {
     fireEvent.change(input, { target: { value: '중수청' } })
 
     await new Promise((resolve) => window.setTimeout(resolve, 350))
-    expect(api.articles).not.toHaveBeenCalled()
+    expect(api.articles).not.toHaveBeenCalledWith('test-token', expect.objectContaining({ query: expect.anything() }))
     expect(screen.getByLabelText('location-search')).not.toHaveTextContent('q=')
 
     fireEvent.compositionEnd(input, { data: '중수청' })

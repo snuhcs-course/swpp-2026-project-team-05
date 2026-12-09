@@ -3,10 +3,13 @@ import type {
   ApiErrorBody,
   ArticleDetail,
   ArticlePage,
+  ArticleReactions,
   FeedScope,
+  HomeHighlights,
   MarketQuote,
   NewsCategory,
   Publisher,
+  ReactionKind,
   SavedArticleMutation,
   Session,
   StoryPage,
@@ -14,6 +17,7 @@ import type {
   User,
   WeatherSnapshot,
 } from './types'
+import { guestViewerId } from './guestViewer'
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
@@ -218,5 +222,31 @@ export const api = {
       { method: 'DELETE' },
       token,
     )
+  },
+
+  reactions(token: string | undefined, id: string) {
+    return request<ArticleReactions>(`/api/v1/articles/${encodeURIComponent(id)}/reactions`, {}, token)
+  },
+
+  /** Sets the viewer's reaction, or clears it with null. */
+  setReaction(token: string, id: string, kind: ReactionKind | null) {
+    return request<ArticleReactions>(
+      `/api/v1/articles/${encodeURIComponent(id)}/reactions`,
+      kind ? { method: 'PUT', body: JSON.stringify({ reaction: kind }) } : { method: 'DELETE' },
+      token,
+    )
+  },
+
+  /** One qualified read for 실시간 트렌드; a guest is counted by its browser's random id. */
+  recordView(token: string | undefined, id: string) {
+    return request<void>(
+      `/api/v1/articles/${encodeURIComponent(id)}/view`,
+      { method: 'POST', body: '{}', headers: token ? {} : { 'X-Guest-Viewer': guestViewerId() } },
+      token,
+    )
+  },
+
+  homeHighlights(token?: string) {
+    return request<HomeHighlights>('/api/v1/home-highlights', {}, token)
   },
 }
