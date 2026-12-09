@@ -8,6 +8,7 @@ import type {
   Publisher,
   SavedArticleMutation,
   Session,
+  StoryPage,
   User,
 } from './types'
 
@@ -165,6 +166,13 @@ export const api = {
       {},
       token,
     )
+  },
+
+  stories(token: string | undefined, { category, scope = 'ALL', cursor }: Pick<ArticleQuery, 'category' | 'scope' | 'cursor'>) {
+    const params = new URLSearchParams({ limit: '20', scope })
+    if (category) params.set('category', category)
+    if (cursor) params.set('cursor', cursor)
+    return request<StoryPage>(`/api/v1/stories?${params}`, {}, token)
   },
 
   article(token: string | undefined, id: string) {

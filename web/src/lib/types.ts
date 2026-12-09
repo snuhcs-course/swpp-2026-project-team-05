@@ -33,6 +33,21 @@ export interface ArticleSummary {
   is_saved: boolean
   saved_at?: string
   search_excerpt?: string | null
+  thumbnail_url?: string | null
+}
+
+/** One event in the news feed: the article shown for it and how many outlets cover it (server list_stories). */
+export interface StorySummary {
+  story_key: string
+  representative_article: ArticleSummary
+  publisher_count: number
+  publishers: Publisher[]
+  latest_published_at: string
+}
+
+export interface StoryPage {
+  items: StorySummary[]
+  next_cursor: string | null
 }
 
 export interface BodyFormattingRange {

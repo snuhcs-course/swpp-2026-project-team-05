@@ -401,7 +401,7 @@ export function ArticlePage() {
     ? '저장한 기사로'
     : origin?.startsWith('/articles/')
       ? '원래 기사로'
-      : `${categoryLabel(article.category)} 뉴스로`
+      : origin ? '뉴스로' : `${categoryLabel(article.category)} 뉴스로`
   const goBack = () => {
     if (origin) navigate(-1)
     else navigate(`/?category=${article.category}`, { replace: true })

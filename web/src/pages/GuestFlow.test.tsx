@@ -22,7 +22,7 @@ vi.mock('../auth/useAuth', () => ({
 vi.mock('../lib/api', () => ({
   api: {
     publishers: vi.fn(),
-    articles: vi.fn(),
+    stories: vi.fn(),
     article: vi.fn(),
     analysis: vi.fn(),
     replaceFollowedPublishers: vi.fn(),
@@ -54,21 +54,21 @@ describe('guest news flow', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(api.publishers).mockResolvedValue([])
-    vi.mocked(api.articles).mockResolvedValue({ items: [], next_cursor: null })
+    vi.mocked(api.stories).mockResolvedValue({ items: [], next_cursor: null })
   })
 
   it('loads Latest without a token and sends Following to contextual sign-in', async () => {
     const user = userEvent.setup()
     renderRoute('/?category=POLITICS', <FeedPage />)
 
-    await waitFor(() => expect(api.articles).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.stories).toHaveBeenCalledWith(
       undefined,
       expect.objectContaining({ category: 'POLITICS', scope: 'ALL' }),
     ))
-    await user.click(screen.getByRole('button', { name: 'Following' }))
+    await user.click(screen.getByRole('button', { name: '구독' }))
 
     expect(screen.getByLabelText('login-return-path')).toHaveTextContent('/?category=POLITICS')
-    expect(api.articles).not.toHaveBeenCalledWith(
+    expect(api.stories).not.toHaveBeenCalledWith(
       undefined,
       expect.objectContaining({ scope: 'FOLLOWING' }),
     )
