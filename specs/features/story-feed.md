@@ -187,7 +187,10 @@ Home keeps its portal utilities above two independent news sections:
 - query the ordinary article endpoint with the chosen publisher filter. Never
   filter only the already-loaded public page or fetch every outlet eagerly;
 - guest or empty follow set: retain the second section with a compact invitation
-  to manage subscriptions; do not issue an authenticated request;
+  to manage subscriptions, shown as a visible pill button; do not issue an
+  authenticated request. For a guest the button reads `로그인하고 구독하기` and,
+  like the section's `구독 관리` link, opens the subscription sign-in prompt
+  instead of a list whose subscribe buttons would only then ask to log in;
 - the two sections have independent loading, error, and retry states. A
   subscription change invalidates and reloads the subscribed section;
 - offline: retain the existing locally complete Saved fallback; do not pretend

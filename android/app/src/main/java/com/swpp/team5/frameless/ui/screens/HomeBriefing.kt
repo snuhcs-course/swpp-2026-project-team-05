@@ -3,7 +3,9 @@ package com.swpp.team5.frameless.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -41,6 +44,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swpp.team5.frameless.R
@@ -114,15 +118,31 @@ internal fun HomeBriefingStrip(
     weather: WeatherBriefing = WeatherBriefing(),
     markets: List<MarketBriefing> = previewMarkets
 ) {
-    LazyRow(modifier = Modifier.testTag("home-briefing"), horizontalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(horizontal = 18.dp)) {
-        item { WeatherBriefingCard(weather) }
-        items(markets, key = MarketBriefing::label) { MarketBriefingCard(it) }
+    // Two tiles fill the width between the page margins, and scrolling snaps tile by tile, so at rest the strip
+    // lines up with the 18dp margins of the rest of the home screen instead of running past the right edge.
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val tileWidth = ((maxWidth - BriefingMargin * 2 - BriefingGap) / 2).coerceAtLeast(MinBriefingWidth)
+        val state = rememberLazyListState()
+        LazyRow(
+            state = state,
+            modifier = Modifier.testTag("home-briefing"),
+            horizontalArrangement = Arrangement.spacedBy(BriefingGap),
+            contentPadding = PaddingValues(horizontal = BriefingMargin),
+            flingBehavior = rememberSnapFlingBehavior(lazyListState = state)
+        ) {
+            item { WeatherBriefingCard(weather, tileWidth) }
+            items(markets, key = MarketBriefing::label) { MarketBriefingCard(it, tileWidth) }
+        }
     }
 }
 
+private val BriefingMargin = 18.dp
+private val BriefingGap = 10.dp
+private val MinBriefingWidth = 140.dp
+private val DefaultBriefingWidth = 164.dp
+
 @Composable
-private fun briefingTile(weather: Boolean = false): Modifier {
+private fun briefingTile(weather: Boolean = false, width: Dp = DefaultBriefingWidth): Modifier {
     val shape = RoundedCornerShape(16.dp)
     val colors = when {
         weather && Fl.IsDark -> listOf(Color(0xFF28374A), Color(0xFF29313C))
@@ -130,15 +150,15 @@ private fun briefingTile(weather: Boolean = false): Modifier {
         Fl.IsDark -> listOf(Color(0xFF2B2D31), Color(0xFF2B2D31))
         else -> listOf(Color(0xFFF4F5F7), Color(0xFFF4F5F7))
     }
-    return Modifier.width(164.dp).height(112.dp).clip(shape)
+    return Modifier.width(width).height(112.dp).clip(shape)
         .background(Brush.linearGradient(colors))
 }
 
 @Composable
-internal fun WeatherBriefingCard(weather: WeatherBriefing) {
+internal fun WeatherBriefingCard(weather: WeatherBriefing, width: Dp = DefaultBriefingWidth) {
     val uri = LocalUriHandler.current
     var showSource by remember { mutableStateOf(false) }
-    Column(briefingTile(weather = true).testTag("weather-briefing")
+    Column(briefingTile(weather = true, width = width).testTag("weather-briefing")
         .then(if (weather.live) Modifier.clickable { showSource = true } else Modifier)
         .padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.SpaceBetween) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -182,7 +202,7 @@ internal fun WeatherBriefingCard(weather: WeatherBriefing) {
 }
 
 @Composable
-internal fun MarketBriefingCard(market: MarketBriefing) {
+internal fun MarketBriefingCard(market: MarketBriefing, width: Dp = DefaultBriefingWidth) {
     val uri = LocalUriHandler.current
     val direction = market.changePercent?.let(::marketDirection) ?: MarketDirection.FLAT
     val changeColor = when (direction) {
@@ -190,7 +210,7 @@ internal fun MarketBriefingCard(market: MarketBriefing) {
         MarketDirection.DOWN -> if (Fl.IsDark) Color(0xFF94B9FF) else Color(0xFF376DB7)
         MarketDirection.FLAT -> Fl.Muted
     }
-    Column(briefingTile().testTag("market-briefing-${market.label}")
+    Column(briefingTile(width = width).testTag("market-briefing-${market.label}")
         .then(market.sourceUrl?.let { url ->
             Modifier.clickable { uri.openUri(url) }.semantics {
                 stateDescription = "${if (market.currency) "은행 고시환율, " else ""}${if (market.closed) "마감, " else ""}${market.observedAt} 기준"

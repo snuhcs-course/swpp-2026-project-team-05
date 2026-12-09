@@ -388,8 +388,14 @@ internal fun FrameLESSApp(
                                 onArticle = news::openArticle,
                                 onProfile = { selectTab(PortalTab.MY) },
                                 onSubscriptions = {
-                                    rootTab = PortalTab.MY
-                                    profilePage = ProfilePage.SOURCES
+                                    // Subscribing needs an account: guests sign in first instead of reaching a
+                                    // list whose subscribe buttons would only then ask them to log in.
+                                    if (session == null) {
+                                        authPrompt = AuthPrompt.SUBSCRIPTION
+                                    } else {
+                                        rootTab = PortalTab.MY
+                                        profilePage = ProfilePage.SOURCES
+                                    }
                                 },
                                 onRetry = news::refreshHome,
                                 subscribedArticles = news.discovery.subscribedArticles,

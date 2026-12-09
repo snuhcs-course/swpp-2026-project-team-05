@@ -101,6 +101,7 @@ import com.swpp.team5.frameless.data.ArticleSummary
 import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.data.StorySummary
 import com.swpp.team5.frameless.ui.theme.Fl
+import com.swpp.team5.frameless.ui.theme.OutlinedPill
 
 internal enum class PortalTab(val label: String) {
     HOME("홈"),
@@ -171,7 +172,7 @@ internal fun PortalHomeScreen(
     listState: LazyListState,
     onSearch: () -> Unit,
     onArticle: (String) -> Unit,
-    onProfile: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onProfile: () -> Unit, // kept for callers; MY is opened from the bottom tab
     onSubscriptions: () -> Unit,
     onRetry: () -> Unit,
     subscribedArticles: List<ArticleSummary> = emptyList(),
@@ -212,18 +213,9 @@ internal fun PortalHomeScreen(
                 Modifier.fillMaxWidth().background(PortalSurface)
                     .padding(start = 18.dp, end = 18.dp, top = 9.dp, bottom = 11.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // MY is reached from the bottom tab only; a second profile button here duplicated it.
+                Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     BrandRow(compact = true)
-                    Spacer(Modifier.weight(1f))
-                    Box(
-                        Modifier.size(48.dp)
-                            .clickable(onClick = onProfile)
-                            .semantics { role = Role.Button; contentDescription = "내 정보 열기" },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(painterResource(R.drawable.ic_portal_profile),
-                            contentDescription = null, tint = Fl.Ink, modifier = Modifier.size(22.dp))
-                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(
@@ -383,9 +375,13 @@ internal fun PortalHomeScreen(
                         fontSize = 12.sp, lineHeight = 18.sp, color = Fl.Muted,
                         modifier = Modifier.padding(top = 6.dp)
                     )
-                    androidx.compose.material3.TextButton(onClick = onSubscriptions) {
-                        Text("언론사 선택하기", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
+                    // A visible pill so it reads as a button. Guests are asked to sign in first, since subscribing
+                    // needs an account; signed-in readers go straight to choosing publishers.
+                    OutlinedPill(
+                        text = if (isSignedIn) "언론사 선택하기" else "로그인하고 구독하기",
+                        onClick = onSubscriptions,
+                        modifier = Modifier.padding(top = 12.dp).testTag("home-subscribe-action")
+                    )
                 }
             }
             isSubscribedLoading && subscribedArticles.isEmpty() -> item {

@@ -243,6 +243,9 @@ Root-shell and discovery behavior:
   and nested settings surfaces.
 - Home uses a compact portal rhythm: one search entry, restrained weather and
   market utility blocks, `주요 뉴스` (ALL), then `구독한 언론사`.
+  The home header has no separate profile button; MY is reached from the bottom
+  bar. At rest the utility blocks align with the 18dp page margins: two blocks
+  fill the width and horizontal scrolling snaps block by block.
   A horizontal row of rounded-square publisher logos selects the articles below it;
   a semibold name with a short purple underline identifies the selected outlet,
   together with selected semantics. Other logos have no extra frame, and switching
