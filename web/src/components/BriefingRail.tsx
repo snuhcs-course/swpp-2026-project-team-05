@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
+import { ChevronDown, ChevronUp } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import clearIcon from '../assets/weather/clear.svg'
 import cloudyIcon from '../assets/weather/cloudy.svg'
@@ -9,6 +11,7 @@ import { api } from '../lib/api'
 import { articleRouteState } from '../lib/navigation'
 import type { MarketQuote, TrendItem, WeatherSnapshot } from '../lib/types'
 import { cn } from '../lib/utils'
+import { RotatingHeadlines } from './RotatingHeadlines'
 
 const WEATHER = {
   CLEAR: { label: '맑음', icon: clearIcon },
@@ -33,6 +36,7 @@ export function BriefingRail({ token, viewerId }: { token?: string; viewerId: st
   const weather = useQuery({ queryKey: ['weather'], queryFn: api.weather, staleTime: 15 * 60_000, retry: false })
   const markets = useQuery({ queryKey: ['markets'], queryFn: api.markets, staleTime: 5 * 60_000, retry: false })
   const trends = useQuery({ queryKey: ['trends', viewerId], queryFn: () => api.trends(token), staleTime: 60_000 })
+  const [trendsExpanded, setTrendsExpanded] = useState(false)
   return (
     <div className="flex min-w-0 flex-col gap-7">
       <section aria-label="날씨와 시세" className="grid grid-cols-2 gap-2.5">
@@ -42,7 +46,21 @@ export function BriefingRail({ token, viewerId }: { token?: string; viewerId: st
         ))}
       </section>
       <section aria-labelledby="trends-title">
-        <h2 id="trends-title" className="mb-1 text-[15px] font-bold">실시간 트렌드</h2>
+        <div className="mb-1 flex items-center">
+          <h2 id="trends-title" className="flex-1 text-[15px] font-bold">실시간 트렌드</h2>
+          {(trends.data?.items.length ?? 0) > 2 && (
+            <button
+              type="button"
+              aria-expanded={trendsExpanded}
+              aria-label={trendsExpanded ? '실시간 트렌드 접기' : '실시간 트렌드 펼치기'}
+              onClick={() => setTrendsExpanded(!trendsExpanded)}
+              className="inline-flex items-center gap-1 py-1.5 pl-3 text-[11px] text-[var(--muted)] hover:text-[var(--ink)]"
+            >
+              {trendsExpanded ? '접기' : '펼치기'}
+              {trendsExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
+          )}
+        </div>
         {trends.isLoading ? (
           <p className="py-4 text-[13px] text-[var(--muted)]">트렌드를 불러오고 있어요</p>
         ) : trends.isError ? (
@@ -52,10 +70,14 @@ export function BriefingRail({ token, viewerId }: { token?: string; viewerId: st
           </div>
         ) : !trends.data?.items.length ? (
           <p className="py-4 text-[13px] text-[var(--muted)]">표시할 뉴스가 없어요</p>
-        ) : (
+        ) : trendsExpanded ? (
           <ol>
             {trends.data.items.slice(0, 5).map((item, index) => <TrendRow key={item.story.story_key} item={item} position={index + 1} />)}
           </ol>
+        ) : (
+          <RotatingHeadlines items={trends.data.items.slice(0, 5)} rows={2} label="실시간 트렌드 순위" className="h-20 overflow-hidden">
+            {(item, position) => <ol start={position}><TrendRow item={item} position={position} /></ol>}
+          </RotatingHeadlines>
         )}
       </section>
     </div>

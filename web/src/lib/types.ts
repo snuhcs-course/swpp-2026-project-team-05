@@ -21,8 +21,17 @@ export interface Publisher {
   name: string
   logo_url: string
   is_followed?: boolean
-  /** Position in the reader's subscriptions (server news_queries), null when not followed. */
+  /** The viewer's subscription order (GET /publishers); null when not followed. */
   follow_order?: number | null
+  /** Up to five of the publisher's newest feed articles (GET /publishers). */
+  recent_articles?: PublisherArticlePreview[]
+}
+
+export interface PublisherArticlePreview {
+  id: string
+  title: string
+  published_at: string
+  thumbnail_url?: string | null
 }
 
 export interface ArticleSummary {
@@ -61,6 +70,24 @@ export interface TrendItem {
 }
 
 export interface TrendPage { items: TrendItem[] }
+
+/** The article reactions, in the app's order (server ReactionKind). */
+export type ReactionKind = 'RECOMMEND' | 'LIKE' | 'MOVED' | 'ANGRY' | 'SAD'
+export const REACTION_KINDS: readonly ReactionKind[] = ['RECOMMEND', 'LIKE', 'MOVED', 'ANGRY', 'SAD']
+
+export interface ArticleReactions {
+  article_id: string
+  counts: Record<ReactionKind, number>
+  my_reaction: ReactionKind | null
+}
+
+/** 속보 (a breaking headline for two hours) and 이슈 (the stories most reacted to in a day) on Home. */
+export interface HomeHighlights {
+  generated_at: string
+  breaking: { article: ArticleSummary; expires_at: string } | null
+  issue: { story: StorySummary; reaction_user_count: number } | null
+  issues?: { story: StorySummary; reaction_user_count: number }[]
+}
 
 export interface WeatherSnapshot {
   city: string

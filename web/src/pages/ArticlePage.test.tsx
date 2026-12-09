@@ -23,8 +23,13 @@ vi.mock('../lib/api', () => ({
     analysis: vi.fn(),
     saveArticle: vi.fn(),
     removeSavedArticle: vi.fn(),
+    reactions: vi.fn(),
+    setReaction: vi.fn(),
+    recordView: vi.fn(),
   },
 }))
+
+const counts = { RECOMMEND: 0, LIKE: 3, MOVED: 0, ANGRY: 12_345, SAD: 0 }
 
 const article: ArticleDetail = {
   id: 'source-1',
@@ -105,6 +110,8 @@ function renderPage() {
 describe('ArticlePage comparison rail', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(api.reactions).mockResolvedValue({ article_id: 'source-1', counts, my_reaction: null })
+    vi.mocked(api.recordView).mockResolvedValue(undefined)
     vi.mocked(api.article).mockResolvedValue(article)
     vi.mocked(api.analysis).mockResolvedValue({
       state: 'READY',
@@ -112,6 +119,17 @@ describe('ArticlePage comparison rail', () => {
       source_content_hash: 'source-hash',
       findings,
     } satisfies Analysis)
+  })
+
+  it('shows the reaction counts after the body and toggles the reader\'s reaction', async () => {
+    const user = userEvent.setup()
+    vi.mocked(api.setReaction).mockResolvedValue({ article_id: 'source-1', counts: { ...counts, LIKE: 4 }, my_reaction: 'LIKE' })
+    renderPage()
+    const like = await screen.findByRole('button', { name: '좋아요, 3명' })
+    expect(screen.getByRole('button', { name: '화나요, 12345명' })).toHaveTextContent('1.2만')
+    await user.click(like)
+    expect(api.setReaction).toHaveBeenCalledWith('test-token', 'source-1', 'LIKE')
+    expect(await screen.findByRole('button', { name: '좋아요, 4명' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('does not show findings from another version of the article body', async () => {

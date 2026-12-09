@@ -1,17 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, LoaderCircle } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { AnalysisBadge } from '../components/AnalysisBadge'
 import { AppShell } from '../components/AppShell'
+import { ArticleReactionSection } from '../components/ArticleReactionSection'
+import { CoachMark } from '../components/CoachMark'
 import { ComparisonPanel } from '../components/ComparisonPanel'
 import { PublisherLogo } from '../components/PublisherLogo'
 import { SaveArticleButton } from '../components/SaveArticleButton'
+import { useQualifiedRead } from '../hooks/useQualifiedRead'
 import type { Analysis, EconomicLens, Finding, FrameLens, IssueView, OutletRef, ViewCard } from '../lib/types'
 import { api } from '../lib/api'
 import { articleOrigin, comparisonFocus } from '../lib/navigation'
-import { getPreferences } from '../lib/preferences'
+import { getPreferences, setPreferences, usePreferences } from '../lib/preferences'
 import { segmentText, sourceRange, validBodyFormatting, type HighlightRange } from '../lib/text'
 import { categoryLabel, cn, economicStanceLabel, findingCategoryLabel, formatDate } from '../lib/utils'
 
@@ -333,6 +336,13 @@ function analysisNotice({ loading, failed, stale, analysis, fromComparison }: {
   return '아직 표시할 표현 분석이 없어요.'
 }
 
+/** The first-article coach's steps, in order (android ReaderCoachStep). */
+type CoachStep = 'TAP_FINDING' | 'ANNOTATION_DOCK' | 'COMPARISON'
+
+function findingSelector(id: string) {
+  return `[data-finding-id="${id.replace(/["\\]/g, '\\$&')}"]`
+}
+
 export function ArticlePage() {
   const { id = '' } = useParams()
   const location = useLocation()
@@ -389,6 +399,23 @@ export function ArticlePage() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [findings, selectedIndex])
+
+  useQualifiedRead(articleQuery.data?.id, token)
+
+  // The first-article coach (android TutorialViewModel): starts on an article with highlights to show, once the
+  // onboarding is done; skipping, closing or finishing it at any step marks it seen.
+  const preferences = usePreferences()
+  const coachFinding = showMarks && !focus ? titleFindings[0] ?? bodyFindings[0] : undefined
+  const [coach, setCoach] = useState<{ articleId: string; step: CoachStep }>({ articleId: '', step: 'TAP_FINDING' })
+  const coachStep: CoachStep | null = coachFinding && preferences.onboardingSeen && !preferences.readerCoachSeen
+    ? coach.articleId === id ? coach.step : 'TAP_FINDING'
+    : null
+  const finishCoach = useCallback(() => setPreferences({ readerCoachSeen: true }), [])
+  const openCoachFinding = () => {
+    if (!coachFinding) return
+    setSelectedId(coachFinding.id)
+    setCoach({ articleId: id, step: 'ANNOTATION_DOCK' })
+  }
 
   if (articleQuery.isLoading) {
     return <AppShell><div className="flex min-h-[70vh] items-center justify-center gap-2 text-sm text-[var(--muted)]"><LoaderCircle className="animate-spin" size={18} /> 기사를 불러오는 중이에요…</div></AppShell>
@@ -482,12 +509,13 @@ export function ArticlePage() {
                 focus={focus?.scope === 'BODY' ? { start: focus.start, end: focus.end } : null}
                 className="article-body"
               />
-              {frame && <FrameOtherOutlets lens={frame} title={economic ? '쟁점별로 본 다른 보도' : undefined} />}
+              <ArticleReactionSection articleId={article.id} token={token} viewerId={viewerId} />
+              {frame &&<FrameOtherOutlets lens={frame} title={economic ? '쟁점별로 본 다른 보도' : undefined} />}
             </div>
           </article>
 
           <aside className="border-t border-[var(--line)] py-8 lg:border-t-0 lg:py-10" aria-label="다른 보도와 비교">
-            <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-[var(--line)] lg:bg-[var(--card)] lg:px-5 lg:py-5">
+            <div data-coach="comparison" className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-[var(--line)] lg:bg-[var(--card)] lg:px-5 lg:py-5">
               <div className="mb-4 flex items-center gap-2">
                 <h2 className="flex-1 text-base font-semibold">다른 보도와 비교</h2>
                 {findings.length > 0 && selectedFinding && <>
@@ -516,7 +544,7 @@ export function ArticlePage() {
               )}
               {selectedFinding && (
                 <>
-                  <p className="mb-3 text-[11px] font-semibold text-[var(--ink-diff)]">
+                  <p data-coach="finding-label" className="mb-3 text-[11px] font-semibold text-[var(--ink-diff)]">
                     {selectedFinding.categories.map(findingCategoryLabel).join(' · ')}
                   </p>
                   <ComparisonPanel key={selectedFinding.id} finding={selectedFinding} article={article} />
@@ -526,6 +554,49 @@ export function ArticlePage() {
           </aside>
         </div>
       </main>
+      {coachStep === 'TAP_FINDING' && coachFinding && (
+        <CoachMark
+          targets={[findingSelector(coachFinding.id)]}
+          stepLabel="1 / 3"
+          title="보라색 표현을 눌러 보세요"
+          body="보라색 표현은 다른 보도와 다르게 쓴 표현이에요. 누르면 그 표현의 설명과 다른 보도의 표현을 함께 볼 수 있어요."
+          primaryLabel="설명 보기"
+          onPrimary={openCoachFinding}
+          onSpotlight={openCoachFinding}
+          secondaryLabel="건너뛰기"
+          onSecondary={finishCoach}
+          onDismiss={finishCoach}
+        />
+      )}
+      {coachStep === 'ANNOTATION_DOCK' && selectedFinding && (() => {
+        const hasComparisons = selectedFinding.comparison_articles.length > 0
+        return (
+          <CoachMark
+            targets={['[data-coach="finding-label"]', '[data-testid="comparison-current-reference"]']}
+            stepLabel={hasComparisons ? '2 / 3' : '2 / 2'}
+            title="설명을 보고 비교해요"
+            body={hasComparisons
+              ? '라벨은 표현 차이의 종류예요. 아래에서 다른 보도의 표현을 함께 볼 수 있어요.'
+              : '라벨은 표현 차이의 종류예요. 선택된 표현에 대한 설명을 이곳에서 확인해요.'}
+            primaryLabel={hasComparisons ? '다음' : '완료'}
+            onPrimary={() => (hasComparisons ? setCoach({ articleId: id, step: 'COMPARISON' }) : finishCoach())}
+            secondaryLabel="건너뛰기"
+            onSecondary={finishCoach}
+            onDismiss={finishCoach}
+          />
+        )
+      })()}
+      {coachStep === 'COMPARISON' && (
+        <CoachMark
+          targets={['[data-coach="comparison"]']}
+          stepLabel="3 / 3"
+          title="다른 언론사는 이렇게 썼어요"
+          body="표현을 누르면 문맥과 설명을 함께 볼 수 있어요."
+          primaryLabel="완료"
+          onPrimary={finishCoach}
+          onDismiss={finishCoach}
+        />
+      )}
     </AppShell>
   )
 }
