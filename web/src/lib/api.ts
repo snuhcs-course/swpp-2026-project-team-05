@@ -55,6 +55,10 @@ export interface ArticleQuery {
 
 export interface EmailProof { challenge_id: string; verification_code: string }
 export interface EmailChallenge { challenge_id: string; expires_at: string; retry_after: number }
+/** GET /api/v1/auth/options: which sign-in methods the server has configured. */
+export interface AuthOptions { email_enabled: boolean; google_client_id: string | null; kakao_native_key: string | null }
+/** A single-use, five-minute social sign-in challenge; the provider's ID token must carry `nonce`. */
+export interface SocialChallenge { challenge_id: string; nonce: string; client_id: string }
 
 export function articleQueryString({ category, scope = 'ALL', publishers = [], query, cursor }: ArticleQuery) {
   const params = new URLSearchParams({ limit: '20' })
@@ -85,24 +89,32 @@ async function request<T>(
   })
 
   if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as ApiErrorBody
+    const body = ((await response.json().catch(() => null)) ?? {}) as ApiErrorBody
     const errorCode = body.error?.code
-    const englishMessage: Record<string, string> = {
-      AUTH_REQUIRED: 'Your session has expired. Please sign in again.',
-      INVALID_CREDENTIALS: 'We could not verify those credentials.',
-      VALIDATION_ERROR: 'Please review the details and try again.',
-      NOT_FOUND: 'The requested item could not be found.',
-      INVALID_CURSOR: 'The feed has changed. Please refresh and try again.',
-      RATE_LIMITED: 'Too many attempts. Please try again shortly.',
-      AUTH_UNAVAILABLE: 'Account services are temporarily unavailable. Please try again.',
-      MAIL_UNAVAILABLE: 'Email verification is temporarily unavailable. Please try again later.',
-      EMAIL_VERIFICATION_REQUIRED: 'Please check the verification code sent to your email.',
-      INVALID_PROOF: 'The code is incorrect or has expired. Please check it or request a new one.',
+    // Like the app (NewsApi.kt), show the server's own Korean message; these cover responses without one
+    // (a gateway's HTML error page, a non-JSON 429), worded as the app and server word them.
+    const koreanMessage: Record<string, string> = {
+      AUTH_REQUIRED: '로그인이 만료됐어요. 다시 로그인해 주세요.',
+      INVALID_CREDENTIALS: '로그인 정보를 확인해 주세요.',
+      VALIDATION_ERROR: '입력 내용을 확인해 주세요.',
+      NOT_FOUND: '요청한 내용을 찾을 수 없어요.',
+      INVALID_CURSOR: '목록을 처음부터 다시 불러와 주세요.',
+      RATE_LIMITED: '요청이 많아요. 잠시 후 다시 시도해 주세요.',
+      AUTH_UNAVAILABLE: '지금은 로그인 요청을 처리할 수 없어요. 잠시 후 다시 시도해 주세요.',
+      MAIL_UNAVAILABLE: '인증메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.',
+      EMAIL_VERIFICATION_REQUIRED: '이메일 인증번호를 확인해 주세요.',
+      INVALID_PROOF: '인증번호가 올바르지 않거나 만료됐어요. 다시 확인해 주세요.',
+      PROVIDER_UNAVAILABLE: '로그인 서비스에 연결하지 못했어요. 다시 시도해 주세요.',
+      INVALID_PROVIDER_TOKEN: '소셜 로그인 정보를 확인하지 못했어요.',
+      ACCOUNT_LINK_REQUIRED: '이미 가입된 이메일이에요. 기존 방법으로 로그인한 뒤 MY에서 연결해 주세요.',
+      IDENTITY_CONFLICT: '다른 로그인 요청이 먼저 완료됐어요. 다시 시도해 주세요.',
     }
+    const code = response.status === 429 ? 'RATE_LIMITED' : errorCode
+    const serverMessage = typeof body.error?.message === 'string' ? body.error.message.trim() : ''
     throw new ApiError(
-      (response.status === 429 ? englishMessage.RATE_LIMITED : errorCode && englishMessage[errorCode]) ?? 'We could not complete the request.',
+      serverMessage || (code && koreanMessage[code]) || '요청을 처리하지 못했어요. 다시 시도해 주세요.',
       response.status,
-      response.status === 429 ? 'RATE_LIMITED' : errorCode,
+      code,
       body.error?.fields,
       response.status === 429 ? boundedRetryAfter(response.headers.get('Retry-After')) : undefined,
     )
@@ -135,6 +147,22 @@ export const api = {
   resetPassword(proof: EmailProof, password: string, confirmation: string) {
     return request<void>('/api/v1/auth/password/reset', { method: 'POST',
       body: JSON.stringify({ ...proof, password, password_confirmation: confirmation }) })
+  },
+
+  authOptions() {
+    return request<AuthOptions>('/api/v1/auth/options')
+  },
+
+  socialChallenge(provider: 'GOOGLE') {
+    return request<SocialChallenge>('/api/v1/auth/social/challenge', {
+      method: 'POST', body: JSON.stringify({ provider, action: 'LOGIN' }),
+    })
+  },
+
+  socialLogin(challengeId: string, idToken: string) {
+    return request<Session>('/api/v1/auth/social', {
+      method: 'POST', body: JSON.stringify({ challenge_id: challengeId, id_token: idToken }),
+    })
   },
 
   logout(token: string) {

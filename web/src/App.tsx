@@ -2,6 +2,7 @@ import { LoaderCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth/useAuth'
+import { OnboardingGate } from './components/OnboardingDialog'
 import { ArticlePage } from './pages/ArticlePage'
 import { FeedPage } from './pages/FeedPage'
 import { LoginPage } from './pages/LoginPage'
@@ -17,6 +18,7 @@ function Protected({ children }: { children: ReactNode }) {
 
 export default function App() {
   return (
+    <>
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/" element={<FeedPage />} />
@@ -24,5 +26,7 @@ export default function App() {
       <Route path="/saved" element={<Protected><SavedArticlesPage /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    <OnboardingGate />
+    </>
   )
 }

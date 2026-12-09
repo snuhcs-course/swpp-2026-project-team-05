@@ -1,29 +1,36 @@
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { ArticleSummary } from '../lib/types'
 import { articleRouteState } from '../lib/navigation'
-import { formatDate } from '../lib/utils'
+import { categoryLabel } from '../lib/utils'
 
-export function ArticleRow({ article, index }: { article: ArticleSummary; index: number }) {
+/** The app's SavedArticleRow: the title over `분야 · 언론사`, with the thumbnail on the right when there is one. */
+export function ArticleRow({ article }: { article: ArticleSummary }) {
   const location = useLocation()
   const routeState = articleRouteState(location.pathname, location.search)
+  const [imageFailed, setImageFailed] = useState(!article.thumbnail_url)
+  const meta = [categoryLabel(article.category), article.publisher.name].filter(Boolean).join(' · ')
 
   return (
-    <article className="group grid gap-4 border-t border-zinc-300 py-6 sm:grid-cols-[52px_minmax(0,1fr)] sm:gap-6">
-      <span className="hidden font-serif text-2xl text-zinc-300 sm:block">{String(index + 1).padStart(2, '0')}</span>
-      <div>
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
-          <strong className="text-black">{article.publisher.name}</strong>
-          <span>{formatDate(article.published_at, true)}</span>
-        </div>
-        <Link to={`/articles/${article.id}`} state={routeState} className="block font-serif text-[22px] font-bold leading-[1.35] tracking-[-0.025em] decoration-1 underline-offset-4 group-hover:underline sm:text-[25px]">
+    <Link to={`/articles/${article.id}`} state={routeState} className="group flex items-center gap-3 py-[15px]">
+      <div className="min-w-0 flex-1">
+        <h2 className="line-clamp-2 text-[15.5px] font-semibold leading-[22px] text-[var(--ink)] group-hover:underline group-hover:decoration-[var(--line)] group-hover:underline-offset-4">
           {article.title}
-        </Link>
+        </h2>
+        <p className="mt-1.5 truncate text-[11px] leading-[14px] text-[var(--muted)]">{meta}</p>
         {article.search_excerpt && (
-          <p className="mt-3 line-clamp-2 max-w-3xl text-sm leading-6 text-zinc-600">
-            {article.search_excerpt}
-          </p>
+          <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-[var(--muted)]">{article.search_excerpt}</p>
         )}
       </div>
-    </article>
+      {!imageFailed && (
+        <img
+          src={article.thumbnail_url ?? ''}
+          alt=""
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+          className="h-[60px] w-20 shrink-0 rounded-md bg-[var(--inset)] object-cover"
+        />
+      )}
+    </Link>
   )
 }

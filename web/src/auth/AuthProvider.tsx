@@ -55,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     async login(identifier, password) { save(await api.login(identifier, password)) },
     async register(email, username, password, proof) { save(await api.register(email, username, password, proof)) },
+    async socialLogin(challengeId, idToken) { save(await api.socialLogin(challengeId, idToken)) },
     async logout() {
       const token = session?.token
       save(null)

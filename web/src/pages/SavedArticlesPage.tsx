@@ -1,12 +1,13 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Bookmark, LoaderCircle } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ArticleRow } from '../components/ArticleRow'
 import { AppShell } from '../components/AppShell'
-import { Button } from '../components/ui/Button'
-import { api } from '../lib/api'
+import { api, ApiError } from '../lib/api'
 
+/** The app's NewsSavedScreen: 저장한 기사, newest save first. */
 export function SavedArticlesPage() {
   const { session } = useAuth()
   const token = session!.token
@@ -18,62 +19,90 @@ export function SavedArticlesPage() {
     getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
   })
   const articles = savedQuery.data?.pages.flatMap((page) => page.items) ?? []
+  const errorDetail = savedQuery.error instanceof ApiError ? savedQuery.error.message : '잠시 후 다시 시도해 주세요.'
 
   return (
     <AppShell>
-      <main className="mx-auto w-full max-w-[1100px] px-5 sm:px-8">
-        <header className="border-b border-black py-9 sm:py-12">
-          <div className="flex items-center gap-3 text-sm font-bold text-zinc-500">
-            <Bookmark size={17} fill="currentColor" aria-hidden="true" /> Your reading list
-          </div>
-          <h1 className="mt-3 font-serif text-5xl font-black tracking-[-0.055em] sm:text-7xl">Saved Articles</h1>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-600">Articles you want to return to, most recently saved first.</p>
+      <main className="mx-auto w-full max-w-[760px] px-5 sm:px-8">
+        <header className="flex items-center gap-2 border-b border-[var(--line)] py-[18px]">
+          <Bookmark size={19} fill="currentColor" className="text-[var(--accent)]" aria-hidden />
+          <h1 className="text-lg font-bold">저장한 기사</h1>
         </header>
 
-        {savedQuery.isLoading && (
-          <div className="flex min-h-[45vh] items-center justify-center gap-2 text-sm text-zinc-500">
-            <LoaderCircle className="animate-spin" size={18} /> Loading saved articles…
-          </div>
-        )}
+        {savedQuery.isLoading && <LoadingList />}
 
         {savedQuery.isError && articles.length === 0 && (
-          <div className="py-20 text-center">
-            <h2 className="font-serif text-3xl font-black">Saved articles could not be loaded.</h2>
-            <Button className="mt-6" onClick={() => void savedQuery.refetch()}>Try again</Button>
-          </div>
+          <SavedMessage title="저장한 기사를 불러오지 못했어요" detail={errorDetail}>
+            <ActionButton onClick={() => void savedQuery.refetch()}>다시 시도</ActionButton>
+          </SavedMessage>
         )}
 
         {!savedQuery.isLoading && !savedQuery.isError && articles.length === 0 && (
-          <div className="py-20 text-center">
-            <Bookmark className="mx-auto text-zinc-300" size={34} aria-hidden="true" />
-            <h2 className="mt-5 font-serif text-3xl font-black">Your reading list is empty.</h2>
-            <p className="mt-3 text-sm text-zinc-500">Use the bookmark on an article to keep it here.</p>
-            <Link to="/" className="mt-7 inline-block border-b border-black pb-1 text-sm font-bold">Browse today’s coverage</Link>
-          </div>
+          <SavedMessage title="아직 저장한 기사가 없어요" detail="기사의 북마크 버튼을 누르면 이곳에서 다시 읽을 수 있어요.">
+            <Link to="/" className="mt-1 rounded-full border border-[var(--line)] px-4 py-2 text-[13px] font-medium hover:bg-[var(--inset)]">
+              기사 둘러보기
+            </Link>
+          </SavedMessage>
         )}
 
         {articles.length > 0 && (
-          <section className="py-5">
+          <section aria-label="저장한 기사 목록" className="pb-6">
             {articles.map((article, index) => (
-              <ArticleRow key={article.id} article={article} index={index} />
-            ))}
-            {savedQuery.hasNextPage && (
-              <div className="border-t border-zinc-300 py-8 text-center">
-                <Button
-                  variant="outline"
-                  disabled={savedQuery.isFetchingNextPage}
-                  onClick={() => void savedQuery.fetchNextPage()}
-                >
-                  {savedQuery.isFetchingNextPage ? 'Loading…' : 'Load more'}
-                </Button>
-                {savedQuery.isFetchNextPageError && (
-                  <p className="mt-3 text-sm text-red-700">The next page could not be loaded. Try again.</p>
-                )}
+              <div key={article.id}>
+                {index > 0 && <hr className="border-[var(--line)]" />}
+                <ArticleRow article={article} />
               </div>
+            ))}
+            {savedQuery.isFetchNextPageError ? (
+              <SavedMessage title="다음 기사를 불러오지 못했어요" detail="잠시 후 다시 시도해 주세요.">
+                <ActionButton onClick={() => void savedQuery.fetchNextPage()}>다시 시도</ActionButton>
+              </SavedMessage>
+            ) : savedQuery.hasNextPage && (
+              <button
+                type="button"
+                disabled={savedQuery.isFetchingNextPage}
+                onClick={() => void savedQuery.fetchNextPage()}
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl py-4 text-[13px] font-semibold text-[var(--accent)] hover:bg-[var(--inset)] disabled:text-[var(--muted)]"
+              >
+                {savedQuery.isFetchingNextPage ? <><LoaderCircle className="animate-spin" size={15} /> 불러오는 중…</> : '기사 더 보기'}
+              </button>
             )}
           </section>
         )}
       </main>
     </AppShell>
+  )
+}
+
+function SavedMessage({ title, detail, children }: { title: string; detail: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2.5 px-8 py-20 text-center">
+      <p className="font-semibold">{title}</p>
+      <p className="text-[13px] leading-5 text-[var(--muted)]">{detail}</p>
+      {children}
+    </div>
+  )
+}
+
+function ActionButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick}
+      className="mt-1 rounded-full border border-[var(--line)] px-4 py-2 text-[13px] font-medium hover:bg-[var(--inset)]">
+      {children}
+    </button>
+  )
+}
+
+function LoadingList() {
+  return (
+    <div className="grid gap-3.5 py-5" aria-label="불러오는 중" role="status">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="rounded-[10px] bg-[var(--inset)] p-4">
+          <div className="h-5 rounded-md bg-[var(--line)]" />
+          <div className="mt-2 h-5 w-3/4 rounded-md bg-[var(--line)]" />
+          <div className="mt-3 h-2.5 w-1/4 rounded-full bg-[var(--line)]" />
+        </div>
+      ))}
+    </div>
   )
 }
