@@ -239,7 +239,9 @@ Functional requirements:
 Root-shell and discovery behavior:
 
 - Root navigation is `홈 | 뉴스 | 저장 | MY`. Each destination owns its
-  scroll state. The bottom bar is hidden on Reader, authentication, tutorial,
+  scroll state. Tapping the tab that is already open scrolls its visible list
+  back to the top without reloading; on a nested MY settings page it first
+  returns to MY. The bottom bar is hidden on Reader, authentication, tutorial,
   and nested settings surfaces.
 - Home uses a compact portal rhythm: one search entry, restrained weather and
   market utility blocks, `주요 뉴스` (ALL), then `구독한 언론사`.

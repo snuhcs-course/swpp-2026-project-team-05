@@ -1,5 +1,8 @@
 package com.swpp.team5.frameless.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import com.swpp.team5.frameless.data.orderedPublishers
 import com.swpp.team5.frameless.data.PublisherListFilter
 
@@ -240,6 +243,9 @@ internal fun FrameLESSApp(
                 }
                 val homeListState = rememberLazyListState()
                 val savedListState = rememberLazyListState()
+                val profileListState = rememberLazyListState()
+                val tabScrollScope = rememberCoroutineScope()
+                var newsScrollToTop by remember { mutableIntStateOf(0) }
                 LaunchedEffect(news.authExpired) {
                     if (news.authExpired) {
                         news.consumeAuthExpired()
@@ -309,8 +315,23 @@ internal fun FrameLESSApp(
                 }
 
                 val selectedTab = if (news.route == NewsRoute.SAVED) PortalTab.SAVED else rootTab
+                // Tapping the tab that is already open scrolls its list back to the top (MY first returns from a
+                // nested settings page). Nothing reloads and no other tab's position changes.
+                val scrollTabToTop: (PortalTab) -> Unit = { tab ->
+                    val list = when (tab) {
+                        PortalTab.HOME -> homeListState
+                        PortalTab.NEWS -> if (news.feed.isSearchOpen) feedListState else null
+                        PortalTab.SAVED -> if (session != null) savedListState else null
+                        PortalTab.MY -> if (profilePage == ProfilePage.OVERVIEW) profileListState else null
+                    }
+                    when {
+                        list != null -> tabScrollScope.launch { list.animateScrollToItem(0) }
+                        tab == PortalTab.NEWS -> newsScrollToTop++
+                        tab == PortalTab.MY -> profilePage = ProfilePage.OVERVIEW
+                    }
+                }
                 val selectTab: (PortalTab) -> Unit = { target ->
-                    when (target) {
+                    if (target == selectedTab) scrollTabToTop(target) else when (target) {
                         PortalTab.SAVED -> {
                             if (session == null) {
                                 if (news.route == NewsRoute.SAVED) news.closeSaved()
@@ -459,6 +480,7 @@ internal fun FrameLESSApp(
                                 publisherDirectoryError = news.feed.publisherDirectoryError,
                                 onPublisherDirectoryRetry = news::retryFeed,
                                 listState = newsListStates.getValue(news.discovery.newsSection),
+                                scrollToTopRequest = newsScrollToTop,
                                 onSection = news::selectNewsSection,
                                 onSearch = {
                                     searchReturnTab = PortalTab.NEWS
@@ -506,6 +528,7 @@ internal fun FrameLESSApp(
                             PortalTab.MY -> when (profilePage) {
                                 ProfilePage.OVERVIEW -> PortalProfileScreen(
                                     session = session,
+                                    listState = profileListState,
                                     analysisEnabled = news.reader.analysisEnabled,
                                     onAnalysisEnabled = news::setAnalysisEnabled,
                                     scrollHapticsEnabled = news.scrollHapticsEnabled,

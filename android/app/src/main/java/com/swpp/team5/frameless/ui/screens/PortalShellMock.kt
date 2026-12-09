@@ -545,6 +545,7 @@ private fun SearchGlyph() {
 @Composable
 internal fun PortalProfileScreen(
     session: AppSession?,
+    listState: LazyListState = rememberLazyListState(),
     analysisEnabled: Boolean,
     onAnalysisEnabled: (Boolean) -> Unit,
     scrollHapticsEnabled: Boolean,
@@ -569,7 +570,7 @@ internal fun PortalProfileScreen(
         else -> chosenName
     }
     val accountDetail = session?.user?.email?.takeIf { it.isNotBlank() }
-    LazyColumn(Modifier.fillMaxSize().background(PortalPage)) {
+    LazyColumn(Modifier.fillMaxSize().background(PortalPage), state = listState) {
         item {
             // Same title style and position as the 뉴스 and 저장 tabs, so the title does not jump between tabs.
             Text(

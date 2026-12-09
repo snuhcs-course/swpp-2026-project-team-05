@@ -104,11 +104,22 @@ internal fun PortalNewsScreen(
     isLoadingPublishers: Boolean = false,
     publisherDirectoryError: String? = null,
     onPublisherDirectoryRetry: () -> Unit = onRetry,
-    showReadingGuide: Boolean = true
+    showReadingGuide: Boolean = true,
+    /** Grows each time the 뉴스 tab is tapped while already open; the visible list then scrolls to the top. */
+    scrollToTopRequest: Int = 0
 ) {
     var publisherFilter by rememberSaveable(session?.user?.id) { mutableStateOf(PublisherListFilter.ALL) }
     val allPublishersState = rememberLazyListState()
     val subscribedPublishersState = rememberLazyListState()
+    LaunchedEffect(scrollToTopRequest) {
+        if (scrollToTopRequest == 0 || state.activePublisher != null) return@LaunchedEffect
+        val visible = when {
+            state.newsSection != NewsSection.PUBLISHERS -> listState
+            publisherFilter == PublisherListFilter.ALL -> allPublishersState
+            else -> subscribedPublishersState
+        }
+        visible.animateScrollToItem(0)
+    }
     state.activePublisher?.let { publisher ->
         PublisherPage(
             publisher = publisher,
