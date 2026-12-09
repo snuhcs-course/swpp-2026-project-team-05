@@ -21,6 +21,8 @@ export interface Publisher {
   name: string
   logo_url: string
   is_followed?: boolean
+  /** Position in the reader's subscriptions (server news_queries), null when not followed. */
+  follow_order?: number | null
 }
 
 export interface ArticleSummary {

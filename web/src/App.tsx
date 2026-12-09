@@ -6,6 +6,7 @@ import { OnboardingGate } from './components/OnboardingDialog'
 import { ArticlePage } from './pages/ArticlePage'
 import { FeedPage } from './pages/FeedPage'
 import { LoginPage } from './pages/LoginPage'
+import { MyPage } from './pages/MyPage'
 import { SavedArticlesPage } from './pages/SavedArticlesPage'
 
 function Protected({ children }: { children: ReactNode }) {
@@ -24,6 +25,7 @@ export default function App() {
       <Route path="/" element={<FeedPage />} />
       <Route path="/articles/:id" element={<ArticlePage />} />
       <Route path="/saved" element={<Protected><SavedArticlesPage /></Protected>} />
+      <Route path="/me/*" element={<MyPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
     <OnboardingGate />

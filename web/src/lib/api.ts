@@ -59,6 +59,8 @@ export interface EmailChallenge { challenge_id: string; expires_at: string; retr
 export interface AuthOptions { email_enabled: boolean; google_client_id: string | null; kakao_native_key: string | null }
 /** A single-use, five-minute social sign-in challenge; the provider's ID token must carry `nonce`. */
 export interface SocialChallenge { challenge_id: string; nonce: string; client_id: string }
+/** GET /api/v1/auth/methods (server auth_ownership.methods_payload). */
+export interface AuthMethods { email: string | null; email_verified: boolean; has_password: boolean; providers: string[] }
 
 export function articleQueryString({ category, scope = 'ALL', publishers = [], query, cursor }: ArticleQuery) {
   const params = new URLSearchParams({ limit: '20' })
@@ -163,6 +165,27 @@ export const api = {
     return request<Session>('/api/v1/auth/social', {
       method: 'POST', body: JSON.stringify({ challenge_id: challengeId, id_token: idToken }),
     })
+  },
+
+  authMethods(token: string) {
+    return request<AuthMethods>('/api/v1/auth/methods', {}, token)
+  },
+
+  /** MY → 로그인 방법 → 인증하기: a code to the signed-in account's own email. */
+  startEmailVerification(token: string) {
+    return request<EmailChallenge>('/api/v1/auth/email/start', {
+      method: 'POST', body: JSON.stringify({ purpose: 'VERIFY' }),
+    }, token)
+  },
+
+  verifyEmail(token: string, proof: EmailProof) {
+    return request<AuthMethods>('/api/v1/auth/email/verify', { method: 'POST', body: JSON.stringify(proof) }, token)
+  },
+
+  deleteAccount(token: string, password: string) {
+    return request<void>('/api/v1/auth/account/delete', {
+      method: 'POST', body: JSON.stringify({ confirm: true, password }),
+    }, token)
   },
 
   logout(token: string) {
