@@ -11,6 +11,7 @@ import { SaveArticleButton } from '../components/SaveArticleButton'
 import type { Analysis, EconomicLens, Finding, FrameLens, IssueView, OutletRef, ViewCard } from '../lib/types'
 import { api } from '../lib/api'
 import { articleOrigin, comparisonFocus } from '../lib/navigation'
+import { getPreferences } from '../lib/preferences'
 import { segmentText, sourceRange, validBodyFormatting, type HighlightRange } from '../lib/text'
 import { categoryLabel, cn, economicStanceLabel, findingCategoryLabel, formatDate } from '../lib/utils'
 
@@ -355,7 +356,7 @@ export function ArticlePage() {
   const titleEconomic = useMemo(() => [...economicRanges(economic, 'TITLE'), ...frameRanges(frameHeader, 'TITLE')], [economic, frameHeader])
   const bodyEconomic = useMemo(() => [...economicRanges(economic, 'BODY'), ...frameRanges(frameHeader, 'BODY')], [economic, frameHeader])
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [showMarks, setShowMarks] = useState(true)
+  const [showMarks, setShowMarks] = useState(() => getPreferences().analysisDefault)
   const focus = comparisonFocus(location.state, id)
 
   const selectedFinding = findings.find((finding) => finding.id === selectedId) ?? findings[0]

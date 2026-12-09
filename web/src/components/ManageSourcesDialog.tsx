@@ -38,7 +38,7 @@ export function ManageSourcesDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6" onMouseDown={(event) => {
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#000]/40 p-6" onMouseDown={(event) => {
       if (event.target === event.currentTarget && !isSaving) onClose()
     }}>
       <section

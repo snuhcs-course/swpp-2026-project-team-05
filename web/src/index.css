@@ -20,6 +20,11 @@
   --marker-context: #e8e2f0;
   --economic-phrase: #d5ece8;
   --danger: #b3261e;
+  /* Home briefing (android HomeBriefing.kt): the weather tile and market up/down. */
+  --weather-from: #edf4fd;
+  --weather-to: #f4f8fd;
+  --market-up: #c54642;
+  --market-down: #376db7;
   /* Older names some pages still use. */
   --paper: var(--bg);
   color: var(--ink);
@@ -29,6 +34,49 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+/* The app's dark colours (Theme.kt DarkColorScheme, Fl dark tints, NewsReaderScreen dark highlights, HomeBriefing).
+ * Set on <html> from the 화면 설정 preference (lib/theme.ts). */
+:root[data-theme="dark"] {
+  --bg: #202124;
+  --card: #202124;
+  --inset: #2b2d31;
+  --ink: #f4f4f5;
+  --ink2: rgb(244 244 245 / 0.82);
+  --muted: #b7bac1;
+  --line: #3b3e44;
+  --accent: #f4f4f5;
+  --on-accent: #202124;
+  --tint-diff: #403653;
+  --ink-diff: #d2b9ff;
+  --tint-same: #274744;
+  --ink-same: #9edad5;
+  --marker: #403653;
+  --marker-selected: #634874;
+  --marker-context: #37303f;
+  --economic-phrase: #274744;
+  --danger: #ffb4ab;
+  --weather-from: #28374a;
+  --weather-to: #29313c;
+  --market-up: #ff8c83;
+  --market-down: #94b9ff;
+  color-scheme: dark;
+  /* Pages that still use Tailwind's neutral palette (black / white / zinc / red) read the same in dark. */
+  --color-black: #f4f4f5;
+  --color-white: #202124;
+  --color-zinc-50: #2b2d31;
+  --color-zinc-100: #303237;
+  --color-zinc-200: #35373c;
+  --color-zinc-300: #3b3e44;
+  --color-zinc-400: #8a8d94;
+  --color-zinc-500: #b7bac1;
+  --color-zinc-600: #c5c7cc;
+  --color-zinc-700: #d4d6da;
+  --color-zinc-800: #e4e5e8;
+  --color-zinc-900: #f4f4f5;
+  --color-red-600: #ffb4ab;
+  --color-red-700: #ffb4ab;
 }
 
 * { box-sizing: border-box; }

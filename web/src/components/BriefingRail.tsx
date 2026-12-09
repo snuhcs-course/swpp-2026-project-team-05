@@ -65,7 +65,7 @@ export function BriefingRail({ token, viewerId }: { token?: string; viewerId: st
 function WeatherTile({ weather }: { weather?: WeatherSnapshot }) {
   const condition = weather ? WEATHER[weather.condition] : undefined
   return (
-    <div className="col-span-2 flex items-center justify-between rounded-2xl bg-gradient-to-br from-[#EDF4FD] to-[#F4F8FD] px-4 py-3">
+    <div className="col-span-2 flex items-center justify-between rounded-2xl bg-gradient-to-br from-[var(--weather-from)] to-[var(--weather-to)] px-4 py-3">
       <div>
         <p className="text-xs font-semibold text-[var(--ink2)]">{weather?.city ?? '서울'} · {condition?.label ?? '날씨'}</p>
         <p className="mt-0.5 text-[30px] font-semibold leading-9 tracking-[-0.04em] tabular-nums">
@@ -83,7 +83,7 @@ function WeatherTile({ weather }: { weather?: WeatherSnapshot }) {
 
 function MarketTile({ label, url, quote }: { label: string; url: string; quote?: MarketQuote }) {
   const direction = !quote || quote.change_percent === 0 ? 'flat' : quote.change_percent > 0 ? 'up' : 'down'
-  const tone = direction === 'up' ? 'text-[#C54642]' : direction === 'down' ? 'text-[#376DB7]' : 'text-[var(--muted)]'
+  const tone = direction === 'up' ? 'text-[var(--market-up)]' : direction === 'down' ? 'text-[var(--market-down)]' : 'text-[var(--muted)]'
   const body = (
     <>
       <p className="text-xs font-semibold text-[var(--ink2)]">{label}</p>
@@ -128,7 +128,7 @@ function TrendRow({ item, position }: { item: TrendItem; position: number }) {
         <span className="min-w-0 flex-1 truncate font-medium group-hover:underline group-hover:underline-offset-4">{article.title}</span>
         {ranked && item.movement === 'NEW' && <span className="text-[9px] text-[var(--muted)]">NEW</span>}
         {moved && (
-          <span className={cn('text-[10px] tabular-nums', item.movement === 'UP' ? 'text-[#C54642]' : 'text-[#376DB7]')}
+          <span className={cn('text-[10px] tabular-nums', item.movement === 'UP' ? 'text-[var(--market-up)]' : 'text-[var(--market-down)]')}
             aria-label={item.movement === 'UP' ? '순위 상승' : '순위 하락'}>
             {item.movement === 'UP' ? '▲' : '▼'}{Math.abs(item.previous_rank! - item.rank!)}
           </span>
