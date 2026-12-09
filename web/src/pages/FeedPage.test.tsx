@@ -29,6 +29,9 @@ vi.mock('../lib/api', () => ({
     stories: vi.fn(),
     articles: vi.fn(),
     replaceFollowedPublishers: vi.fn(),
+    trends: vi.fn(),
+    weather: vi.fn(),
+    markets: vi.fn(),
   },
 }))
 
@@ -96,6 +99,9 @@ describe('FeedPage', () => {
     vi.mocked(api.stories).mockResolvedValue({ items: [], next_cursor: null })
     vi.mocked(api.articles).mockResolvedValue({ items: [], next_cursor: null })
     vi.mocked(api.replaceFollowedPublishers).mockResolvedValue(['yna', 'mbc'])
+    vi.mocked(api.trends).mockResolvedValue({ items: [] })
+    vi.mocked(api.weather).mockRejectedValue(new Error('offline'))
+    vi.mocked(api.markets).mockRejectedValue(new Error('offline'))
   })
 
   it('lists the section\'s stories as photo cards and headlines with their outlet count', async () => {
@@ -116,6 +122,29 @@ describe('FeedPage', () => {
     expect(within(list).getByText('· 3개 언론사')).toBeInTheDocument()
     expect(within(list).getByRole('link', { name: /헤드라인 기사/ })).toHaveTextContent('· 2개 언론사')
     expect(screen.getByRole('button', { name: '기사 더 보기' })).toBeInTheDocument()
+  })
+
+  it('shows the app briefing beside the feed: weather, KOSPI and the other quotes, and the top trends', async () => {
+    vi.mocked(api.weather).mockResolvedValueOnce({ city: '서울', temperature: 4.9, minimum: 4.8, maximum: 6.8, condition: 'CLOUDY', observed_at: '2026-12-09T18:15:00+09:00' })
+    vi.mocked(api.markets).mockResolvedValueOnce({ items: [
+      { id: 'KOSPI', value: 5260.88, change: -67.53, change_percent: -1.27, observed_at: '2026-12-09T16:15:00+09:00', is_closed: true },
+      { id: 'NASDAQ', value: 24026.11, change: 200.07, change_percent: 0.84, observed_at: '2026-12-08T17:15:59-05:00', is_closed: true },
+    ] })
+    vi.mocked(api.trends).mockResolvedValueOnce({ items: [
+      { kind: 'POPULAR', rank: 1, previous_rank: 3, movement: 'UP', story: story('t1', '많이 본 기사') },
+    ] })
+    renderFeed('/')
+
+    const rail = await screen.findByRole('complementary', { name: '오늘의 브리핑' })
+    expect(await within(rail).findByText('5°')).toBeInTheDocument()
+    expect(within(rail).getByText('서울 · 흐림')).toBeInTheDocument()
+    const kospi = await within(rail).findByRole('link', { name: /KOSPI/ })
+    expect(kospi).toHaveTextContent('5,260.88')
+    expect(kospi).toHaveTextContent('▼ -1.27%')
+    expect(within(rail).getByRole('link', { name: /NASDAQ/ })).toHaveTextContent('▲ +0.84%')
+    expect(within(rail).getByText('원·달러').parentElement).toHaveTextContent('—')
+    expect(within(rail).getByRole('link', { name: /많이 본 기사/ })).toHaveAttribute('href', '/articles/t1')
+    expect(within(rail).getByLabelText('순위 상승')).toHaveTextContent('▲2')
   })
 
   it('offers 전체 뉴스 and each section as tabs, and asks for every section when none is chosen', async () => {
