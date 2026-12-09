@@ -39,21 +39,22 @@ const article: ArticleDetail = {
   is_saved: false,
 }
 
-function comparison(articleId: string, publisher: string, title: string) {
+function comparison(articleId: string, publisher: string, title: string, phrase = 'measured wording') {
+  const sentence = `The other article uses ${phrase}.`
   return {
     article_id: articleId,
     publisher: { code: articleId, name: publisher, logo_url: '' },
     title,
     published_at: '2026-11-02T11:00:00+09:00',
     original_url: `https://example.com/${articleId}`,
-    body: 'The other article uses measured wording.',
+    body: sentence,
     evidence: [{
       scope: 'BODY' as const,
-      sentence: { start: 0, end: 40, text: 'The other article uses measured wording.' },
-      marker: { start_in_sentence: 23, end_in_sentence: 39, text: 'measured wording' },
+      sentence: { start: 0, end: Array.from(sentence).length, text: sentence },
+      marker: { start_in_sentence: 23, end_in_sentence: 23 + Array.from(phrase).length, text: phrase },
       target_owner: 'REPORTER',
       target_speaker_label: '',
-      comparison_summary: 'The outlets characterize the same event differently.',
+      comparison_summary: '평가·감정이 담긴 표현: The outlets characterize the same event differently.',
     }],
   }
 }
@@ -71,7 +72,7 @@ const findings: Finding[] = [
     comparison_overview: 'Source News, Yonhap News, and MBC frame the same event with different levels of force.',
     comparison_articles: [
       comparison('comparison-1', 'Yonhap News', 'Yonhap comparison'),
-      comparison('comparison-2', 'MBC', 'MBC comparison'),
+      comparison('comparison-2', 'MBC', 'MBC comparison', 'calm wording'),
     ],
   },
   {
@@ -101,15 +102,7 @@ function renderPage() {
   )
 }
 
-describe('ArticlePage analysis rail', () => {
-  it('does not show findings from another version of the article body', async () => {
-    vi.mocked(api.article).mockResolvedValue({ ...article, content_hash: 'updated-body' })
-    renderPage()
-    expect(await screen.findByText(article.title)).toBeInTheDocument()
-    expect(await screen.findByText('Analysis for this version is unavailable.')).toBeInTheDocument()
-    expect(screen.queryByText('Finding 1 of 2')).not.toBeInTheDocument()
-    expect(screen.queryByText(findings[0].comparison_overview)).not.toBeInTheDocument()
-  })
+describe('ArticlePage comparison rail', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(api.article).mockResolvedValue(article)
@@ -121,6 +114,15 @@ describe('ArticlePage analysis rail', () => {
     } satisfies Analysis)
   })
 
+  it('does not show findings from another version of the article body', async () => {
+    vi.mocked(api.article).mockResolvedValue({ ...article, content_hash: 'updated-body' })
+    renderPage()
+    expect(await screen.findByText(article.title)).toBeInTheDocument()
+    expect(await screen.findByText('아직 표시할 표현 분석이 없어요.')).toBeInTheDocument()
+    expect(screen.queryByText('표현 1 / 2')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('comparison-current-reference')).not.toBeInTheDocument()
+  })
+
   it('formats confirmed summaries and captions without losing finding actions', async () => {
     const user = userEvent.setup()
     vi.mocked(api.article).mockResolvedValue({ ...article, body_formatting: [
@@ -128,42 +130,48 @@ describe('ArticlePage analysis rail', () => {
       { kind: 'CAPTION', start: 32, end: Array.from(article.body).length },
     ] })
     const { container } = renderPage()
-    expect(await screen.findByText('Finding 1 of 2')).toBeInTheDocument()
-    const summary = container.querySelector('button[data-body-kind="SUMMARY"]')!
-    expect(summary).toHaveTextContent('Evaluative wording')
-    expect(container.querySelector('[data-body-kind="CAPTION"]')).toBeInTheDocument()
-    await user.click(summary)
-    expect(screen.getByText('Evaluation or emotion')).toBeInTheDocument()
-    expect(container.querySelector('.article-body')).toHaveTextContent('Another framing')
+    expect(await screen.findByText('표현 1 / 2')).toBeInTheDocument()
+    const caption = container.querySelector('button[data-body-kind="CAPTION"]')!
+    expect(caption).toHaveTextContent('Another framing')
+    expect(container.querySelector('[data-body-kind="SUMMARY"]')).toBeInTheDocument()
+    await user.click(caption)
+    expect(screen.getByText('표현 2 / 2')).toBeInTheDocument()
+    expect(screen.getByText('행위를 규정하는 표현')).toBeInTheDocument()
   })
 
-  it('separates finding navigation from named comparison sources', async () => {
+  it('lists the other outlets\' wordings, opens one in place and steps through the findings', async () => {
     const user = userEvent.setup()
     renderPage()
 
-    expect(await screen.findByText('Finding 1 of 2')).toBeInTheDocument()
-    expect(screen.getByText('Evaluation or emotion')).toBeInTheDocument()
-    expect(screen.queryByText('E')).not.toBeInTheDocument()
-    expect(screen.queryByText('1 / 2')).not.toBeInTheDocument()
-    expect(screen.getAllByText(findings[0].comparison_overview)).toHaveLength(1)
-    expect(screen.queryByText('The outlets characterize the same event differently.')).not.toBeInTheDocument()
+    expect(await screen.findByText('표현 1 / 2')).toBeInTheDocument()
+    const reference = screen.getByTestId('comparison-current-reference')
+    expect(within(reference).getByText('Source News · 현재 기사')).toBeInTheDocument()
+    expect(within(reference).getByText('“Evaluative wording”')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: '평가·감정이 담긴 표현' })).toHaveTextContent('2곳')
 
-    const yonhap = screen.getByRole('tab', { name: 'Yonhap News' })
-    const mbc = screen.getByRole('tab', { name: 'MBC' })
-    expect(yonhap).toHaveAttribute('aria-selected', 'true')
+    const mbc = screen.getByRole('button', { name: 'MBC: calm wording' })
+    expect(mbc).toHaveAttribute('aria-expanded', 'false')
     await user.click(mbc)
-    expect(mbc).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByText('MBC comparison')).toBeInTheDocument()
-    expect(screen.getAllByText('MBC')).toHaveLength(1)
-    expect(screen.getAllByText(findings[0].comparison_overview)).toHaveLength(1)
+    expect(mbc).toHaveAttribute('aria-expanded', 'true')
+    const detail = screen.getByTestId('comparison-inline-detail')
+    expect(within(detail).getByText('calm wording', { selector: 'mark' })).toBeInTheDocument()
+    expect(within(detail).getByText('The outlets characterize the same event differently.')).toBeInTheDocument()
+    expect(within(detail).getByText('MBC comparison')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Next finding' }))
-    expect(screen.getByText('Finding 2 of 2')).toBeInTheDocument()
-    expect(screen.getByText('Action characterization')).toBeInTheDocument()
-    const singleSource = screen.getByRole('tab', { name: 'KBS' })
-    expect(singleSource).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getAllByText('KBS')).toHaveLength(1)
-    expect(screen.getByText('1 source')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '다음 표현' }))
+    expect(screen.getByText('표현 2 / 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'KBS: measured wording' })).toBeInTheDocument()
+    expect(screen.queryByTestId('comparison-inline-detail')).not.toBeInTheDocument()
+  })
+
+  it('hides the highlights when the analysis is turned off', async () => {
+    const user = userEvent.setup()
+    const { container } = renderPage()
+    await screen.findByText('표현 1 / 2')
+    expect(container.querySelectorAll('button[data-finding-id]')).toHaveLength(2)
+    await user.click(screen.getByRole('button', { name: /표현 분석/ }))
+    expect(container.querySelectorAll('button[data-finding-id]')).toHaveLength(0)
+    expect(container.querySelector('.article-body')).toHaveTextContent('Evaluative wording')
   })
 })
 
@@ -204,21 +212,20 @@ describe('ArticlePage economic lens', () => {
   it('shows the event and this article\'s view in its own words, without a table of the other outlets', async () => {
     renderPage()
 
-    const header = await screen.findByRole('region', { name: 'Economic lens' })
+    const header = await screen.findByRole('region', { name: '경제 관점' })
     expect(within(header).getByText('한은, 기준금리 2.50%로 0.25%p 인하')).toBeInTheDocument()
-    expect(within(header).getByText('«집값엔 큰 영향을 주지 않을 것»')).toBeInTheDocument()
-    expect(within(header).getByText('Limited effect')).toBeInTheDocument()
-    expect(within(header).getByText('Optimism')).toBeInTheDocument()
+    expect(within(header).getByText('“집값엔 큰 영향을 주지 않을 것”')).toBeInTheDocument()
+    expect(within(header).getByText('제한적')).toBeInTheDocument()
+    expect(within(header).getByText('기대')).toBeInTheDocument()
 
-    const phrase = screen.getByText('집값엔 큰 영향을 주지 않을 것', { selector: '[data-economic-view="phrase"]' })
-    expect(phrase).toHaveClass('decoration-teal-700')
-    expect(screen.getByText('이란 평가다.', { selector: '[data-economic-view="sentence"]' })).toHaveClass('decoration-teal-500')
-
-    expect(screen.queryByRole('region', { name: 'How other outlets see this event' })).not.toBeInTheDocument()
-    expect(screen.queryByText('«집값과 가계부채만 자극할 것이라는 우려»')).not.toBeInTheDocument()
+    expect(screen.getByText('집값엔 큰 영향을 주지 않을 것', { selector: '[data-economic-view="phrase"]' })).toBeInTheDocument()
+    expect(screen.getByText('이란 평가다.', { selector: '[data-economic-view="sentence"]' })).toBeInTheDocument()
+    expect(screen.getByText('분석은 완료되었지만 현재 표시할 표현 특징을 확인하지 못했어요.')).toBeInTheDocument()
+    expect(screen.queryByText('“집값과 가계부채만 자극할 것이라는 우려”')).not.toBeInTheDocument()
   })
 
-  it('shows the view card in place of the economic lens when the economy article has one', async () => {
+  it('shows the view card on top and the economic lens inside it when the economy article has one', async () => {
+    const user = userEvent.setup()
     vi.mocked(api.analysis).mockResolvedValue({
       state: 'READY', version: 'test', source_content_hash: 'source-hash', findings: [], economic: lens,
       view_card: {
@@ -232,19 +239,23 @@ describe('ArticlePage economic lens', () => {
 
     const card = await screen.findByRole('region', { name: '이 기사의 시각' })
     expect(within(card).getByText('금리 인하에 대해 집값 자극 우려에 초점을 뒀어요.')).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Economic lens' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: '경제 관점' })).not.toBeInTheDocument()
     expect(screen.queryByText('집값엔 큰 영향을 주지 않을 것', { selector: '[data-economic-view="phrase"]' }))
       .not.toBeInTheDocument()
+
+    await user.click(within(card).getByRole('button', { name: /다른 보도 1곳/ }))
+    expect(within(card).getByText('우려를 앞세운 기사')).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: '연합뉴스 기사 열기' })).toHaveAttribute('href', '/articles/yna-1')
+    expect(within(card).getByRole('region', { name: '경제 관점' })).toBeInTheDocument()
   })
 
   it('shows no economic lens for an article without one', async () => {
     vi.mocked(api.analysis).mockResolvedValue({
-      state: 'READY', version: 'test', source_content_hash: 'source-hash', findings: [], economic: null,
+      state: 'NOT_STARTED', version: 'test', source_content_hash: 'source-hash', findings: [], economic: null,
     } satisfies Analysis)
     renderPage()
-    expect(await screen.findByText('No findings are available yet.')).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Economic lens' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'How other outlets see this event' })).not.toBeInTheDocument()
+    expect(await screen.findByText('아직 표시할 표현 분석이 없어요.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: '경제 관점' })).not.toBeInTheDocument()
   })
 })
 
@@ -257,7 +268,7 @@ describe('ArticlePage comparison navigation', () => {
           id,
           publisher: { code: 'comparison-2', name: 'MBC', logo_url: '' },
           title: 'MBC comparison',
-          body: 'The other article uses measured wording.',
+          body: 'The other article uses calm wording.',
           original_url: 'https://example.com/comparison-2',
           content_hash: 'comparison-hash',
           category: 'POLITICS',
@@ -280,19 +291,19 @@ describe('ArticlePage comparison navigation', () => {
     const user = userEvent.setup()
     renderPage()
 
-    await screen.findByText('Finding 1 of 2')
-    await user.click(screen.getByRole('tab', { name: 'MBC' }))
-    await user.click(screen.getByRole('link', { name: 'Read full article' }))
+    await screen.findByText('표현 1 / 2')
+    await user.click(screen.getByRole('button', { name: 'MBC: calm wording' }))
+    await user.click(screen.getByRole('link', { name: /이 기사 읽기/ }))
 
-    expect(await screen.findByText('Opened from comparison')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Back to source article' })).toBeInTheDocument()
-    expect(screen.getByText('measured wording')).toHaveClass('bg-violet-100')
-    expect(screen.getByRole('button', { name: 'Save article' })).toBeInTheDocument()
-    expect(screen.getByText('No standalone findings for this article.')).toBeInTheDocument()
+    expect(await screen.findByText('비교에서 연 기사예요. 비교한 문장을 본문에 표시했어요.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /원래 기사로/ })).toBeInTheDocument()
+    expect(screen.getByText('calm wording')).toHaveAttribute('data-comparison-context', 'true')
+    expect(screen.getByRole('button', { name: '기사 저장' })).toBeInTheDocument()
+    expect(screen.getByText('이 기사의 별도 표현 분석은 없어요.')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Back to source article' }))
+    await user.click(screen.getByRole('button', { name: /원래 기사로/ }))
     expect(await screen.findByText('A reviewed headline')).toBeInTheDocument()
-    expect(screen.getByText('Finding 1 of 2')).toBeInTheDocument()
+    expect(screen.getByText('표현 1 / 2')).toBeInTheDocument()
   })
 })
 
@@ -341,22 +352,22 @@ describe('ArticlePage frame and issue view', () => {
   it('shows the event and this article\'s frame on top and the issues across outlets at the bottom', async () => {
     renderPage()
 
-    const header = await screen.findByRole('region', { name: 'Frame' })
+    const header = await screen.findByRole('region', { name: '프레임' })
     expect(within(header).getByText('국회, 법안 통과')).toBeInTheDocument()
     expect(within(header).getByText('야당')).toBeInTheDocument()
-    expect(within(header).getByText('«야당은 반발했다»')).toBeInTheDocument()
-    expect(within(header).queryByText(`«${sentence}»`)).not.toBeInTheDocument()
+    expect(within(header).getByText('“야당은 반발했다”')).toBeInTheDocument()
+    expect(within(header).queryByText(`“${sentence}”`)).not.toBeInTheDocument()
 
-    const issues = screen.getByRole('region', { name: 'How other outlets see this event' })
+    const issues = screen.getByRole('region', { name: '다른 언론은 이 사건을 어떻게 볼까' })
     expect(within(issues).getAllByRole('heading', { level: 3 }).map((h) => h.textContent))
       .toEqual(['법안 처리 절차는 정당했나?', '야당의 필리버스터는 적절했나?'])  // an issue nobody takes a side on is left out
-    const own = within(issues).getByText('This article')
+    const own = within(issues).getByText('이 기사')
     expect(own.parentElement).toHaveTextContent('일방 처리')
     expect(within(issues).getByRole('link', { name: '나일보' })).toHaveAttribute('href', '/articles/b-1')
     expect(within(issues).getByText('(여당)')).toBeInTheDocument()
     expect(within(issues).getAllByRole('link', { name: '다방송' })[0]).toHaveAttribute('href', '/articles/c-1')
-    expect(within(issues).getByText(/Facts only/)).toBeInTheDocument()
-    for (const gone of ['«통과시켰다»', '국회가 법안을 처리했다', 'Not covered by this article', 'Different wording']) {
+    expect(within(issues).getByText(/사실만 전함/)).toBeInTheDocument()
+    for (const gone of ['“통과시켰다”', '국회가 법안을 처리했다']) {
       expect(within(issues).queryByText(gone)).not.toBeInTheDocument()
     }
   })
@@ -369,9 +380,10 @@ describe('ArticlePage frame and issue view', () => {
     } satisfies Analysis)
     renderPage()
 
-    expect(await screen.findByRole('region', { name: 'Economic lens' })).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Frame' })).not.toBeInTheDocument()
-    const issues = screen.getByRole('region', { name: 'Issue by issue across outlets' })
+    expect(await screen.findByRole('region', { name: '경제 관점' })).toBeInTheDocument()
+    expect(screen.getByText('이 기사에서는 시각을 읽어내지 못했어요.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: '프레임' })).not.toBeInTheDocument()
+    const issues = screen.getByRole('region', { name: '쟁점별로 본 다른 보도' })
     expect(within(issues).getByText('법안 처리 절차는 정당했나?')).toBeInTheDocument()
   })
 })

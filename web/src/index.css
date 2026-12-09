@@ -1,18 +1,38 @@
 @import "tailwindcss";
 
+/* The Android app's light colours (android/.../ui/theme/Theme.kt and FrameLessStyle.kt `Fl`). */
 :root {
-  --paper: #f5f4ef;
-  --ink: #11110f;
+  --bg: #ffffff;
+  --card: #ffffff;
+  --inset: #f3f4f6;
+  --ink: #161a23;
+  --ink2: rgb(22 26 35 / 0.82);
+  --muted: #62666f;
+  --line: #d8dce3;
+  --accent: #202124;
+  --on-accent: #ffffff;
+  --tint-diff: #e4ddf2;
+  --ink-diff: #5e3fa0;
+  --tint-same: #d1e7e5;
+  --ink-same: #0f6a67;
+  --marker: #e9e1f5;
+  --marker-selected: #e5d0f2;
+  --marker-context: #e8e2f0;
+  --economic-phrase: #d5ece8;
+  --danger: #b3261e;
+  /* Older names some pages still use. */
+  --paper: var(--bg);
   color: var(--ink);
-  background: var(--paper);
-  font-family: Pretendard, "Apple SD Gothic Neo", Inter, ui-sans-serif, system-ui, sans-serif;
+  background: var(--bg);
+  color-scheme: light;
+  font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
 * { box-sizing: border-box; }
-html { background: var(--paper); }
+html { background: var(--bg); }
 body { margin: 0; min-width: 320px; min-height: 100vh; }
 button, input { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
@@ -20,7 +40,7 @@ button { cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 
 .font-serif {
-  font-family: "Noto Serif KR", "Iowan Old Style", "Times New Roman", ui-serif, Georgia, serif;
+  font-family: "Noto Serif KR", "Nanum Myeongjo", "Batang", "AppleMyungjo", ui-serif, Georgia, serif;
 }
 
 .nav-link {
@@ -28,27 +48,27 @@ a { color: inherit; text-decoration: none; }
   height: 100%;
   align-items: center;
   border-bottom: 2px solid transparent;
-  color: #71717a;
+  color: var(--muted);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
 }
-.nav-link:hover { border-color: #11110f; color: #11110f; }
+.nav-link:hover, .nav-link[aria-current="page"] { border-color: var(--ink); color: var(--ink); }
 
 .form-label {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  color: #3f3f46;
+  color: var(--ink2);
   font-size: 13px;
   font-weight: 700;
 }
 
+/* The reader body: the app's serif 16/29, a little larger on wide screens. */
 .article-body {
-  color: #292927;
-  font-family: "Noto Serif KR", "Iowan Old Style", ui-serif, Georgia, serif;
-  font-size: 18px;
-  line-height: 2.05;
-  letter-spacing: -0.012em;
+  color: var(--ink);
+  font-family: "Noto Serif KR", "Nanum Myeongjo", "Batang", "AppleMyungjo", ui-serif, Georgia, serif;
+  font-size: 16px;
+  line-height: 1.82;
 }
 
 .animate-in { animation: fade-in 180ms ease-out; }
@@ -57,10 +77,16 @@ a { color: inherit; text-decoration: none; }
   to { opacity: 1; transform: translateY(0); }
 }
 
-::selection { background: #f8dc7b; color: #11110f; }
+.sheet-in { animation: sheet-in 220ms ease-out; }
+@keyframes sheet-in {
+  from { transform: translateY(24px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+::selection { background: var(--marker-selected); color: var(--ink); }
 
 @media (min-width: 768px) {
-  .article-body { font-size: 19px; }
+  .article-body { font-size: 17px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,22 +1,18 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, LoaderCircle, Sparkles } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, LoaderCircle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { AnalysisBadge } from '../components/AnalysisBadge'
 import { AppShell } from '../components/AppShell'
+import { ComparisonPanel } from '../components/ComparisonPanel'
+import { PublisherLogo } from '../components/PublisherLogo'
 import { SaveArticleButton } from '../components/SaveArticleButton'
-import type { EconomicLens, EconomicView, Finding, FrameLens, IssueView, OutletRef, ViewCard } from '../lib/types'
+import type { Analysis, EconomicLens, Finding, FrameLens, IssueView, OutletRef, ViewCard } from '../lib/types'
 import { api } from '../lib/api'
-import { articleOrigin, comparisonArticleRouteState, comparisonFocus } from '../lib/navigation'
+import { articleOrigin, comparisonFocus } from '../lib/navigation'
 import { segmentText, sourceRange, validBodyFormatting, type HighlightRange } from '../lib/text'
-import {
-  categoryLabel,
-  cn,
-  economicStanceLabel,
-  findingCategoryLabel,
-  formatDate,
-} from '../lib/utils'
+import { categoryLabel, cn, economicStanceLabel, findingCategoryLabel, formatDate } from '../lib/utils'
 
 const VIEW_SENTENCE = 'economic-sentence:'
 const VIEW_PHRASE = 'economic-phrase:'
@@ -70,127 +66,160 @@ function HighlightedText({ text, findings, selectedId, onSelect, focus = null, e
       {segments.map((segment, index) => {
         const findingId = segment.findingIds.find((id) => id !== focusId && !id.startsWith('economic-') && !id.startsWith(formatPrefix))
         const bodyKind = segment.findingIds.find((id) => id.startsWith(formatPrefix))?.slice(formatPrefix.length)
-        const bodyClass = bodyKind === 'SUMMARY' ? 'font-sans text-[15px] leading-7 font-semibold text-zinc-600'
-          : bodyKind === 'CAPTION' ? 'font-sans text-xs leading-5 text-zinc-500' : undefined
+        const bodyClass = bodyKind === 'SUMMARY' ? 'font-sans text-[15px] leading-7 font-semibold text-[var(--ink2)]'
+          : bodyKind === 'CAPTION' ? 'font-sans text-xs leading-5 text-[var(--muted)]' : undefined
         const inViewSentence = segment.findingIds.some((id) => id.startsWith(VIEW_SENTENCE))
         const inViewPhrase = segment.findingIds.some((id) => id.startsWith(VIEW_PHRASE))
         const economicClass = cn(
-          inViewSentence && 'underline decoration-teal-500 decoration-1 underline-offset-[6px]',
-          inViewPhrase && 'bg-teal-50 decoration-teal-700 decoration-2 font-semibold',
+          inViewSentence && 'underline decoration-[var(--ink-same)]/50 decoration-1 underline-offset-[6px]',
+          inViewPhrase && 'bg-[var(--economic-phrase)] font-semibold',
         )
         const isComparisonContext = segment.findingIds.includes(focusId)
+        const contextClass = 'rounded-[3px] bg-[var(--marker-context)] font-semibold text-[var(--ink-diff)]'
         if (!findingId) return (
           <span
             key={index}
             data-body-kind={bodyKind}
             data-economic-view={inViewSentence ? (inViewPhrase ? 'phrase' : 'sentence') : undefined}
+            data-comparison-context={isComparisonContext || undefined}
             ref={isComparisonContext ? (node) => { focusRef.current = node } : undefined}
-            className={cn(bodyClass, economicClass, isComparisonContext && 'rounded-[2px] bg-violet-100 px-0.5 font-semibold ring-1 ring-violet-300')}
+            className={cn(bodyClass, economicClass, isComparisonContext && contextClass)}
           >{segment.text}</span>
         )
+        const selected = selectedId === findingId
         return (
           <button
             key={index}
+            type="button"
             data-body-kind={bodyKind}
+            data-finding-id={findingId}
+            aria-pressed={selected}
             ref={isComparisonContext ? (node) => { focusRef.current = node } : undefined}
             className={cn(
-              'relative rounded-[2px] bg-amber-200/75 px-0.5 text-left text-inherit decoration-2 underline-offset-4 hover:bg-amber-300 focus:outline-none focus:ring-2 focus:ring-black',
-              selectedId === findingId && 'bg-amber-300 underline',
-              isComparisonContext && 'ring-2 ring-violet-400',
+              'cursor-pointer rounded-[3px] bg-[var(--marker)] px-0.5 text-left text-inherit transition-colors hover:bg-[var(--marker-selected)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink-diff)]',
+              selected && 'bg-[var(--marker-selected)] shadow-[inset_0_-2px_0_var(--ink-diff)]',
+              isComparisonContext && contextClass,
               bodyClass, economicClass,
             )}
             onClick={() => onSelect(findingId)}
-          >
-            {segment.text}<sup className="ml-0.5 text-[10px] font-black">★</sup>
-          </button>
+          >{segment.text}</button>
         )
       })}
     </div>
   )
 }
 
-function ViewLine({ view }: { view: EconomicView }) {
+function Chip({ children, tone = 'same' }: { children: string; tone?: 'same' | 'muted' }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-6">
-      <span className="font-serif font-bold">«{view.phrase}»</span>
-      <span className="border border-teal-700/50 px-1.5 text-[11px] font-bold text-teal-900">
-        {economicStanceLabel(view.stance, view.direction)}
-      </span>
-    </div>
+    <span className={cn(
+      'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold',
+      tone === 'same' ? 'bg-[var(--tint-same)] text-[var(--ink-same)]' : 'bg-[var(--inset)] text-[var(--muted)]',
+    )}>{children}</span>
   )
 }
 
-/** The event and this article's view of it, under the publisher line. */
-function EconomicLensHeader({ lens }: { lens: EconomicLens }) {
+const POSITION_LABELS: Record<string, string> = { FAVOR: '찬성', AGAINST: '반대', CONCERN: '우려', OPTIMISM: '기대' }
+
+/** The event and this article's view of it (android EconomicLensCard). */
+function EconomicLensCard({ lens, nested = false }: { lens: EconomicLens; nested?: boolean }) {
+  const position = lens.position
   return (
-    <section className="mb-7 border border-teal-700/40 bg-teal-50/40 px-4 py-3" aria-label="Economic lens">
-      <p className="text-[11px] font-black uppercase tracking-[0.12em] text-teal-900">Economic lens</p>
-      <dl className="mt-2 grid gap-x-4 gap-y-2 sm:grid-cols-[110px_minmax(0,1fr)]">
-        <dt className="text-xs font-bold text-zinc-600">Event</dt>
-        <dd className="text-sm font-bold">{lens.event}</dd>
-        <dt className="text-xs font-bold text-zinc-600">This article</dt>
-        <dd className="grid gap-1.5">
-          {lens.views.length
-            ? lens.views.map((view, index) => <ViewLine key={index} view={view} />)
-            : <span className="text-sm text-zinc-500">No view could be read from this article.</span>}
+    <section
+      aria-label="경제 관점"
+      className={cn('rounded-2xl bg-[var(--tint-same)]/45 px-5 py-4', !nested && 'mb-8')}
+    >
+      <p className="text-[11px] font-semibold text-[var(--ink-same)]">경제 관점</p>
+      <dl className="mt-2.5 grid grid-cols-[88px_minmax(0,1fr)] gap-x-4 gap-y-2.5">
+        <dt className="text-xs text-[var(--muted)]">사건</dt>
+        <dd className="text-sm font-semibold leading-6">{lens.event}</dd>
+        <dt className="text-xs text-[var(--muted)]">이 기사의 시각</dt>
+        <dd className="grid gap-1.5 text-sm leading-6">
+          {position?.summary ? (
+            <span className="flex flex-wrap items-baseline gap-2">
+              <Chip>{POSITION_LABELS[position.stance] ?? '중립'}</Chip>
+              <span>{position.summary}</span>
+            </span>
+          ) : lens.views.length ? lens.views.map((view, index) => (
+            <span key={index} className="flex flex-wrap items-baseline gap-2">
+              <span className="font-semibold">“{view.phrase}”</span>
+              <Chip>{economicStanceLabel(view.stance, view.direction)}</Chip>
+            </span>
+          )) : <span className="text-[var(--muted)]">이 기사에서는 시각을 읽어내지 못했어요.</span>}
         </dd>
       </dl>
     </section>
   )
 }
 
-/** The publisher's bundled logo (public/publishers, same files as the Android app); its name when there is none. */
-function PublisherIcon({ name, code }: { name: string; code: string }) {
-  const [failed, setFailed] = useState(!/^[a-z0-9_-]+$/.test(code))
-  if (failed) return <span className="px-2 text-[11px] font-bold">{name}</span>
-  return <img src={`/publishers/${code}.png`} alt="" className="h-full w-full object-contain p-0.5" onError={() => setFailed(true)} />
-}
-
-/** What this article focuses on about its event and how the other outlets lean, boxed like the economic lens. */
-function ViewCardHeader({ card }: { card: ViewCard }) {
+/** What this article focuses on about its event; a disclosure lists how the other outlets lean (android
+ * EditorialViewCard). An economy article's lens sits inside it. */
+function EditorialViewCard({ card, economic }: { card: ViewCard; economic: EconomicLens | null }) {
+  const [open, setOpen] = useState(false)
+  const outlets = useMemo(() => {
+    const seen = new Map<string, OutletRef>()
+    for (const side of card.groups ?? []) for (const item of side.items) for (const a of item.articles) seen.set(a.article_id, a)
+    return [...seen.values()]
+  }, [card.groups])
+  const expandable = outlets.length > 0 || Boolean(economic)
   return (
-    <section className="mb-7 border border-teal-700/40 bg-teal-50/40 px-4 py-3" aria-label="이 기사의 시각">
-      <p className="text-[11px] font-black tracking-[0.12em] text-teal-900">이 기사의 시각</p>
-      <p className="mt-2 text-sm font-bold leading-6">{card.sentence}</p>
-      {card.groups?.length ? (
-        <div className="mt-3 grid gap-2.5">
-          {card.groups.map((side) => (
-            <div key={side.side}>
-              <p className="text-xs font-black text-teal-900">{side.title}</p>
-              {side.items.length === 0 && <p className="ml-2 mt-0.5 text-xs text-zinc-500">없음</p>}
-              <ul className="mt-1 grid gap-1.5">
-                {side.items.map((item) => (
-                  <li key={item.label} className="ml-1 flex flex-wrap items-center gap-1.5 text-[13px] leading-5">
-                    <span>• {item.label}</span>
-                    {item.articles.map((article) => (
-                      <Link key={article.article_id} to={`/articles/${article.article_id}`}
-                        title={article.publisher.name} aria-label={`${article.publisher.name} 기사 열기`}
-                        className="inline-flex h-6 min-w-6 items-center justify-center overflow-hidden rounded-full border border-zinc-300 bg-white hover:border-teal-700">
-                        <PublisherIcon name={article.publisher.name} code={article.publisher.code} />
-                      </Link>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      ) : card.others.length > 0 && (
-        <p className="mt-1.5 text-xs leading-5 text-zinc-600">
-          <span className="font-bold">다른 언론사</span>{' '}
-          {card.others.map((group) => `${group.label} ${group.count}`).join(' · ')}
+    <section aria-label="이 기사의 시각" className="mb-8 rounded-2xl border border-[var(--line)] bg-[var(--card)] px-5 py-4">
+      <p className="text-[11px] text-[var(--muted)]">이 기사의 시각</p>
+      <p className="mt-1.5 text-base font-medium leading-7">{card.sentence}</p>
+      {expandable && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="mt-3 flex w-full items-center gap-2 border-t border-[var(--line)]/70 pt-3 text-left text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+        >
+          {outlets.length > 0 ? <>
+            <span className="flex -space-x-1.5">
+              {outlets.slice(0, 3).map((o) => <PublisherLogo key={o.article_id} publisher={o.publisher} size={20} className="ring-2 ring-[var(--card)]" />)}
+            </span>
+            <span className="flex-1">다른 보도 {outlets.length}곳</span>
+          </> : <span className="flex-1">경제 관점 보기</span>}
+          <ChevronDown size={15} className={cn('transition-transform', open && 'rotate-180')} />
+        </button>
+      )}
+      {!card.groups?.length && card.others.length > 0 && (
+        <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
+          다른 언론사 {card.others.map((group) => `${group.label} ${group.count}`).join(' · ')}
         </p>
       )}
+      {open && (
+        <div className="animate-in mt-4 grid gap-5">
+          {card.groups?.map((side) => {
+            const count = new Set(side.items.flatMap((item) => item.articles.map((a) => a.article_id))).size
+            return (
+              <div key={side.side}>
+                <div className="mb-2 flex items-center gap-2">
+                  <p className="flex-1 text-xs font-semibold">{side.title}</p>
+                  <span className="text-[11px] text-[var(--muted)]">{count}곳</span>
+                </div>
+                {side.items.length === 0 && <p className="text-xs text-[var(--muted)]">없음</p>}
+                <ul className="grid gap-2.5">
+                  {side.items.map((item) => (
+                    <li key={item.label} className="grid gap-1.5">
+                      <span className="text-[13px] leading-5">{item.label}</span>
+                      <span className="flex flex-wrap gap-1.5">
+                        {item.articles.map((a) => (
+                          <Link key={a.article_id} to={`/articles/${a.article_id}`}
+                            title={a.publisher.name} aria-label={`${a.publisher.name} 기사 열기`}
+                            className="rounded-lg hover:ring-2 hover:ring-[var(--ink-diff)]/40">
+                            <PublisherLogo publisher={a.publisher} size={32} />
+                          </Link>
+                        ))}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          })}
+          {economic && <EconomicLensCard lens={economic} nested />}
+        </div>
+      )}
     </section>
-  )
-}
-
-function FrameChip({ frame, muted = false }: { frame: string; muted?: boolean }) {
-  return (
-    <span className={cn(
-      'border px-1.5 text-[11px] font-bold',
-      muted ? 'border-zinc-300 text-zinc-500' : 'border-teal-700/50 text-teal-900',
-    )}>{frame}</span>
   )
 }
 
@@ -198,33 +227,33 @@ function FrameChip({ frame, muted = false }: { frame: string; muted?: boolean })
  * the fact its headline adds, in its own words. */
 function FrontLine({ lens }: { lens: FrameLens }) {
   const front = lens.front
-  if (!front) return lens.sentence ? <span className="font-serif font-bold">«{lens.sentence.text}»</span> : null
-  if (front.kind === 'position') return <span className="font-bold">{front.label}</span>
-  if (front.kind === 'fact') return <span className="font-serif font-bold">«{front.phrase}»</span>
+  if (!front) return lens.sentence ? <span className="font-semibold">“{lens.sentence.text}”</span> : null
+  if (front.kind === 'position') return <span className="font-semibold">{front.label}</span>
+  if (front.kind === 'fact') return <span className="font-semibold">“{front.phrase}”</span>
   return (
     <span className="grid gap-0.5">
       {front.voices?.map((v) => (
         <span key={v.speaker}>
-          <span className="text-xs font-bold text-zinc-600">{v.speaker}</span>{' '}
-          <span className="font-serif font-bold">«{v.quote}»</span>
+          <span className="text-xs text-[var(--muted)]">{v.speaker}</span>{' '}
+          <span className="font-semibold">“{v.quote}”</span>
         </span>
       ))}
     </span>
   )
 }
 
-/** The event and what this article puts in front about it, under the publisher line (like the economic lens). */
-function FrameLensHeader({ lens }: { lens: FrameLens }) {
+/** The event and what this article puts in front about it. */
+function FrameLensCard({ lens }: { lens: FrameLens }) {
   return (
-    <section className="mb-7 border border-teal-700/40 bg-teal-50/40 px-4 py-3" aria-label="Frame">
-      <p className="text-[11px] font-black uppercase tracking-[0.12em] text-teal-900">Frame</p>
-      <dl className="mt-2 grid gap-x-4 gap-y-2 sm:grid-cols-[110px_minmax(0,1fr)]">
-        <dt className="text-xs font-bold text-zinc-600">Event</dt>
-        <dd className="text-sm font-bold">{lens.event}</dd>
-        <dt className="text-xs font-bold text-zinc-600">This article</dt>
-        <dd className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm leading-6">
+    <section aria-label="프레임" className="mb-8 rounded-2xl border border-[var(--line)] px-5 py-4">
+      <p className="text-[11px] text-[var(--muted)]">프레임</p>
+      <dl className="mt-2.5 grid grid-cols-[88px_minmax(0,1fr)] gap-x-4 gap-y-2.5">
+        <dt className="text-xs text-[var(--muted)]">사건</dt>
+        <dd className="text-sm font-semibold leading-6">{lens.event}</dd>
+        <dt className="text-xs text-[var(--muted)]">이 기사</dt>
+        <dd className="flex flex-wrap items-baseline gap-2 text-sm leading-6">
           <FrontLine lens={lens} />
-          <FrameChip frame={lens.frame} />
+          <Chip>{lens.frame}</Chip>
         </dd>
       </dl>
     </section>
@@ -234,13 +263,14 @@ function FrameLensHeader({ lens }: { lens: FrameLens }) {
 /** Outlets linked to their articles; an outlet whose position comes from words it quotes names the speaker. */
 function OutletLinks({ outlets }: { outlets: (OutletRef & { voice?: string | null })[] }) {
   return (
-    <span className="flex flex-wrap gap-x-3 gap-y-0.5">
+    <span className="flex flex-wrap gap-x-3 gap-y-1">
       {outlets.map((o) => (
-        <span key={o.article_id} className="text-xs">
-          <Link to={`/articles/${o.article_id}`} className="font-bold text-zinc-700 underline-offset-4 hover:underline">
+        <span key={o.article_id} className="inline-flex items-center gap-1.5 text-xs">
+          <PublisherLogo publisher={o.publisher} size={18} />
+          <Link to={`/articles/${o.article_id}`} className="font-medium text-[var(--ink2)] underline-offset-4 hover:underline">
             {o.publisher.name}
           </Link>
-          {o.voice && <span className="text-zinc-500"> ({o.voice})</span>}
+          {o.voice && <span className="text-[var(--muted)]">({o.voice})</span>}
         </span>
       ))}
     </span>
@@ -251,181 +281,55 @@ function OutletLinks({ outlets }: { outlets: (OutletRef & { voice?: string | nul
  * report the facts. */
 function IssueBlock({ issue }: { issue: IssueView }) {
   return (
-    <article className="grid gap-2.5 py-4">
-      <h3 className="font-serif text-[15px] font-bold leading-6">{issue.question}</h3>
-      <ul className="grid gap-2">
+    <article className="grid gap-3 py-5">
+      <h3 className="text-[15px] font-semibold leading-6">{issue.question}</h3>
+      <ul className="grid gap-2.5">
         {issue.positions.map((p) => (
-          <li key={p.label} className="grid gap-0.5 border-l-2 border-zinc-300 pl-3 data-[own=true]:border-teal-700" data-own={p.is_own}>
-            <span className="text-sm font-bold leading-5">
+          <li key={p.label} className={cn('grid gap-1 border-l-2 pl-3', p.is_own ? 'border-[var(--ink-diff)]' : 'border-[var(--line)]')}>
+            <span className="text-sm leading-5">
               {p.label}
-              {p.is_own && <span className="ml-2 bg-teal-900 px-1.5 py-0.5 align-middle text-[10px] font-bold text-white">This article</span>}
+              {p.is_own && <span className="ml-2 rounded-full bg-[var(--tint-diff)] px-2 py-0.5 align-middle text-[10px] font-semibold text-[var(--ink-diff)]">이 기사</span>}
             </span>
             {p.outlets.length > 0 && <OutletLinks outlets={p.outlets} />}
           </li>
         ))}
       </ul>
       {issue.fact_only_outlets.length > 0 && (
-        <p className="flex flex-wrap items-baseline gap-2 text-xs text-zinc-500">
-          Facts only: <OutletLinks outlets={issue.fact_only_outlets} />
+        <p className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+          사실만 전함 <OutletLinks outlets={issue.fact_only_outlets} />
         </p>
       )}
     </article>
   )
 }
 
-/** Issue by issue, how the outlets on the same event stand: only issues on which some outlet takes a position. Under
- * the economic lens's own outlet list it takes another title. */
-function FrameOtherOutlets({ lens, title = 'How other outlets see this event' }: { lens: FrameLens; title?: string }) {
+/** Issue by issue, how the outlets on the same event stand: only issues on which some outlet takes a position. */
+function FrameOtherOutlets({ lens, title = '다른 언론은 이 사건을 어떻게 볼까' }: { lens: FrameLens; title?: string }) {
   const issues = lens.issues.filter((issue) => issue.positions.length > 0)
   if (!issues.length) return null
   return (
-    <section className="mt-10 border-t-2 border-teal-700 pt-5" aria-label={title}>
-      <h2 className="text-sm font-black text-teal-900">{title}</h2>
-      <p className="mt-1 text-xs text-zinc-600">{lens.event}</p>
-      <div className="mt-1 divide-y divide-zinc-200">
+    <section className="mt-12 border-t border-[var(--line)] pt-6" aria-label={title}>
+      <h2 className="text-base font-semibold">{title}</h2>
+      <p className="mt-1 text-xs text-[var(--muted)]">{lens.event}</p>
+      <div className="mt-1 divide-y divide-[var(--line)]/70">
         {issues.map((issue) => <IssueBlock key={issue.question} issue={issue} />)}
       </div>
     </section>
   )
 }
 
-function EvidenceQuote({ finding, page }: { finding: Finding; page: number }) {
-  const location = useLocation()
-  const article = finding.comparison_articles[page]
-  if (!article) return null
-  const evidence = article.evidence[0]
-  const points = Array.from(evidence.sentence.text)
-  const before = points.slice(0, evidence.marker.start_in_sentence).join('')
-  const marker = points.slice(evidence.marker.start_in_sentence, evidence.marker.end_in_sentence).join('')
-  const after = points.slice(evidence.marker.end_in_sentence).join('')
-
-  return (
-    <div>
-      <div className="mb-4 border-b border-zinc-300 pb-4">
-        <p className="text-xs text-zinc-500">{formatDate(article.published_at)}</p>
-        <h4 className="mt-2 font-serif text-lg font-bold leading-6">{article.title}</h4>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Link
-            to={`/articles/${article.article_id}`}
-            state={comparisonArticleRouteState(
-              location.pathname,
-              location.search,
-              article.article_id,
-              evidence,
-            )}
-            className="inline-flex min-h-10 items-center gap-2 border border-black bg-black px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-white hover:text-black focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2"
-          >Read full article <ArrowRight size={14} /></Link>
-          <a
-            href={article.original_url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-10 items-center gap-1 px-2 text-xs font-bold text-zinc-600 underline-offset-4 hover:text-black hover:underline focus:outline-none focus:ring-2 focus:ring-black"
-          >Original <ArrowUpRight size={13} /></a>
-        </div>
-      </div>
-      <blockquote className="border-l-2 border-black pl-4 text-[15px] leading-7 text-zinc-700">
-        {before}<mark className="bg-zinc-200 px-0.5 font-semibold text-black">{marker}</mark>{after}
-      </blockquote>
-      <PairRationale summary={evidence.comparison_summary} />
-    </div>
-  )
-}
-
-/** The rubric labels a pair's stored summary may start with ("<label>: <reason>"), as the Android reader names them. */
-const PAIR_CATEGORY_LABELS = [
-  '보도 태도가 드러나는 표현', '발언을 규정하는 표현', '행위를 규정하는 표현', '정도를 강조하는 표현',
-  '평가·감정이 담긴 표현', '한쪽의 명명이 반영된 표현', '확신·범주화가 드러나는 표현',
-]
-
-/** Whether the comparisons carry their own category and reason ("<label>: <reason>"). */
-function hasPairRationales(finding: Finding) {
-  return finding.comparison_articles.some((article) => article.evidence.some(
-    (e) => PAIR_CATEGORY_LABELS.some((name) => e.comparison_summary.startsWith(`${name}:`))))
-}
-
-/** Why this pair was marked: its rubric label and the one-line reason written for this pair. */
-function PairRationale({ summary }: { summary: string }) {
-  const label = PAIR_CATEGORY_LABELS.find((name) => summary.startsWith(`${name}:`))
-  const reason = label ? summary.slice(label.length + 1).trim() : ''
-  if (!label || !reason) return null
-  return (
-    <div className="mt-4 border border-zinc-300 bg-zinc-50 px-3 py-2.5">
-      <p className="text-[11px] font-black text-zinc-700">{label}</p>
-      <p className="mt-1 text-sm leading-6 text-zinc-800">{reason}</p>
-    </div>
-  )
-}
-
-function FindingPanel({ finding }: { finding: Finding }) {
-  const [page, setPage] = useState(0)
-  const comparisons = finding.comparison_articles.length
-  const overview = finding.comparison_overview.trim()
-  const showFindingExplanation = comparisons === 0 || !overview || overview !== finding.explanation.trim()
-
-  return (
-    <div className="animate-in">
-      <div className="border-b border-black pb-5">
-        <p className="mb-3 text-[11px] font-black uppercase tracking-[0.12em] text-zinc-600">
-          {finding.categories.map(findingCategoryLabel).join(' · ')}
-        </p>
-        <p className="font-serif text-xl font-bold leading-7">“{finding.source.marker.text}”</p>
-        {showFindingExplanation && <p className="mt-3 text-sm leading-6 text-zinc-600">{finding.explanation}</p>}
-      </div>
-      <div className="py-5">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-xs font-black uppercase tracking-[0.12em]">Compared coverage</h3>
-          <span className="text-xs text-zinc-500">{comparisons} {comparisons === 1 ? 'source' : 'sources'}</span>
-        </div>
-        {overview && (
-          <p className="mb-5 border border-zinc-300 bg-zinc-50 px-4 py-3 text-sm leading-6 text-zinc-700">
-            {overview}
-          </p>
-        )}
-        {comparisons > 1 && hasPairRationales(finding) && (
-          <ul aria-label="Every outlet at a glance" className="mb-5 grid gap-1 border border-zinc-300 bg-zinc-50 p-2">
-            {finding.comparison_articles.map((article, index) => {
-              const evidence = article.evidence.find((e) => e.scope === 'BODY' && e.marker.text) ?? article.evidence[0]
-              const label = PAIR_CATEGORY_LABELS.find((name) => evidence?.comparison_summary.startsWith(`${name}:`))
-              return (
-                <li key={article.article_id}>
-                  <button
-                    type="button"
-                    onClick={() => setPage(index)}
-                    className={cn('grid w-full grid-cols-[88px_minmax(0,1fr)_auto] items-center gap-2 px-2 py-1 text-left text-xs',
-                      page === index ? 'bg-white ring-1 ring-black' : 'hover:bg-white')}
-                  >
-                    <span className="truncate font-bold">{article.publisher.name}</span>
-                    <span className="truncate font-serif text-sm font-semibold">“{evidence?.marker.text}”</span>
-                    {label && <span className="truncate text-[11px] text-zinc-500">{label}</span>}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-        {comparisons > 0 && (
-          <div role="tablist" aria-label="Comparison sources" className="mb-5 flex gap-5 overflow-x-auto border-b border-zinc-300">
-            {finding.comparison_articles.map((article, index) => (
-              <button
-                key={article.article_id}
-                type="button"
-                role="tab"
-                aria-selected={page === index}
-                onClick={() => setPage(index)}
-                className={cn(
-                  '-mb-px shrink-0 border-b-2 px-0.5 pb-2 text-xs font-bold transition-colors',
-                  page === index ? 'border-black text-black' : 'border-transparent text-zinc-500 hover:text-black',
-                )}
-              >
-                {article.publisher.name}
-              </button>
-            ))}
-          </div>
-        )}
-        {comparisons ? <EvidenceQuote finding={finding} page={page} /> : <p className="border-y border-zinc-300 py-5 text-sm text-zinc-500">No comparison available.</p>}
-      </div>
-    </div>
-  )
+/** The reader's analysis status line (android AnalysisNotice); null when the findings speak for themselves. */
+function analysisNotice({ loading, failed, stale, analysis, fromComparison }: {
+  loading: boolean; failed: boolean; stale: boolean; analysis?: Analysis; fromComparison: boolean
+}): string | null {
+  if (loading) return '저장된 표현 분석을 불러오는 중이에요. 기사는 그대로 읽을 수 있어요.'
+  if (failed) return '표현 분석을 불러오지 못했어요. 기사는 그대로 읽을 수 있어요.'
+  if (stale || !analysis) return '아직 표시할 표현 분석이 없어요.'
+  if (analysis.findings.length) return analysis.state === 'PARTIAL' ? '검토가 끝난 표현만 표시하고 있어요.' : null
+  if (analysis.state === 'READY' || analysis.state === 'PARTIAL') {
+    return fromComparison ? '이 기사의 별도 표현 분석은 없어요.' : '분석은 완료되었지만 현재 표시할 표현 특징을 확인하지 못했어요.'
+  }
+  return '아직 표시할 표현 분석이 없어요.'
 }
 
 export function ArticlePage() {
@@ -440,9 +344,9 @@ export function ArticlePage() {
   const analysis = articleQuery.data?.content_hash
     && analysisQuery.data?.source_content_hash === articleQuery.data.content_hash
     ? analysisQuery.data : undefined
-  const findings = analysis?.findings ?? []
-  // An article with a view card (any category) shows it at the top in place of the frame box; an economy article
-  // without one keeps the economic lens there.
+  const findings = useMemo(() => analysis?.findings ?? [], [analysis])
+  // An article with a view card (any category) shows it at the top; an economy article's lens then sits inside the
+  // card, and one without a card keeps the lens on its own.
   const viewCard = analysis?.view_card ?? null
   const economic = viewCard ? null : analysis?.economic ?? null
   // The issue view at the bottom shows for every category.
@@ -451,56 +355,89 @@ export function ArticlePage() {
   const titleEconomic = useMemo(() => [...economicRanges(economic, 'TITLE'), ...frameRanges(frameHeader, 'TITLE')], [economic, frameHeader])
   const bodyEconomic = useMemo(() => [...economicRanges(economic, 'BODY'), ...frameRanges(frameHeader, 'BODY')], [economic, frameHeader])
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [showMarks, setShowMarks] = useState(true)
   const focus = comparisonFocus(location.state, id)
 
   const selectedFinding = findings.find((finding) => finding.id === selectedId) ?? findings[0]
   const selectedIndex = selectedFinding ? findings.findIndex((finding) => finding.id === selectedFinding.id) : -1
-  const titleFindings = findings.filter((finding) => finding.source.scope === 'TITLE')
-  const bodyFindings = findings.filter((finding) => finding.source.scope === 'BODY')
+  const shown = showMarks ? findings : []
+  const titleFindings = shown.filter((finding) => finding.source.scope === 'TITLE')
+  const bodyFindings = shown.filter((finding) => finding.source.scope === 'BODY')
+
+  /** Selects a finding from the rail and brings its highlight into view. */
+  const go = (index: number) => {
+    const next = findings[index]
+    if (!next) return
+    setSelectedId(next.id)
+    document.querySelector(`[data-finding-id="${CSS.escape(next.id)}"]`)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, [contenteditable="true"]')) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      if (selectedIndex < 0) return
+      event.preventDefault()
+      const index = selectedIndex + (event.key === 'ArrowRight' ? 1 : -1)
+      const next = findings[index]
+      if (!next) return
+      setSelectedId(next.id)
+      document.querySelector(`[data-finding-id="${CSS.escape(next.id)}"]`)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [findings, selectedIndex])
 
   if (articleQuery.isLoading) {
-    return <AppShell><div className="flex min-h-[70vh] items-center justify-center gap-2 text-sm text-zinc-500"><LoaderCircle className="animate-spin" size={18} /> Loading the article…</div></AppShell>
+    return <AppShell><div className="flex min-h-[70vh] items-center justify-center gap-2 text-sm text-[var(--muted)]"><LoaderCircle className="animate-spin" size={18} /> 기사를 불러오는 중이에요…</div></AppShell>
   }
   if (!articleQuery.data || articleQuery.isError) {
-    return <AppShell><div className="mx-auto max-w-3xl px-6 py-24 text-center"><h1 className="font-serif text-3xl font-black">This article is unavailable.</h1><Link to="/" className="mt-6 inline-block font-bold underline">Return to the feed</Link></div></AppShell>
+    return <AppShell><div className="mx-auto max-w-3xl px-6 py-24 text-center"><h1 className="text-2xl font-semibold">기사를 찾을 수 없어요.</h1><Link to="/" className="mt-6 inline-block text-sm font-medium underline">피드로 돌아가기</Link></div></AppShell>
   }
   const article = articleQuery.data
   const origin = articleOrigin(location.state)
   const backLabel = origin === '/saved'
-    ? 'Back to saved articles'
+    ? '저장한 기사로'
     : origin?.startsWith('/articles/')
-      ? 'Back to source article'
-    : `Back to ${categoryLabel(article.category)}`
+      ? '원래 기사로'
+      : `${categoryLabel(article.category)} 뉴스로`
   const goBack = () => {
     if (origin) navigate(-1)
     else navigate(`/?category=${article.category}`, { replace: true })
   }
+  const notice = analysisNotice({
+    loading: analysisQuery.isLoading,
+    failed: analysisQuery.isError,
+    stale: Boolean(analysisQuery.data) && !analysis,
+    analysis,
+    fromComparison: Boolean(focus),
+  })
 
   return (
     <AppShell>
-      <main>
-        <div className="mx-auto max-w-[1440px] px-5 sm:px-8">
-          <div className="border-b border-zinc-300 py-5">
-            <button type="button" onClick={goBack} className="inline-flex items-center gap-2 text-sm font-bold"><ArrowLeft size={16} /> {backLabel}</button>
-          </div>
-          <div className="grid lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_430px]">
-            <article className="min-w-0 py-9 lg:border-r lg:border-zinc-300 lg:py-14 lg:pr-12 xl:pr-20">
-              <header className="border-b-2 border-black pb-9">
+      <main className="mx-auto max-w-[1200px] px-5 sm:px-8">
+        <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_400px]">
+          <article className="min-w-0 py-8 lg:py-10">
+            <button type="button" onClick={goBack} className="mb-8 inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]">
+              <ArrowLeft size={16} /> {backLabel}
+            </button>
+            <div className="mx-auto max-w-[680px]">
+              <header className="mb-8">
                 {focus && (
-                  <div className="mb-6 flex items-start gap-3 border-l-2 border-violet-400 bg-violet-50 px-3 py-2.5 text-xs leading-5 text-zinc-700">
-                    <strong className="shrink-0 text-violet-900">Opened from comparison</strong>
-                    <span>The referenced passage is highlighted in this article.</span>
-                  </div>
+                  <p className="mb-5 rounded-xl bg-[var(--tint-diff)]/60 px-4 py-2.5 text-xs leading-5 text-[var(--ink-diff)]">
+                    비교에서 연 기사예요. 비교한 문장을 본문에 표시했어요.
+                  </p>
                 )}
-                <div className="mb-6 flex flex-wrap items-center gap-3 text-xs">
-                  <strong className="text-sm">{article.publisher.name}</strong>
-                  <span className="text-zinc-500">{categoryLabel(article.category)}</span>
-                  <span className="text-zinc-500">{formatDate(article.published_at, true)}</span>
+                <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
+                  <PublisherLogo publisher={article.publisher} size={22} />
+                  <span className="font-semibold text-[var(--ink)]">{article.publisher.name}</span>
+                  <span>·</span>
+                  <span>{formatDate(article.published_at, true)}</span>
+                  <span>·</span>
+                  <span>{categoryLabel(article.category)}</span>
                   <AnalysisBadge state={article.analysis_state} />
                 </div>
-                {economic && <EconomicLensHeader lens={economic} />}
-                {frameHeader && <FrameLensHeader lens={frameHeader} />}
-                {viewCard && <ViewCardHeader card={viewCard} />}
                 <HighlightedText
                   text={article.title}
                   findings={titleFindings}
@@ -508,13 +445,32 @@ export function ArticlePage() {
                   onSelect={setSelectedId}
                   economic={titleEconomic}
                   focus={focus?.scope === 'TITLE' ? { start: focus.start, end: focus.end } : null}
-                  className="font-serif text-[clamp(2.5rem,5vw,5.6rem)] font-black leading-[1.03] tracking-[-0.06em]"
+                  className="font-serif text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.3] tracking-[-0.02em]"
                 />
-                <div className="mt-7 flex items-center justify-end gap-3">
+                <div className="mt-5 flex items-center gap-3 border-b border-[var(--line)] pb-5">
                   <SaveArticleButton articleId={article.id} isSaved={article.is_saved} />
-                  <a href={article.original_url} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1 text-xs font-bold">View original <ArrowUpRight size={14} /></a>
+                  <a href={article.original_url} target="_blank" rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--ink)]">
+                    원 기사 바로가기 <ExternalLink size={13} />
+                  </a>
+                  {findings.length > 0 && (
+                    <button
+                      type="button"
+                      aria-pressed={showMarks}
+                      onClick={() => setShowMarks(!showMarks)}
+                      className="ml-auto inline-flex items-center gap-2 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+                    >
+                      표현 분석
+                      <span className={cn('relative h-5 w-9 rounded-full transition-colors', showMarks ? 'bg-[var(--ink-diff)]' : 'bg-[var(--line)]')}>
+                        <span className={cn('absolute top-0.5 size-4 rounded-full bg-white transition-all', showMarks ? 'left-[18px]' : 'left-0.5')} />
+                      </span>
+                    </button>
+                  )}
                 </div>
               </header>
+              {viewCard && <EditorialViewCard card={viewCard} economic={analysis?.economic ?? null} />}
+              {economic && <EconomicLensCard lens={economic} />}
+              {frameHeader && <FrameLensCard lens={frameHeader} />}
               <HighlightedText
                 text={article.body}
                 formatting={article.body_formatting}
@@ -523,60 +479,50 @@ export function ArticlePage() {
                 onSelect={setSelectedId}
                 economic={bodyEconomic}
                 focus={focus?.scope === 'BODY' ? { start: focus.start, end: focus.end } : null}
-                className="article-body py-10"
+                className="article-body"
               />
-            </article>
+              {frame && <FrameOtherOutlets lens={frame} title={economic ? '쟁점별로 본 다른 보도' : undefined} />}
+            </div>
+          </article>
 
-            <aside className="border-t border-black py-8 lg:border-t-0 lg:py-14 lg:pl-8 xl:pl-10">
-              <div className="sticky top-24">
-                <div className="mb-6 flex items-center justify-between border-b-2 border-black pb-4">
-                  <div className="flex items-center gap-2"><Sparkles size={17} /><h2 className="text-sm font-black">FrameLESS Analysis</h2></div>
-                  <span className="text-xs text-zinc-500">{findings.length} {findings.length === 1 ? 'finding' : 'findings'}</span>
-                </div>
-                {analysisQuery.isLoading && <div className="flex items-center gap-2 py-8 text-sm text-zinc-500"><LoaderCircle className="animate-spin" size={16} /> Loading the analysis…</div>}
-                {analysisQuery.isError && <p className="py-6 text-sm text-red-700">The analysis could not be loaded.</p>}
-                {analysisQuery.data && !analysis && <p className="py-6 text-sm text-zinc-500">Analysis for this version is unavailable.</p>}
-                {selectedFinding ? (
-                  <>
-                    <div className="mb-5 flex items-center justify-between border-b border-zinc-300 pb-4">
-                      <p className="text-xs font-bold text-zinc-600">Finding {selectedIndex + 1} of {findings.length}</p>
-                      {findings.length > 1 && (
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            className="grid size-8 place-items-center rounded-full hover:bg-zinc-100 disabled:opacity-25"
-                            disabled={selectedIndex === 0}
-                            onClick={() => setSelectedId(findings[selectedIndex - 1].id)}
-                            aria-label="Previous finding"
-                          ><ChevronLeft size={17} /></button>
-                          <button
-                            type="button"
-                            className="grid size-8 place-items-center rounded-full hover:bg-zinc-100 disabled:opacity-25"
-                            disabled={selectedIndex === findings.length - 1}
-                            onClick={() => setSelectedId(findings[selectedIndex + 1].id)}
-                            aria-label="Next finding"
-                          ><ChevronRight size={17} /></button>
-                        </div>
-                      )}
-                    </div>
-                    <FindingPanel key={selectedFinding.id} finding={selectedFinding} />
-                  </>
-                ) : !analysisQuery.isLoading && !analysisQuery.isError && (!analysisQuery.data || analysis) && (
-                  <div className="border-y border-zinc-300 py-8">
-                    <p className="font-serif text-xl font-bold">
-                      {focus ? 'No standalone findings for this article.' : 'No findings are available yet.'}
-                    </p>
-                    {focus && (
-                      <p className="mt-3 text-sm leading-6 text-zinc-600">
-                        The passage opened from compared coverage remains highlighted in the article.
-                      </p>
-                    )}
-                  </div>
-                )}
-                {frame && <FrameOtherOutlets lens={frame} title={economic ? 'Issue by issue across outlets' : undefined} />}
+          <aside className="border-t border-[var(--line)] py-8 lg:border-t-0 lg:py-10" aria-label="다른 보도와 비교">
+            <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-[var(--line)] lg:bg-[var(--card)] lg:px-5 lg:py-5">
+              <div className="mb-4 flex items-center gap-2">
+                <h2 className="flex-1 text-base font-semibold">다른 보도와 비교</h2>
+                {findings.length > 0 && selectedFinding && <>
+                  <span className="text-xs tabular-nums text-[var(--muted)]">표현 {selectedIndex + 1} / {findings.length}</span>
+                  <button
+                    type="button"
+                    className="grid size-8 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--inset)] hover:text-[var(--ink)] disabled:opacity-30"
+                    disabled={selectedIndex <= 0}
+                    onClick={() => go(selectedIndex - 1)}
+                    aria-label="이전 표현"
+                  ><ChevronLeft size={17} /></button>
+                  <button
+                    type="button"
+                    className="grid size-8 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--inset)] hover:text-[var(--ink)] disabled:opacity-30"
+                    disabled={selectedIndex >= findings.length - 1}
+                    onClick={() => go(selectedIndex + 1)}
+                    aria-label="다음 표현"
+                  ><ChevronRight size={17} /></button>
+                </>}
               </div>
-            </aside>
-          </div>
+              {notice && (
+                <p className="mb-4 flex items-start gap-2 rounded-xl bg-[var(--inset)] px-4 py-3 text-xs leading-5 text-[var(--muted)]" data-testid="analysis-notice">
+                  {analysisQuery.isLoading && <LoaderCircle className="mt-0.5 shrink-0 animate-spin" size={13} />}
+                  {notice}
+                </p>
+              )}
+              {selectedFinding && (
+                <>
+                  <p className="mb-3 text-[11px] font-semibold text-[var(--ink-diff)]">
+                    {selectedFinding.categories.map(findingCategoryLabel).join(' · ')}
+                  </p>
+                  <ComparisonPanel key={selectedFinding.id} finding={selectedFinding} article={article} />
+                </>
+              )}
+            </div>
+          </aside>
         </div>
       </main>
     </AppShell>

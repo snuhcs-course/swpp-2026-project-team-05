@@ -13,7 +13,7 @@ export function SaveArticleButton({ articleId, isSaved, className }: {
   const location = useLocation()
   const navigate = useNavigate()
   const mutation = useSavedArticle()
-  const label = isSaved ? 'Remove from saved articles' : 'Save article'
+  const label = isSaved ? '저장 취소' : '기사 저장'
 
   return (
     <span className={cn('relative inline-flex', className)}>
@@ -31,12 +31,13 @@ export function SaveArticleButton({ articleId, isSaved, className }: {
           }
           mutation.mutate({ articleId, isSaved })
         }}
-        className="grid size-9 place-items-center border border-zinc-300 bg-[var(--paper)] text-black transition-colors hover:border-black disabled:cursor-wait disabled:opacity-50"
+        className={cn('grid size-9 place-items-center rounded-full transition-colors hover:bg-[var(--inset)] disabled:cursor-wait disabled:opacity-50',
+          isSaved ? 'text-[var(--accent)]' : 'text-[var(--muted)]')}
       >
-        <Bookmark size={17} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
+        <Bookmark size={19} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
       </button>
       {mutation.isError && (
-        <span className="sr-only" role="alert">The saved state could not be updated.</span>
+        <span className="sr-only" role="alert">저장 상태를 바꾸지 못했어요.</span>
       )}
     </span>
   )
