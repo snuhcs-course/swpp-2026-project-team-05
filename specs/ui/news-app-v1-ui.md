@@ -252,6 +252,9 @@ Root-shell and discovery behavior:
   The home header has no separate profile button; MY is reached from the bottom
   bar. At rest the utility blocks align with the 18dp page margins: two blocks
   fill the width and horizontal scrolling snaps block by block.
+  Tapping a live weather block opens a larger view of the same values (place,
+  current temperature and condition, today's high and low, observation time)
+  with the Open-Meteo source; nothing is forecast or estimated.
   A horizontal row of rounded-square publisher logos selects the articles below it;
   a semibold name with a short purple underline identifies the selected outlet,
   together with selected semantics. Other logos have no extra frame, and switching

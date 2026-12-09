@@ -64,11 +64,21 @@ internal data class WeatherBriefing(
     val temperature: String = "—",
     val condition: WeatherCondition? = null,
     val highLow: String = "— / —",
-    val live: Boolean = false
+    val live: Boolean = false,
+    /** When the provider observed these values, already formatted for display; null when unknown. */
+    val observedAt: String? = null
 )
 
 internal fun WeatherSnapshot.briefing() = WeatherBriefing(city, "${temperature.roundToInt()}°",
-    WeatherCondition.valueOf(condition), "${maximum.roundToInt()}° / ${minimum.roundToInt()}°", live = true)
+    WeatherCondition.valueOf(condition), "${maximum.roundToInt()}° / ${minimum.roundToInt()}°", live = true,
+    observedAt = formatNewsTimestamp(observedAt))
+
+/** Today's high and low as shown on the tile ("14° / 4°"); dashes when either is missing. */
+internal fun WeatherBriefing.highAndLow(): Pair<String, String> {
+    val parts = highLow.split("/").map { it.trim() }
+    return (parts.getOrNull(0)?.takeIf { it.isNotEmpty() } ?: "—") to
+        (parts.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: "—")
+}
 
 internal enum class MarketDirection { UP, DOWN, FLAT }
 
@@ -179,7 +189,7 @@ internal fun WeatherBriefingCard(weather: WeatherBriefing, width: Dp = DefaultBr
             verticalAlignment = Alignment.CenterVertically) {
             Text(weather.highLow, fontSize = 10.sp, lineHeight = 13.sp, color = Fl.Muted)
             if (weather.live) Icon(painterResource(R.drawable.ic_utility_info),
-                contentDescription = "날씨 정보와 출처", tint = Fl.Muted,
+                contentDescription = "날씨 자세히 보기", tint = Fl.Muted,
                 modifier = Modifier.size(14.dp))
         }
     }
@@ -188,8 +198,10 @@ internal fun WeatherBriefingCard(weather: WeatherBriefing, width: Dp = DefaultBr
         title = { Text("날씨 정보") },
         text = {
             Column {
-                Text("서울 기준의 현재 날씨와 오늘 최고·최저 기온이에요. 온도는 반올림해 표시해요.",
-                    fontSize = 14.sp, lineHeight = 21.sp)
+                WeatherDetail(weather)
+                Spacer(Modifier.height(16.dp))
+                Text("${weather.city} 기준의 현재 날씨와 오늘 최고·최저 기온이에요. 온도는 반올림해 표시해요.",
+                    fontSize = 12.sp, lineHeight = 18.sp, color = Fl.Muted)
                 TextButton(onClick = { uri.openUri("https://open-meteo.com/") }) { Text("Open-Meteo") }
                 TextButton(onClick = { uri.openUri("https://creativecommons.org/licenses/by/4.0/") }) {
                     Text("CC BY 4.0")
@@ -199,6 +211,46 @@ internal fun WeatherBriefingCard(weather: WeatherBriefing, width: Dp = DefaultBr
         confirmButton = { TextButton(onClick = { showSource = false }) { Text("닫기") } },
         containerColor = Fl.Card, titleContentColor = Fl.Ink, textContentColor = Fl.Ink2
     )
+}
+
+/**
+ * The larger view behind the weather tile: only the values the app already receives (place, current
+ * temperature and condition, today's high and low, observation time). Nothing is forecast or estimated.
+ */
+@Composable
+private fun WeatherDetail(weather: WeatherBriefing) {
+    val (high, low) = weather.highAndLow()
+    Column(Modifier.fillMaxWidth().testTag("weather-detail")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(weather.city, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink2)
+                Text(weather.temperature, fontSize = 44.sp, lineHeight = 52.sp, letterSpacing = (-1.5).sp,
+                    fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, color = Fl.Ink)
+                Text(weather.condition?.label ?: "날씨", fontSize = 15.sp, fontWeight = FontWeight.Medium,
+                    color = Fl.Ink2)
+            }
+            Image(painterResource(weather.condition?.icon ?: R.drawable.ic_weather_unavailable),
+                contentDescription = null, modifier = Modifier.size(84.dp))
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            WeatherStat("오늘 최고", high, Modifier.weight(1f))
+            WeatherStat("오늘 최저", low, Modifier.weight(1f))
+        }
+        weather.observedAt?.let {
+            Text("$it 관측", fontSize = 12.sp, color = Fl.Muted, modifier = Modifier.padding(top = 10.dp))
+        }
+    }
+}
+
+@Composable
+private fun WeatherStat(label: String, value: String, modifier: Modifier) {
+    Column(modifier.clip(RoundedCornerShape(12.dp)).background(Fl.Inset)
+        .padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Text(label, fontSize = 12.sp, color = Fl.Muted)
+        Text(value, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold,
+            fontFamily = FontFamily.SansSerif, color = Fl.Ink)
+    }
 }
 
 @Composable
