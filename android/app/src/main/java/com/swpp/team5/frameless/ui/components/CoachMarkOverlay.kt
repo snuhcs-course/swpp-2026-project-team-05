@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -36,10 +37,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,13 +76,18 @@ internal fun CoachMarkOverlay(
     onSecondary: () -> Unit,
     modifier: Modifier = Modifier,
     spotlightClipInRoot: Rect? = null,
-    onSpotlightTap: (() -> Unit)? = null
+    onSpotlightTap: (() -> Unit)? = null,
+    spotlightPadding: Dp = 6.dp,
+    spotlightCornerRadius: Dp = 14.dp,
+    backLabel: String? = null,
+    onBack: () -> Unit = {}
 ) {
     val density = LocalDensity.current
     var origin by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(IntSize.Zero) }
-    val padding = with(density) { 6.dp.toPx() }
-    val radius = with(density) { 14.dp.toPx() }
+    val windowSize = LocalWindowInfo.current.containerSize
+    val padding = with(density) { spotlightPadding.toPx() }
+    val radius = with(density) { spotlightCornerRadius.toPx() }
     val clip = spotlightClipInRoot?.translate(-origin.x, -origin.y)
     val spotlights = spotlightsInRoot.map {
         val padded = it.translate(-origin.x, -origin.y).inflate(padding)
@@ -95,6 +103,17 @@ internal fun CoachMarkOverlay(
             .onGloballyPositioned {
                 origin = it.positionInRoot()
                 size = it.size
+            }
+            // 상태바·내비게이션 바 영역도 함께 어둡게 덮는다(edge-to-edge라 앱이 그리는 영역).
+            .drawBehind {
+                val width = windowSize.width.toFloat()
+                if (origin.y > 0f) {
+                    drawRect(CoachScrim, topLeft = Offset(-origin.x, -origin.y), size = Size(width, origin.y))
+                }
+                val below = windowSize.height - origin.y - this.size.height
+                if (below > 0f) {
+                    drawRect(CoachScrim, topLeft = Offset(-origin.x, this.size.height), size = Size(width, below))
+                }
             }
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawBehind {
@@ -138,7 +157,9 @@ internal fun CoachMarkOverlay(
             onPrimary = onPrimary,
             secondaryLabel = secondaryLabel,
             onSecondary = onSecondary,
-            modifier = tooltipModifier.padding(horizontal = 16.dp)
+            modifier = tooltipModifier.padding(horizontal = 16.dp),
+            backLabel = backLabel,
+            onBack = onBack
         )
     }
 }
@@ -154,6 +175,8 @@ internal fun CoachTooltip(
     secondaryLabel: String?,
     onSecondary: () -> Unit,
     modifier: Modifier = Modifier,
+    backLabel: String? = null,
+    onBack: () -> Unit = {},
     extra: @Composable () -> Unit = {}
 ) {
     val shape = RoundedCornerShape(18.dp)
@@ -184,6 +207,18 @@ internal fun CoachTooltip(
                 )
             }
             Spacer(Modifier.weight(1f))
+            if (backLabel != null) {
+                Text(
+                    backLabel,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Fl.Ink2,
+                    modifier = Modifier.heightIn(min = 48.dp)
+                        .clickable(onClick = onBack)
+                        .semantics { role = Role.Button }
+                        .padding(horizontal = 12.dp, vertical = 14.dp)
+                )
+            }
             FilledPill(primaryLabel, onPrimary)
         }
     }

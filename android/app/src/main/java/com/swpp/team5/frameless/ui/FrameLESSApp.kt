@@ -283,6 +283,7 @@ internal fun FrameLESSApp(
                             onEligible = tutorial::onReaderEligible,
                             onFindingOpened = tutorial::onFindingOpened,
                             onAnnotationNext = tutorial::onAnnotationNext,
+                            onPrevious = tutorial::previousReaderStep,
                             onFinish = tutorial::finishReaderCoach
                         )
                     )

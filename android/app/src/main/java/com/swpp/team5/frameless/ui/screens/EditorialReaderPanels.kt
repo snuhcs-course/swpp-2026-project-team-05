@@ -170,7 +170,8 @@ internal fun EditorialFindingSheet(
     sourcePublisher: String,
     sourceLogo: PublisherItem?,
     sourcePage: ComparisonArticleUi?,
-    onReaderEvent: (String, Map<String, Any>) -> Unit
+    onReaderEvent: (String, Map<String, Any>) -> Unit,
+    onCoachBack: () -> Unit = {}
 ) {
     if (finding.comparisons.isEmpty()) return
     val ordered = remember(finding) { finding.copy(comparisons = editorialPagesInOrder(finding)) }
@@ -208,15 +209,10 @@ internal fun EditorialFindingSheet(
     val swipeThreshold = with(LocalDensity.current) { 56.dp.toPx() }
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = sheet, sheetGesturesEnabled = false,
         containerColor = Fl.Card, contentColor = Fl.Ink,
-        dragHandle = {
-            Box(Modifier.fillMaxWidth().height(32.dp).then(downwardDismissModifier(dismiss)),
-                contentAlignment = Alignment.Center) {
-                Box(Modifier.size(30.dp, 4.dp).background(Fl.Line, RoundedCornerShape(3.dp)))
-            }
-        }) {
+        dragHandle = null) {
         Column(Modifier.fillMaxWidth().height(maxHeight)) {
             Row(Modifier.fillMaxWidth().then(downwardDismissModifier(dismiss))
-                .padding(start = 22.dp, end = 10.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                .padding(start = 22.dp, end = 10.dp, top = 14.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("다른 보도와 비교", fontSize = 20.sp, lineHeight = 28.sp,
                     fontWeight = FontWeight.SemiBold, color = Fl.Ink, modifier = Modifier.weight(1f).semantics { heading() })
                 IconButton(onClick = dismiss, modifier = Modifier.semantics { contentDescription = "비교 상세 닫기" }) {
@@ -252,9 +248,10 @@ internal fun EditorialFindingSheet(
                     Spacer(Modifier.height(22.dp))
                 }
                 if (coachVisible) CoachTooltip(stepLabel = "3 / 3", title = "다른 언론사는 이렇게 썼어요",
-                    body = "표현을 누르면 문맥과 설명을 함께 볼 수 있어요.", primaryLabel = "완료",
+                    body = "표현을 누르면 앞뒤 문장과 설명을 함께 볼 수 있어요.", primaryLabel = "완료",
                     onPrimary = onCoachDone, secondaryLabel = null, onSecondary = {},
-                    modifier = Modifier.padding(bottom = 16.dp))
+                    modifier = Modifier.padding(bottom = 16.dp),
+                    backLabel = "이전", onBack = onCoachBack)
                 if (ordered.comparisons.all { editorialPairDescription(it).isBlank() } && ordered.comparisonOverview.isNotBlank()) {
                     Text(ordered.comparisonOverview, fontSize = 12.sp, lineHeight = 20.sp, color = Fl.Muted,
                         modifier = Modifier.padding(bottom = 18.dp))

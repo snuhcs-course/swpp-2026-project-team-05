@@ -112,6 +112,7 @@ import com.swpp.team5.frameless.ui.theme.Caption
 import com.swpp.team5.frameless.ui.components.ArticleBookmarkIcon
 import com.swpp.team5.frameless.ui.components.edgeSwipeBack
 import com.swpp.team5.frameless.ui.components.CoachMarkOverlay
+import com.swpp.team5.frameless.ui.components.readerScrollbar
 import com.swpp.team5.frameless.ui.theme.Fl
 import com.swpp.team5.frameless.ui.theme.OutlinedPill
 import com.swpp.team5.frameless.ui.theme.SourceLink
@@ -148,6 +149,7 @@ internal data class ReaderCoachUi(
     val onEligible: () -> Unit = {},
     val onFindingOpened: () -> Unit = {},
     val onAnnotationNext: (hasComparisons: Boolean) -> Unit = {},
+    val onPrevious: () -> Unit = {},
     val onFinish: () -> Unit = {}
 )
 
@@ -522,7 +524,8 @@ private fun NewsReaderContent(
                     .testTag("article-reader-scroll")
                     .nestedScroll(readerScrollConnection)
                     .onGloballyPositioned { readerViewportBounds = it.boundsInRoot() }
-                    .verticalScroll(scroll)
+                    .readerScrollbar(scroll)
+                    .verticalScroll(scroll, overscrollEffect = null)
                     .padding(horizontal = bodyContentPadding, vertical = bodyContentPadding)
             ) {
                 Caption("${article.publisher.name} · ${formatNewsTimestamp(article.publishedAt)} · ${article.category.label}")
@@ -533,6 +536,7 @@ private fun NewsReaderContent(
                     fontSize = 26,
                     lineHeight = 34,
                     fontWeight = FontWeight.Bold,
+                    textFontFamily = FontFamily.SansSerif,
                     onFinding = openFinding,
                     onPlainTextTap = {},
                     modifier = Modifier.onGloballyPositioned {
@@ -571,11 +575,11 @@ private fun NewsReaderContent(
                             var origin by remember { mutableStateOf(Offset.Zero) }
                             FindingText(
                                 text = bodyText.subSequence(block.displayStart, block.displayEnd), findings = bodyFindings,
-                                fontSize = when { block.isCaption -> 13; block.isSummary -> 14; else -> 16 },
-                                lineHeight = when { block.isCaption -> 20; block.isSummary -> 22; else -> 29 },
+                                fontSize = when { block.isCaption -> 13; block.isSummary -> 14; else -> 15 },
+                                lineHeight = when { block.isCaption -> 20; block.isSummary -> 22; else -> 27 },
                                 fontWeight = if (block.isSummary) FontWeight.SemiBold else FontWeight.Normal,
                                 textColor = if (block.isCaption || block.isSummary) Fl.Muted else Fl.Ink,
-                                textFontFamily = if (block.isCaption || block.isSummary) FontFamily.SansSerif else Fl.Serif,
+                                textFontFamily = FontFamily.SansSerif,
                                 onFinding = openFinding,
                                 modifier = Modifier.onGloballyPositioned {
                                     // positionInParent excludes the scroll content's padding.
@@ -668,10 +672,10 @@ private fun NewsReaderContent(
                     CoachMarkOverlay(
                         spotlightsInRoot = spotlights,
                         stepLabel = "1 / 3",
-                        title = "읽는 위치에 맞춰 바뀌어요",
-                        body = "스크롤하면 가까운 보라색 표현의 설명을 아래에 보여줘요. " +
-                            "보라색 표현을 누르면 다른 보도와 바로 비교할 수 있어요.",
-                        primaryLabel = "하단 설명 보기",
+                        title = "보라색 글씨를 눌러 보세요",
+                        body = "다른 언론사와 다르게 쓴 표현이에요. " +
+                            "누르면 화면 아래에서 무엇이 다른지 알려 드려요.",
+                        primaryLabel = "다음",
                         onPrimary = { selectFinding(finding, openComparison = false) },
                         secondaryLabel = "건너뛰기",
                         onSecondary = coach.onFinish,
@@ -687,16 +691,20 @@ private fun NewsReaderContent(
                     CoachMarkOverlay(
                         spotlightsInRoot = listOfNotNull(annotationDockBounds),
                         stepLabel = if (hasComparisons) "2 / 3" else "2 / 2",
-                        title = "설명 바에서 비교해요",
-                        body = if (hasComparisons) "라벨은 표현 차이의 종류예요. 이 바를 누르면 다른 보도의 표현을 함께 볼 수 있어요."
-                            else "라벨은 표현 차이의 종류예요. 선택된 표현에 대한 설명을 이곳에서 확인해요.",
+                        title = "여기서 차이를 알려 드려요",
+                        body = if (hasComparisons) "앞의 이름표는 어떤 점이 다른지 알려 줘요. 여기를 누르면 다른 언론사가 쓴 표현을 볼 수 있어요."
+                            else "앞의 이름표는 어떤 점이 다른지 알려 줘요. 고른 표현의 설명을 여기서 볼 수 있어요.",
                         primaryLabel = if (hasComparisons) "다음" else "완료",
                         onPrimary = {
                             if (hasComparisons) detailOpen = true
                             coach.onAnnotationNext(hasComparisons)
                         },
                         secondaryLabel = "건너뛰기",
-                        onSecondary = coach.onFinish
+                        onSecondary = coach.onFinish,
+                        spotlightPadding = 0.dp,
+                        spotlightCornerRadius = 0.dp,
+                        backLabel = "이전",
+                        onBack = coach.onPrevious
                     )
                 }
             }
@@ -715,6 +723,10 @@ private fun NewsReaderContent(
             onOpenArticle = { onOpenComparisonArticle(it, scroll.value, finding.id) },
             coachVisible = coach.step == ReaderCoachStep.COMPARISON,
             onCoachDone = coach.onFinish,
+            onCoachBack = {
+                detailOpen = false
+                coach.onPrevious()
+            },
             sourcePublisher = article.publisher.name,
             sourceLogo = article.publisher,
             sourcePage = remember(article, finding) { currentArticlePage(article, finding) },
@@ -972,9 +984,10 @@ internal fun FindingDetailSheet(
     sourcePublisher: String = "",
     sourceLogo: PublisherItem? = null,
     sourcePage: ComparisonArticleUi? = null,
-    onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> }
+    onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> },
+    onCoachBack: () -> Unit = {}
 ) = EditorialFindingSheet(finding, onDismiss, onOpenArticle, coachVisible, onCoachDone,
-    sourcePublisher, sourceLogo, sourcePage, onReaderEvent)
+    sourcePublisher, sourceLogo, sourcePage, onReaderEvent, onCoachBack)
 
 internal fun shouldDismissDetailSheet(dragDistancePx: Float, thresholdPx: Float): Boolean =
     dragDistancePx > thresholdPx

@@ -62,6 +62,15 @@ internal class TutorialViewModel(
         if (hasComparisons) readerStep = ReaderCoachStep.COMPARISON else finishReaderCoach()
     }
 
+    /** 바로 앞 코치마크 단계로 돌아간다. */
+    fun previousReaderStep() {
+        readerStep = when (readerStep) {
+            ReaderCoachStep.ANNOTATION_DOCK -> ReaderCoachStep.TAP_FINDING
+            ReaderCoachStep.COMPARISON -> ReaderCoachStep.ANNOTATION_DOCK
+            else -> readerStep
+        }
+    }
+
     fun finishReaderCoach() {
         if (readerStep == null) return
         store.readerCoachSeen = true
