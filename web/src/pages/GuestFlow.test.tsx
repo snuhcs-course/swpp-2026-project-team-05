@@ -23,6 +23,9 @@ vi.mock('../lib/api', () => ({
   api: {
     publishers: vi.fn(),
     stories: vi.fn(),
+    trends: vi.fn().mockResolvedValue({ items: [] }),
+    weather: vi.fn().mockRejectedValue(new Error('offline')),
+    markets: vi.fn().mockRejectedValue(new Error('offline')),
     article: vi.fn(),
     analysis: vi.fn(),
     replaceFollowedPublishers: vi.fn(),

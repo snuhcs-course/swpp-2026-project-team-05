@@ -50,6 +50,34 @@ export interface StoryPage {
   next_cursor: string | null
 }
 
+export interface TrendItem {
+  kind: 'POPULAR' | 'LATEST'
+  rank: number | null
+  previous_rank: number | null
+  movement: 'UP' | 'DOWN' | 'NEW' | null
+  story: StorySummary
+}
+
+export interface TrendPage { items: TrendItem[] }
+
+export interface WeatherSnapshot {
+  city: string
+  temperature: number
+  minimum: number
+  maximum: number
+  condition: 'CLEAR' | 'CLOUDY' | 'RAIN' | 'SNOW'
+  observed_at: string
+}
+
+export interface MarketQuote {
+  id: 'KOSPI' | 'USD_KRW' | 'NASDAQ' | 'SP500'
+  value: number
+  change: number
+  change_percent: number
+  observed_at: string
+  is_closed: boolean
+}
+
 export interface BodyFormattingRange {
   kind: 'SUMMARY' | 'CAPTION'
   start: number

@@ -4,12 +4,15 @@ import type {
   ArticleDetail,
   ArticlePage,
   FeedScope,
+  MarketQuote,
   NewsCategory,
   Publisher,
   SavedArticleMutation,
   Session,
   StoryPage,
+  TrendPage,
   User,
+  WeatherSnapshot,
 } from './types'
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
@@ -173,6 +176,18 @@ export const api = {
     if (category) params.set('category', category)
     if (cursor) params.set('cursor', cursor)
     return request<StoryPage>(`/api/v1/stories?${params}`, {}, token)
+  },
+
+  trends(token?: string) {
+    return request<TrendPage>('/api/v1/trends', {}, token)
+  },
+
+  weather() {
+    return request<WeatherSnapshot>('/api/v1/weather')
+  },
+
+  markets() {
+    return request<{ items: MarketQuote[] }>('/api/v1/markets')
   },
 
   article(token: string | undefined, id: string) {

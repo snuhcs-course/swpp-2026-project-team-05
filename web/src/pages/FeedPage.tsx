@@ -4,6 +4,7 @@ import { type FormEvent, type ReactNode, useEffect, useMemo, useState } from 're
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { AppShell } from '../components/AppShell'
+import { BriefingRail } from '../components/BriefingRail'
 import { ManageSourcesDialog } from '../components/ManageSourcesDialog'
 import { api } from '../lib/api'
 import { feedBlocks, hasThumbnail } from '../lib/feedBlocks'
@@ -150,7 +151,8 @@ export function FeedPage() {
 
   return (
     <AppShell>
-      <main className="mx-auto w-full max-w-[880px] px-5 sm:px-8">
+      <div className="mx-auto w-full max-w-[1200px] gap-12 px-5 sm:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_320px]">
+      <main className="min-w-0">
         <div className="flex items-center gap-6 pb-3 pt-8">
           <h1 className="text-[28px] font-extrabold tracking-[-0.02em]">뉴스</h1>
           <form className="relative ml-auto w-full max-w-sm" role="search" onSubmit={submitSearch}>
@@ -289,6 +291,12 @@ export function FeedPage() {
           </section>
         )}
       </main>
+      <aside className="hidden pt-[104px] lg:block" aria-label="오늘의 브리핑">
+        <div className="sticky top-6">
+          <BriefingRail token={token} viewerId={viewerId} />
+        </div>
+      </aside>
+      </div>
       {sourcesOpen && (
         <ManageSourcesDialog
           open
