@@ -241,7 +241,11 @@ Root-shell and discovery behavior:
 - Root navigation is `홈 | 뉴스 | 저장 | MY`. Each destination owns its
   scroll state. Tapping the tab that is already open scrolls its visible list
   back to the top without reloading; on a nested MY settings page it first
-  returns to MY. The bottom bar is hidden on Reader, authentication, tutorial,
+  returns to MY.
+- Every screen with a back arrow also accepts a left-edge swipe back (Reader,
+  Saved, sign-in screens, 구독 관리, 화면 설정, a publisher page, search, and the
+  Reader's loading and error states). A drag that starts away from the edge
+  never counts as back. The bottom bar is hidden on Reader, authentication, tutorial,
   and nested settings surfaces.
 - Home uses a compact portal rhythm: one search entry, restrained weather and
   market utility blocks, `주요 뉴스` (ALL), then `구독한 언론사`.

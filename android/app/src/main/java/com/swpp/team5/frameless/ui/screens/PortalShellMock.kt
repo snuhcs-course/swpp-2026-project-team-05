@@ -79,6 +79,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.swpp.team5.frameless.ui.components.edgeSwipeBack
 import com.swpp.team5.frameless.data.PublisherListFilter
 import com.swpp.team5.frameless.data.orderedPublishers
 import com.swpp.team5.frameless.BuildConfig
@@ -701,7 +702,7 @@ internal fun PortalAppearanceSettingsScreen(
         AppearanceMode.DARK to ("다크 모드" to "항상 차분한 어두운 화면으로 표시해요.")
     )
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(PortalPage),
+        modifier = Modifier.fillMaxSize().edgeSwipeBack(onBack = onBack).background(PortalPage),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
         item {
@@ -771,7 +772,8 @@ internal fun PortalFollowedPublishersScreen(
         allResultsState.scrollToItem(0)
         subscribedResultsState.scrollToItem(0)
     }
-    Column(Modifier.fillMaxSize().background(PortalPage).testTag("subscription-management")) {
+    Column(Modifier.fillMaxSize().edgeSwipeBack(onBack = onBack).background(PortalPage)
+        .testTag("subscription-management")) {
         ProfileDetailHeader(
             title = "구독 관리",
             subtitle = if (isGuest) "로그인하면 구독 설정을 저장할 수 있어요."

@@ -62,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.swpp.team5.frameless.ui.components.edgeSwipeBack
 import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.ui.components.PublisherLogo
 import com.swpp.team5.frameless.data.AppSession
@@ -468,7 +469,7 @@ private fun PublisherPage(
     isSavingSubscription: Boolean,
     subscriptionError: String?
 ) {
-    LazyColumn(Modifier.fillMaxSize().background(Fl.Bg)) {
+    LazyColumn(Modifier.fillMaxSize().edgeSwipeBack(onBack = onBack).background(Fl.Bg)) {
         item {
             Row(
                 Modifier.fillMaxWidth().background(Fl.Card).padding(horizontal = 10.dp, vertical = 9.dp),

@@ -1,5 +1,6 @@
 package com.swpp.team5.frameless.ui.screens
 
+import com.swpp.team5.frameless.ui.components.edgeSwipeBack
 import com.swpp.team5.frameless.ui.components.BrandRow
 
 import androidx.compose.foundation.background
@@ -139,7 +140,9 @@ internal fun NewsFeedScreen(
     }
 
     val normalizedSearch = state.searchInput.trim().replace(Regex("\\s+"), " ")
-    Column(Modifier.fillMaxSize().background(HomeTokens.OffWhite).dismissKeyboardOnTap()) {
+    // In search, a left-edge swipe closes search like the system back gesture does.
+    Column(Modifier.fillMaxSize().edgeSwipeBack(enabled = state.isSearchOpen, onBack = onSearchClose)
+        .background(HomeTokens.OffWhite).dismissKeyboardOnTap()) {
         Column(
             Modifier.fillMaxWidth().background(HomeTokens.OffWhite)
                 .padding(top = if (state.isSearchOpen) 12.dp else 0.dp)
