@@ -44,6 +44,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.draw.scale
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -572,12 +575,13 @@ internal fun PortalProfileScreen(
     val accountDetail = session?.user?.email?.takeIf { it.isNotBlank() }
     LazyColumn(Modifier.fillMaxSize().background(PortalPage)) {
         item {
+            // Same title style and position as the 뉴스 and 저장 tabs, so the title does not jump between tabs.
             Text(
                 "MY",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.ExtraBold,
                 color = Fl.Ink,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
             )
         }
         item {
@@ -641,7 +645,6 @@ internal fun PortalProfileScreen(
             ProfileToggle(
                 label = "기본 분석 표시",
                 detail = "기사를 열 때 하이라이트와 주석 표시",
-                icon = R.drawable.ic_portal_compare,
                 enabled = analysisEnabled,
                 onToggle = onAnalysisEnabled,
                 tag = "default-analysis-setting"
@@ -650,7 +653,6 @@ internal fun PortalProfileScreen(
         item {
             ProfileToggle(
                 label = "하이라이트 진동",
-                icon = R.drawable.ic_portal_vibration,
                 enabled = scrollHapticsEnabled,
                 onToggle = onScrollHaptics,
                 tag = "scroll-haptics-setting"
@@ -854,7 +856,6 @@ private fun PublisherManagementSearch(query: String, onQuery: (String) -> Unit) 
 @Composable
 private fun ProfileToggle(
     label: String,
-    icon: Int,
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
     tag: String,
@@ -863,6 +864,7 @@ private fun ProfileToggle(
     Row(
         Modifier.fillMaxWidth()
             .toggleable(value = enabled, role = Role.Switch, onValueChange = onToggle)
+            .semantics { stateDescription = if (enabled) "켜짐" else "꺼짐" }
             .testTag(tag)
             .heightIn(min = 48.dp)
             .padding(horizontal = 20.dp, vertical = 8.dp),
@@ -875,10 +877,19 @@ private fun ProfileToggle(
                     modifier = Modifier.padding(top = 3.dp))
             }
         }
-        Text(if (enabled) "켜짐" else "꺼짐", fontSize = 12.sp,
-            color = if (enabled) Fl.InkDiff else Fl.Muted,
-            modifier = Modifier.padding(start = 12.dp, end = 8.dp))
-        Icon(painterResource(icon), contentDescription = null, tint = Fl.Muted, modifier = Modifier.size(15.dp))
+        // The whole row is the toggle; the switch only shows its state, so it takes no clicks of its own.
+        Switch(
+            checked = enabled,
+            onCheckedChange = null,
+            modifier = Modifier.padding(start = 12.dp).scale(0.82f),
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Fl.OnAccent,
+                checkedTrackColor = Fl.Accent,
+                uncheckedThumbColor = Fl.Muted,
+                uncheckedTrackColor = Fl.Inset,
+                uncheckedBorderColor = Fl.Line
+            )
+        )
     }
     HorizontalDivider(color = PortalLine.copy(alpha = 0.65f), modifier = Modifier.padding(horizontal = 20.dp))
 }

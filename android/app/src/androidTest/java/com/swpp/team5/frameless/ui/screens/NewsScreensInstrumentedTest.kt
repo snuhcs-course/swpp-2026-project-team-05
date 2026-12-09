@@ -129,7 +129,7 @@ class NewsScreensInstrumentedTest {
         compose.onNodeWithText("reader_0123456789abcdefabcd").assertDoesNotExist()
         compose.onNodeWithText("로그인하면 구독과 저장 목록을 동기화할 수 있어요.").assertDoesNotExist()
         compose.onNodeWithText("로그인 방법").assertIsDisplayed()
-        compose.onNode(hasText("기본 분석 표시") and hasText("꺼짐")).assertIsDisplayed()
+        compose.onNodeWithTag("default-analysis-setting").assertIsDisplayed().assertIsOff()
 
         compose.runOnIdle {
             session.value = session.value.copy(user = session.value.user.copy(email = "social@example.com"))

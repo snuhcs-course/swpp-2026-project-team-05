@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -132,6 +133,7 @@ internal fun OnboardingScreen(
         ) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(percent = 50))
                     .background(Fl.Accent, RoundedCornerShape(percent = 50))
                     .clickable(role = Role.Button, onClick = onFinish)
                     .padding(horizontal = 16.dp, vertical = 12.dp),

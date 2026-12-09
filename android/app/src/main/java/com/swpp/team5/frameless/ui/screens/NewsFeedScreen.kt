@@ -47,6 +47,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -197,6 +198,7 @@ internal fun NewsFeedScreen(
                         }
                         Box(
                             Modifier.padding(start = 4.dp, end = 14.dp).size(32.dp)
+                                .clip(CircleShape)
                                 .background(HomeTokens.Lavender, CircleShape)
                                 .clickable { showAccount = true }
                                 .semantics {
