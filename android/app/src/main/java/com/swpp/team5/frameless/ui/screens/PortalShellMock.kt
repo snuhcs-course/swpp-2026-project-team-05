@@ -44,6 +44,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.draw.scale
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -76,6 +79,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.swpp.team5.frameless.ui.components.edgeSwipeBack
 import com.swpp.team5.frameless.data.PublisherListFilter
 import com.swpp.team5.frameless.data.orderedPublishers
 import com.swpp.team5.frameless.BuildConfig
@@ -98,6 +102,7 @@ import com.swpp.team5.frameless.data.ArticleSummary
 import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.data.StorySummary
 import com.swpp.team5.frameless.ui.theme.Fl
+import com.swpp.team5.frameless.ui.theme.OutlinedPill
 
 internal enum class PortalTab(val label: String) {
     HOME("홈"),
@@ -168,7 +173,7 @@ internal fun PortalHomeScreen(
     listState: LazyListState,
     onSearch: () -> Unit,
     onArticle: (String) -> Unit,
-    onProfile: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onProfile: () -> Unit, // kept for callers; MY is opened from the bottom tab
     onSubscriptions: () -> Unit,
     onRetry: () -> Unit,
     subscribedArticles: List<ArticleSummary> = emptyList(),
@@ -209,18 +214,9 @@ internal fun PortalHomeScreen(
                 Modifier.fillMaxWidth().background(PortalSurface)
                     .padding(start = 18.dp, end = 18.dp, top = 9.dp, bottom = 11.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // MY is reached from the bottom tab only; a second profile button here duplicated it.
+                Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     BrandRow(compact = true)
-                    Spacer(Modifier.weight(1f))
-                    Box(
-                        Modifier.size(48.dp)
-                            .clickable(onClick = onProfile)
-                            .semantics { role = Role.Button; contentDescription = "내 정보 열기" },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(painterResource(R.drawable.ic_portal_profile),
-                            contentDescription = null, tint = Fl.Ink, modifier = Modifier.size(22.dp))
-                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(
@@ -380,9 +376,13 @@ internal fun PortalHomeScreen(
                         fontSize = 12.sp, lineHeight = 18.sp, color = Fl.Muted,
                         modifier = Modifier.padding(top = 6.dp)
                     )
-                    androidx.compose.material3.TextButton(onClick = onSubscriptions) {
-                        Text("언론사 선택하기", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
+                    // A visible pill so it reads as a button. Guests are asked to sign in first, since subscribing
+                    // needs an account; signed-in readers go straight to choosing publishers.
+                    OutlinedPill(
+                        text = if (isSignedIn) "언론사 선택하기" else "로그인하고 구독하기",
+                        onClick = onSubscriptions,
+                        modifier = Modifier.padding(top = 12.dp).testTag("home-subscribe-action")
+                    )
                 }
             }
             isSubscribedLoading && subscribedArticles.isEmpty() -> item {
@@ -546,6 +546,7 @@ private fun SearchGlyph() {
 @Composable
 internal fun PortalProfileScreen(
     session: AppSession?,
+    listState: LazyListState = rememberLazyListState(),
     analysisEnabled: Boolean,
     onAnalysisEnabled: (Boolean) -> Unit,
     scrollHapticsEnabled: Boolean,
@@ -570,14 +571,15 @@ internal fun PortalProfileScreen(
         else -> chosenName
     }
     val accountDetail = session?.user?.email?.takeIf { it.isNotBlank() }
-    LazyColumn(Modifier.fillMaxSize().background(PortalPage)) {
+    LazyColumn(Modifier.fillMaxSize().background(PortalPage), state = listState) {
         item {
+            // Same title style and position as the 뉴스 and 저장 tabs, so the title does not jump between tabs.
             Text(
                 "MY",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.ExtraBold,
                 color = Fl.Ink,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
             )
         }
         item {
@@ -641,7 +643,6 @@ internal fun PortalProfileScreen(
             ProfileToggle(
                 label = "기본 분석 표시",
                 detail = "기사를 열 때 하이라이트와 주석 표시",
-                icon = R.drawable.ic_portal_compare,
                 enabled = analysisEnabled,
                 onToggle = onAnalysisEnabled,
                 tag = "default-analysis-setting"
@@ -650,7 +651,6 @@ internal fun PortalProfileScreen(
         item {
             ProfileToggle(
                 label = "하이라이트 진동",
-                icon = R.drawable.ic_portal_vibration,
                 enabled = scrollHapticsEnabled,
                 onToggle = onScrollHaptics,
                 tag = "scroll-haptics-setting"
@@ -702,7 +702,7 @@ internal fun PortalAppearanceSettingsScreen(
         AppearanceMode.DARK to ("다크 모드" to "항상 차분한 어두운 화면으로 표시해요.")
     )
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(PortalPage),
+        modifier = Modifier.fillMaxSize().edgeSwipeBack(onBack = onBack).background(PortalPage),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
         item {
@@ -772,7 +772,8 @@ internal fun PortalFollowedPublishersScreen(
         allResultsState.scrollToItem(0)
         subscribedResultsState.scrollToItem(0)
     }
-    Column(Modifier.fillMaxSize().background(PortalPage).testTag("subscription-management")) {
+    Column(Modifier.fillMaxSize().edgeSwipeBack(onBack = onBack).background(PortalPage)
+        .testTag("subscription-management")) {
         ProfileDetailHeader(
             title = "구독 관리",
             subtitle = if (isGuest) "로그인하면 구독 설정을 저장할 수 있어요."
@@ -854,7 +855,6 @@ private fun PublisherManagementSearch(query: String, onQuery: (String) -> Unit) 
 @Composable
 private fun ProfileToggle(
     label: String,
-    icon: Int,
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
     tag: String,
@@ -863,6 +863,7 @@ private fun ProfileToggle(
     Row(
         Modifier.fillMaxWidth()
             .toggleable(value = enabled, role = Role.Switch, onValueChange = onToggle)
+            .semantics { stateDescription = if (enabled) "켜짐" else "꺼짐" }
             .testTag(tag)
             .heightIn(min = 48.dp)
             .padding(horizontal = 20.dp, vertical = 8.dp),
@@ -875,10 +876,19 @@ private fun ProfileToggle(
                     modifier = Modifier.padding(top = 3.dp))
             }
         }
-        Text(if (enabled) "켜짐" else "꺼짐", fontSize = 12.sp,
-            color = if (enabled) Fl.InkDiff else Fl.Muted,
-            modifier = Modifier.padding(start = 12.dp, end = 8.dp))
-        Icon(painterResource(icon), contentDescription = null, tint = Fl.Muted, modifier = Modifier.size(15.dp))
+        // The whole row is the toggle; the switch only shows its state, so it takes no clicks of its own.
+        Switch(
+            checked = enabled,
+            onCheckedChange = null,
+            modifier = Modifier.padding(start = 12.dp).scale(0.82f),
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Fl.OnAccent,
+                checkedTrackColor = Fl.Accent,
+                uncheckedThumbColor = Fl.Muted,
+                uncheckedTrackColor = Fl.Inset,
+                uncheckedBorderColor = Fl.Line
+            )
+        )
     }
     HorizontalDivider(color = PortalLine.copy(alpha = 0.65f), modifier = Modifier.padding(horizontal = 20.dp))
 }

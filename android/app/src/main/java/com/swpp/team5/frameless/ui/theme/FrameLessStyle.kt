@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import com.swpp.team5.frameless.R
@@ -125,6 +126,7 @@ internal fun TagPill(text: String, bg: Color, fg: Color) {
 internal fun FilledPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
+            .clip(PillShape)
             .background(Fl.Accent, PillShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -139,6 +141,7 @@ internal fun FilledPill(text: String, onClick: () -> Unit, modifier: Modifier = 
 internal fun OutlinedPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
+            .clip(PillShape)
             .background(Fl.Card, PillShape)
             .border(1.dp, Fl.Line, PillShape)
             .clickable(onClick = onClick)

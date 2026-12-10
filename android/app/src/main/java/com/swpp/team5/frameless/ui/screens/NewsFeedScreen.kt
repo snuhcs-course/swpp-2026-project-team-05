@@ -1,5 +1,6 @@
 package com.swpp.team5.frameless.ui.screens
 
+import com.swpp.team5.frameless.ui.components.edgeSwipeBack
 import com.swpp.team5.frameless.ui.components.BrandRow
 
 import androidx.compose.foundation.background
@@ -47,6 +48,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -138,7 +140,9 @@ internal fun NewsFeedScreen(
     }
 
     val normalizedSearch = state.searchInput.trim().replace(Regex("\\s+"), " ")
-    Column(Modifier.fillMaxSize().background(HomeTokens.OffWhite).dismissKeyboardOnTap()) {
+    // In search, a left-edge swipe closes search like the system back gesture does.
+    Column(Modifier.fillMaxSize().edgeSwipeBack(enabled = state.isSearchOpen, onBack = onSearchClose)
+        .background(HomeTokens.OffWhite).dismissKeyboardOnTap()) {
         Column(
             Modifier.fillMaxWidth().background(HomeTokens.OffWhite)
                 .padding(top = if (state.isSearchOpen) 12.dp else 0.dp)
@@ -197,6 +201,7 @@ internal fun NewsFeedScreen(
                         }
                         Box(
                             Modifier.padding(start = 4.dp, end = 14.dp).size(32.dp)
+                                .clip(CircleShape)
                                 .background(HomeTokens.Lavender, CircleShape)
                                 .clickable { showAccount = true }
                                 .semantics {

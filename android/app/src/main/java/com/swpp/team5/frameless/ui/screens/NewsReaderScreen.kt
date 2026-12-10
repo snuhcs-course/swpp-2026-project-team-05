@@ -1168,7 +1168,7 @@ internal fun categoryLabel(code: String): String = when (code) {
 
 @Composable
 private fun ReaderLoading(onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Fl.Card)) {
+    Column(Modifier.fillMaxSize().edgeSwipeBack(onBack = onBack).background(Fl.Card)) {
         IconButton(onClick = onBack, modifier = Modifier.padding(start = 16.dp, top = 10.dp)
             .semantics { contentDescription = "기사 목록으로 돌아가기" }) {
             Icon(painterResource(R.drawable.ic_portal_arrow_back), contentDescription = null,
@@ -1182,7 +1182,7 @@ private fun ReaderLoading(onBack: () -> Unit) {
 
 @Composable
 private fun ReaderError(message: String, onBack: () -> Unit, onRetry: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Fl.Card).padding(22.dp),
+    Column(Modifier.fillMaxSize().edgeSwipeBack(onBack = onBack).background(Fl.Card).padding(22.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text("기사를 불러오지 못했어요", fontWeight = FontWeight.Bold, color = Fl.Ink)
         Spacer(Modifier.height(8.dp))

@@ -48,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.swpp.team5.frameless.ui.components.edgeSwipeBack
 import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.ui.components.PublisherLogo
 import com.swpp.team5.frameless.data.AppSession
@@ -103,11 +105,22 @@ internal fun PortalNewsScreen(
     isLoadingPublishers: Boolean = false,
     publisherDirectoryError: String? = null,
     onPublisherDirectoryRetry: () -> Unit = onRetry,
-    showReadingGuide: Boolean = true
+    showReadingGuide: Boolean = true,
+    /** Grows each time the 뉴스 tab is tapped while already open; the visible list then scrolls to the top. */
+    scrollToTopRequest: Int = 0
 ) {
     var publisherFilter by rememberSaveable(session?.user?.id) { mutableStateOf(PublisherListFilter.ALL) }
     val allPublishersState = rememberLazyListState()
     val subscribedPublishersState = rememberLazyListState()
+    LaunchedEffect(scrollToTopRequest) {
+        if (scrollToTopRequest == 0 || state.activePublisher != null) return@LaunchedEffect
+        val visible = when {
+            state.newsSection != NewsSection.PUBLISHERS -> listState
+            publisherFilter == PublisherListFilter.ALL -> allPublishersState
+            else -> subscribedPublishersState
+        }
+        visible.animateScrollToItem(0)
+    }
     state.activePublisher?.let { publisher ->
         PublisherPage(
             publisher = publisher,
@@ -288,7 +301,7 @@ internal fun StoryFeed(
 private fun AnalysisGuideCard(onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
-            .background(Fl.Inset, PortalCardShape).clickable(onClick = onClick)
+            .clip(PortalCardShape).background(Fl.Inset, PortalCardShape).clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -456,7 +469,7 @@ private fun PublisherPage(
     isSavingSubscription: Boolean,
     subscriptionError: String?
 ) {
-    LazyColumn(Modifier.fillMaxSize().background(Fl.Bg)) {
+    LazyColumn(Modifier.fillMaxSize().edgeSwipeBack(onBack = onBack).background(Fl.Bg)) {
         item {
             Row(
                 Modifier.fillMaxWidth().background(Fl.Card).padding(horizontal = 10.dp, vertical = 9.dp),
