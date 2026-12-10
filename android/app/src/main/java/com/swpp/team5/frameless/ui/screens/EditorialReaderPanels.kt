@@ -11,6 +11,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -28,7 +31,8 @@ import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.data.*
 import com.swpp.team5.frameless.telemetry.TelemetryEvent
 import com.swpp.team5.frameless.ui.components.PublisherLogo
-import com.swpp.team5.frameless.ui.components.CoachTooltip
+import com.swpp.team5.frameless.ui.components.CoachMarkOverlay
+import com.swpp.team5.frameless.ui.components.CoachScrim
 import com.swpp.team5.frameless.ui.theme.Fl
 import kotlinx.coroutines.launch
 
@@ -207,10 +211,15 @@ internal fun EditorialFindingSheet(
     }
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.9f
     val swipeThreshold = with(LocalDensity.current) { 56.dp.toPx() }
+    var viewportBounds by remember { mutableStateOf<Rect?>(null) }
+    var currentReferenceBounds by remember { mutableStateOf<Rect?>(null) }
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = sheet, sheetGesturesEnabled = false,
         containerColor = Fl.Card, contentColor = Fl.Ink,
+        // 3/3 코치마크 동안 시트 바깥도 1/3·2/3과 같은 농도로 어둡게 덮는다.
+        scrimColor = if (coachVisible) CoachScrim else BottomSheetDefaults.ScrimColor,
         dragHandle = null) {
-        Column(Modifier.fillMaxWidth().height(maxHeight)) {
+        Box(Modifier.fillMaxWidth().height(maxHeight)) {
+        Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().then(downwardDismissModifier(dismiss))
                 .padding(start = 22.dp, end = 10.dp, top = 14.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("다른 보도와 비교", fontSize = 20.sp, lineHeight = 28.sp,
@@ -232,9 +241,11 @@ internal fun EditorialFindingSheet(
                             }
                         })
                 }
+                .onGloballyPositioned { viewportBounds = it.boundsInRoot() }
                 .verticalScroll(scroll).padding(horizontal = 22.dp).padding(bottom = 26.dp)
                 .testTag("comparison-glance")) {
                 Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 22.dp)
+                    .onGloballyPositioned { currentReferenceBounds = it.boundsInRoot() }
                     .background(Fl.Inset, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 13.dp)) {
                     EditorialCurrentReference(finding, sourcePublisher, sourceLogo, currentSection)
                 }
@@ -247,11 +258,6 @@ internal fun EditorialFindingSheet(
                     }
                     Spacer(Modifier.height(22.dp))
                 }
-                if (coachVisible) CoachTooltip(stepLabel = "3 / 3", title = "다른 언론사는 이렇게 썼어요",
-                    body = "표현을 누르면 앞뒤 문장과 설명을 함께 볼 수 있어요.", primaryLabel = "완료",
-                    onPrimary = onCoachDone, secondaryLabel = null, onSecondary = {},
-                    modifier = Modifier.padding(bottom = 16.dp),
-                    backLabel = "이전", onBack = onCoachBack)
                 if (ordered.comparisons.all { editorialPairDescription(it).isBlank() } && ordered.comparisonOverview.isNotBlank()) {
                     Text(ordered.comparisonOverview, fontSize = 12.sp, lineHeight = 20.sp, color = Fl.Muted,
                         modifier = Modifier.padding(bottom = 18.dp))
@@ -267,6 +273,28 @@ internal fun EditorialFindingSheet(
                     Spacer(Modifier.height(22.dp))
                 }
             }
+        }
+        if (coachVisible) {
+            // 1/3·2/3과 같은 오버레이: 다른 언론사 목록(현재 기사 카드 아래)만 밝게 남긴다.
+            val spotlight = viewportBounds?.let { viewport ->
+                val top = (currentReferenceBounds?.bottom ?: viewport.top).coerceIn(viewport.top, viewport.bottom)
+                Rect(viewport.left, top, viewport.right, viewport.bottom)
+            }
+            CoachMarkOverlay(
+                spotlightsInRoot = listOfNotNull(spotlight),
+                stepLabel = "3 / 3",
+                title = "다른 언론사는 이렇게 썼어요",
+                body = "표현을 누르면 앞뒤 문장과 설명을 함께 볼 수 있어요.",
+                primaryLabel = "완료",
+                onPrimary = onCoachDone,
+                secondaryLabel = null,
+                onSecondary = {},
+                spotlightPadding = 0.dp,
+                spotlightCornerRadius = 0.dp,
+                backLabel = "이전",
+                onBack = onCoachBack
+            )
+        }
         }
     }
 }
