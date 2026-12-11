@@ -209,13 +209,19 @@ tasks.register<JacocoReport>("jacocoDebugUnitTestReport") {
 }
 
 // Never deliver an unsigned release when an operator forgot its external signing path.
-val releaseSigningAvailable = signingProperties != null
-val validateReleaseSigningMaterial = tasks.register("validateReleaseSigningMaterial") {
-    doLast {
-        check(releaseSigningAvailable) {
+abstract class ValidateReleaseSigningMaterial : DefaultTask() {
+    @get:org.gradle.api.tasks.Input
+    abstract val signingAvailable: org.gradle.api.provider.Property<Boolean>
+
+    @org.gradle.api.tasks.TaskAction
+    fun validateSigning() {
+        check(signingAvailable.get()) {
             "Release signing is unavailable. Set -PframelessSigning=/private/path/keystore.properties."
         }
     }
+}
+val validateReleaseSigningMaterial = tasks.register<ValidateReleaseSigningMaterial>("validateReleaseSigningMaterial") {
+    signingAvailable.set(signingProperties != null)
 }
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     dependsOn(validateReleaseSigningMaterial)
