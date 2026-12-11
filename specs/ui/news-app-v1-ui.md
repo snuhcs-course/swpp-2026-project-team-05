@@ -960,6 +960,7 @@ The UI is complete when:
 - valid compared publishers page horizontally while their articles scroll vertically;
 - the fixed annotation dock can follow the reading position without
   covering the article, resizing, interrupting fast scrolling, or requiring dragging;
-- original links, publisher, publication time, and attribution remain visible;
+- publisher, publication time, and attribution remain visible; Android has no
+  external-original action, while stored canonical URLs and Web behavior remain unchanged;
 - ordinary users never encounter URL input or internal diagnostics;
 - required Compose, accessibility, and end-to-end UI tests pass.

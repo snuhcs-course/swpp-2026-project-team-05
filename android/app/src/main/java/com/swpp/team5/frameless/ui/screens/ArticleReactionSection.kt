@@ -143,6 +143,5 @@ internal fun ArticleReactionSection(
                 }
             }
         }
-        HorizontalDivider(color = Fl.Line.copy(alpha = 0.65f), modifier = Modifier.padding(top = 12.dp))
     }
 }

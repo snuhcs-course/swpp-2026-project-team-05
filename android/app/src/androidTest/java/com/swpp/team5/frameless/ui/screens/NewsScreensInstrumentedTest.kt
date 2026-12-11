@@ -101,9 +101,10 @@ class NewsScreensInstrumentedTest {
     }
 
     @Test
-    fun readerKeepsPublisherOriginalLinkOutsideComparisonSheet() {
+    fun readerOmitsExternalOriginalLinkAndKeepsArticleBody() {
         setSummaryReader(summaryArticle("reader-original-link", "기사 본문입니다."), emptyList())
-        compose.onNodeWithText("원 기사 바로가기").assertIsDisplayed()
+        compose.onNodeWithText("원 기사 바로가기").assertDoesNotExist()
+        compose.onNodeWithText("기사 본문입니다.").assertExists()
     }
 
     @Test

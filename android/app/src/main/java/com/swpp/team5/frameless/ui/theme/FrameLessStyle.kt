@@ -152,27 +152,6 @@ internal fun OutlinedPill(text: String, onClick: () -> Unit, modifier: Modifier 
     }
 }
 
-/** 원 기사 링크의 기본 문구 */
-internal const val ORIGINAL_ARTICLE_LINK = "원 기사 바로가기"
-
-/** 원 기사 링크. 누르면 브라우저로 연다 */
-@Composable
-internal fun SourceLink(onClick: () -> Unit, label: String = ORIGINAL_ARTICLE_LINK) {
-    Row(Modifier.clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-    Text(
-        text = label,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Medium,
-        color = Fl.Accent,
-        textDecoration = TextDecoration.Underline,
-        modifier = Modifier
-    )
-    Icon(painterResource(R.drawable.ic_portal_external_link), contentDescription = null,
-        tint = Fl.Accent, modifier = Modifier.padding(start = 3.dp).size(14.dp))
-    }
-}
-
 /** 두 개 이상 선택지를 고르는 알약 탭 (기사 보기 / 쟁점 비교) */
 @Composable
 internal fun SegmentedPills(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {

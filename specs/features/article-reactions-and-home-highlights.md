@@ -83,8 +83,8 @@ appears in internally opened comparison articles. Do not put reaction controls
 in article lists, the annotation dock, the comparison sheet, or a sticky bar.
 The module is outside stored article text and finding-offset calculations.
 
-Use the short heading `이 기사를 어떻게 보셨나요?`, a quiet divider, and five
-equal-width cells. Each cell has an original icon, its label, and a count;
+Use the short heading `이 기사를 어떻게 보셨나요?`, a quiet divider above the
+module, and five equal-width cells. Do not draw a divider beneath the reactions. Each cell has an original icon, its label, and a count;
 confirmed zero counts are visible. Selection uses a restrained outline or inset
 surface without changing cell size. All cells retain at least 48dp touch targets.
 Labels must stay legible on a 360dp phone and with enlarged system text; cells

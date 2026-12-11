@@ -118,7 +118,7 @@ comparison sheet, target-article navigation, or saving behavior.
 - Tapping a comparison-backed dock opens the existing `FindingDetailSheet` for
   the active finding. Closing the sheet returns to the same Reader and leaves
   the annotation selected.
-- Existing publisher paging, `이 기사 읽기`, original links, comparison Reader
+- Existing publisher paging, `이 기사 읽기`, comparison Reader
   back-stack and article saving are unchanged. The top `비교 포인트` preview
   is removed without adding another comparison entry.
 - The standalone label-guide question mark is omitted; comparison routing is unchanged.

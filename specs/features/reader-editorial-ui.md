@@ -77,7 +77,7 @@ No DB, API, generated-analysis, scroll-highlight or Web presentation changes.
   is blank; it is not duplicated within article details.
 - `이 기사 읽기` dismisses the sheet before passing the exact full comparison
   article and evidence to the ordinary Reader. No external-original link is
-  added here; the ordinary Reader keeps its source link.
+  added here or in the ordinary Android Reader; publisher attribution remains.
 - Close, Back and downward dismissal preserve the source Reader, its position
   and selected annotation. Pulling down in content dismisses only at its top;
   vertical scrolling otherwise owns the gesture. Existing coach completion,

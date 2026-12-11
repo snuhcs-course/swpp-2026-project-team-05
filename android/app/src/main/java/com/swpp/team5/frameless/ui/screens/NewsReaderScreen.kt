@@ -66,7 +66,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -110,7 +109,6 @@ import com.swpp.team5.frameless.ui.components.CoachMarkOverlay
 import com.swpp.team5.frameless.ui.components.readerScrollbar
 import com.swpp.team5.frameless.ui.theme.Fl
 import com.swpp.team5.frameless.ui.theme.OutlinedPill
-import com.swpp.team5.frameless.ui.theme.SourceLink
 import com.swpp.team5.frameless.ui.theme.TagPill
 import com.swpp.team5.frameless.ui.viewmodel.ArticleReaderState
 import com.swpp.team5.frameless.ui.viewmodel.ReaderCoachStep
@@ -215,7 +213,6 @@ private fun NewsReaderContent(
     scrollHapticsEnabled: Boolean,
     onScrollHaptic: ((Int) -> Unit)?
 ) {
-    val uriHandler = LocalUriHandler.current
     val displayableFindings = remember(analysis) {
         analysis?.findings.orEmpty().nonOverlappingByScope()
     }
@@ -540,10 +537,6 @@ private fun NewsReaderContent(
                     },
                     onTextLayout = { titleLayout = it }
                 )
-                SourceLink(onClick = {
-                    onReaderEvent(TelemetryEvent.ORIGINAL_OPEN, mapOf("from" to "reader"))
-                    uriHandler.openUri(article.originalUrl)
-                })
                 AnalysisNotice(
                     analysis,
                     analysisLoading,

@@ -43,11 +43,11 @@ precedes an expanded comparison sheet, while direct marker taps remain available
 - [Component] A comparison publisher page opens its first-class target article
   in the ordinary Reader with the exact evidence marker as transient context;
   back returns to the source Reader at its preserved scroll position and the
-  original external link remains available.\
+  Web external link remains available; Android keeps in-app reading only.\
   Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage comparison navigation > opens a comparison target in Reader context and returns to its source`,
   `com.swpp.team5.frameless.ui.viewmodel.NewsViewModelTest.comparisonReaderNavigationPreservesSourceBackStackAndFocus`
 - [Component] Android's comparison sheet offers in-app article reading, with
-  the publisher-original link retained on the ordinary Reader. Its target
+  no external-original link on the ordinary Reader. Its target
   Reader has no extra comparison-navigation notice, while keeping the exact
   context marker styled and initially scrolled into view. An article with no standalone findings describes that state without treating
   the comparison marker as a finding or an error.\
