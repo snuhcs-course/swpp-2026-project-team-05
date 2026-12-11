@@ -103,7 +103,7 @@ export function PublisherDirectory({ publishers, isLoading, isError, onRetry, co
 function PublisherBlock({ publisher, controls }: { publisher: Publisher; controls: SubscriptionControls }) {
   const previews = publisher.recent_articles?.slice(0, 5) ?? []
   return (
-    <article className="border-b border-[var(--line)] py-5" aria-label={publisher.name}>
+    <article className="min-w-0 border-b border-[var(--line)] py-5" aria-label={publisher.name}>
       <div className="flex items-center gap-3">
         <Link to={`/?section=publishers&publisher=${encodeURIComponent(publisher.code)}`}
           aria-label={`${publisher.name} 기사 보기`}

@@ -191,6 +191,25 @@ describe('ArticlePage comparison rail', () => {
     expect(container.querySelectorAll('button[data-finding-id]')).toHaveLength(0)
     expect(container.querySelector('.article-body')).toHaveTextContent('Evaluative wording')
   })
+
+  it('opens the comparison as a closable sheet when a phrase is tapped on a phone', async () => {
+    const user = userEvent.setup()
+    const matchMedia = vi.fn((query: string) => ({ matches: query.includes('max-width'), media: query }) as MediaQueryList)
+    vi.stubGlobal('matchMedia', matchMedia)
+    try {
+      const { container } = renderPage()
+      await screen.findByText('표현 1 / 2')
+      expect(screen.queryByRole('button', { name: '비교 닫기' })).not.toBeInTheDocument()
+      await user.click(container.querySelector('button[data-finding-id="finding-2"]')!)
+      expect(screen.getByText('표현 2 / 2')).toBeInTheDocument()
+      expect(screen.getByRole('complementary', { name: '다른 보도와 비교' })).toHaveClass('max-lg:fixed')
+      await user.click(screen.getByRole('button', { name: '비교 닫기' }))
+      expect(screen.queryByRole('button', { name: '비교 닫기' })).not.toBeInTheDocument()
+      expect(screen.getByRole('complementary', { name: '다른 보도와 비교' })).not.toHaveClass('max-lg:fixed')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
 
 describe('ArticlePage economic lens', () => {

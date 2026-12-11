@@ -60,7 +60,7 @@ function OnboardingDialog() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-title"
-        className="flex max-h-[calc(100vh-2rem)] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl bg-[var(--card)] outline-none text-[var(--ink)] shadow-2xl"
+        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl bg-[var(--card)] outline-none text-[var(--ink)] shadow-2xl"
       >
         <div className="flex items-center pl-[22px] pr-3 pt-3">
           <BrandRow compact />
