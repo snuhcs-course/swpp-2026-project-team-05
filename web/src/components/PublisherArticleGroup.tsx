@@ -15,13 +15,13 @@ export function PublisherArticleGroup({ articles, byline, compact = false }: { a
       {layout.headlines.map((article, index) => (
         <div key={article.id}>
           {index > 0 && <hr className="border-[var(--line)]/65" />}
-          <Link to={`/articles/${article.id}`} state={state} className={cn('group block', byline ? 'py-3' : 'py-2.5')}>
+          <Link to={`/articles/${article.id}`} state={state} className={cn('group block', byline ? 'py-[13px]' : 'py-3')}>
             <span className={cn(
               'block text-[15px] leading-[22px] group-hover:underline group-hover:underline-offset-4',
               byline ? 'line-clamp-2 font-semibold' : 'truncate',
               compact && 'text-sm leading-5',
             )}>{article.title}</span>
-            {byline && <span className="mt-1 block text-[11px] text-[var(--muted)]">{byline}</span>}
+            {byline && <span className="mt-[5px] block text-[11px] leading-4 text-[var(--muted)]">{byline}</span>}
           </Link>
         </div>
       ))}

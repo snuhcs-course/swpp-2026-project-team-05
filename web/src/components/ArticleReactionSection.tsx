@@ -66,7 +66,7 @@ export function ArticleReactionSection({ articleId, token, viewerId }: { article
   }
 
   return (
-    <section aria-labelledby="article-reactions-title" className="mt-12 border-y border-[var(--line)]/65 pb-3 pt-4" data-testid="article-reactions">
+    <section aria-labelledby="article-reactions-title" className="mt-7 border-t border-[var(--line)]/65 pb-3 pt-4 md:mt-12 md:border-b" data-testid="article-reactions">
       <h2 id="article-reactions-title" className="mb-2 text-base font-semibold leading-[23px]">이 기사를 어떻게 보셨나요?</h2>
       <div className="grid grid-cols-5 gap-0.5" role="group" aria-label="기사 반응">
         {REACTION_KINDS.map((kind) => {

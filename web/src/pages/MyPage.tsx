@@ -60,7 +60,7 @@ function ProfileList({ followedCount }: { followedCount: number }) {
 
   return (
     <aside className="min-w-0 md:sticky md:top-24 md:self-start">
-      <h1 className="text-[22px] font-bold">MY</h1>
+      <h1 className="text-[25px] font-extrabold md:text-[22px] md:font-bold">MY</h1>
       <div className="mt-5 flex items-center gap-3.5 border-b border-[var(--line)] pb-5">
         <span className="grid size-[41px] shrink-0 place-items-center rounded-full bg-[var(--inset)]">
           {chosenName
@@ -93,11 +93,11 @@ function ProfileList({ followedCount }: { followedCount: number }) {
         className={rowClass}
       >
         <RowText title="기본 분석 표시" detail="기사를 열 때 하이라이트와 주석 표시" />
-        <span className={cn('ml-3 text-xs', preferences.analysisDefault ? 'text-[var(--ink-diff)]' : 'text-[var(--muted)]')}>
+        <span className={cn('ml-3 text-xs max-md:hidden', preferences.analysisDefault ? 'text-[var(--ink-diff)]' : 'text-[var(--muted)]')}>
           {preferences.analysisDefault ? '켜짐' : '꺼짐'}
         </span>
-        <span aria-hidden className={cn('relative ml-2 h-5 w-9 shrink-0 rounded-full transition-colors', preferences.analysisDefault ? 'bg-[var(--ink-diff)]' : 'bg-[var(--line)]')}>
-          <span className={cn('absolute top-0.5 size-4 rounded-full bg-[var(--card)] transition-all', preferences.analysisDefault ? 'left-[18px]' : 'left-0.5')} />
+        <span aria-hidden className={cn('relative ml-2 h-[26px] w-[43px] shrink-0 rounded-full transition-colors md:h-5 md:w-9', preferences.analysisDefault ? 'bg-[var(--ink-diff)]' : 'bg-[var(--line)]')}>
+          <span className={cn('absolute top-[3px] size-5 rounded-full bg-[var(--card)] transition-all md:top-0.5 md:size-4', preferences.analysisDefault ? 'left-[20px] md:left-[18px]' : 'left-[3px] md:left-0.5')} />
         </span>
       </button>
 

@@ -17,7 +17,7 @@ export function ArticleRow({ article }: { article: ArticleSummary }) {
         <h2 className="line-clamp-2 text-[15.5px] font-semibold leading-[22px] text-[var(--ink)] group-hover:underline group-hover:decoration-[var(--line)] group-hover:underline-offset-4">
           {article.title}
         </h2>
-        <p className="mt-1.5 truncate text-[11px] leading-[14px] text-[var(--muted)]">{meta}</p>
+        <p className="mt-1.5 truncate text-[10.5px] leading-[14px] md:text-[11px] text-[var(--muted)]">{meta}</p>
         {article.search_excerpt && (
           <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-[var(--muted)]">{article.search_excerpt}</p>
         )}
