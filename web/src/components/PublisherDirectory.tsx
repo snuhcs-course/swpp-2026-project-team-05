@@ -20,9 +20,9 @@ function Empty({ title, detail, action, onAction }: { title: string; detail: str
   return (
     <div className="flex flex-col items-center gap-1.5 px-8 py-16 text-center">
       <p className="text-[15px] font-bold">{title}</p>
-      <p className="text-xs leading-[18px] text-[var(--muted)]">{detail}</p>
+      <p className="text-[11.5px] leading-[18px] text-[var(--muted)] md:text-xs">{detail}</p>
       {action && onAction && (
-        <button type="button" onClick={onAction} className="mt-1 px-3 py-2 text-xs font-bold text-[var(--accent)] hover:underline">{action}</button>
+        <button type="button" onClick={onAction} className="mt-1 p-3.5 text-xs md:px-3 md:py-2 font-bold text-[var(--accent)] hover:underline">{action}</button>
       )}
     </div>
   )
@@ -44,7 +44,7 @@ export function SubscriptionButton({ publisher, controls }: { publisher: Publish
       disabled={Boolean(controls.pendingCode)}
       onClick={() => controls.onToggle(publisher)}
       className={cn(
-        'inline-flex h-10 min-w-[92px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium hover:bg-[var(--inset)] disabled:opacity-60',
+        'inline-flex h-12 min-w-[92px] md:h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium hover:bg-[var(--inset)] disabled:opacity-60',
         followed ? 'text-[var(--muted)]' : 'text-[var(--ink)]',
       )}
     >
@@ -77,7 +77,7 @@ export function PublisherDirectory({ publishers, isLoading, isError, onRetry, co
               aria-selected={filter === option}
               onClick={() => setFilter(option)}
               className={cn(
-                'h-9 w-[84px] rounded-[9px] text-sm',
+                'h-10 w-[84px] rounded-[9px] text-sm md:h-9',
                 filter === option ? 'bg-[var(--card)] font-semibold text-[var(--ink)] shadow-sm' : 'font-medium text-[var(--muted)] hover:text-[var(--ink)]',
               )}
             >{option === 'ALL' ? '전체' : '구독'}</button>
@@ -117,7 +117,7 @@ function PublisherBlock({ publisher, controls }: { publisher: Publisher; control
       {controls.errorCode === publisher.code && (
         <p className="mt-2 text-xs text-[var(--danger)]" role="alert">언론사 설정을 저장하지 못했어요.</p>
       )}
-      <div className="mt-3">
+      <div className="mt-3.5 md:mt-3">
         {previews.length
           ? <PublisherArticleGroup articles={previews} />
           : <p className="py-1 text-xs text-[var(--muted)]">최근 기사를 준비하고 있어요</p>}
@@ -145,7 +145,7 @@ export function PublisherArticlesPage({ code, publisher, token, viewerId, contro
   const shown = publisher ?? { code, name: articles[0]?.publisher.name ?? code, logo_url: '' }
   return (
     <section aria-label={`${shown.name} 기사`} className="pb-8">
-      <Link to="/?section=publishers" className="mt-5 inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]" aria-label="언론사 목록으로 돌아가기">
+      <Link to="/?section=publishers" className="mt-5 inline-flex items-center gap-1.5 text-lg font-bold hover:text-[var(--ink)] md:text-sm md:font-normal md:text-[var(--muted)]" aria-label="언론사 목록으로 돌아가기">
         <ArrowLeft size={16} /> 언론사
       </Link>
       <div className="flex items-center gap-3 border-b border-[var(--line)] py-5">
@@ -162,10 +162,10 @@ export function PublisherArticlesPage({ code, publisher, token, viewerId, contro
                 {articles.map((article, index) => (
                   <div key={article.id}>
                     {index > 0 && <hr className="border-[var(--line)]" />}
-                    <Link to={`/articles/${article.id}`} state={articleRouteState(location.pathname, location.search)} className="group flex items-center gap-3 py-4">
+                    <Link to={`/articles/${article.id}`} state={articleRouteState(location.pathname, location.search)} className="group flex items-center gap-3 py-[15px] md:py-4">
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 text-[15px] font-semibold leading-[21px] group-hover:underline group-hover:underline-offset-4">{article.title}</span>
-                        <span className="mt-1.5 block text-[11px] text-[var(--muted)]">{categoryLabel(article.category)}</span>
+                        <span className="mt-1.5 block text-[10.5px] text-[var(--muted)] md:text-[11px]">{categoryLabel(article.category)}</span>
                       </span>
                       {article.thumbnail_url && /^https?:\/\//i.test(article.thumbnail_url) && (
                         <img src={article.thumbnail_url} alt="" loading="lazy" className="h-[60px] w-20 shrink-0 rounded-md bg-[var(--inset)] object-cover"
@@ -176,7 +176,7 @@ export function PublisherArticlesPage({ code, publisher, token, viewerId, contro
                 ))}
                 {query.hasNextPage && (
                   <button type="button" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}
-                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl py-4 text-[13px] font-semibold text-[var(--accent)] hover:bg-[var(--inset)] disabled:text-[var(--muted)]">
+                    className="mt-2 flex w-full items-center justify-start gap-2 rounded-xl px-[18px] py-4 text-xs font-bold text-[var(--accent)] md:justify-center md:px-0 md:text-[13px] md:font-semibold hover:bg-[var(--inset)] disabled:text-[var(--muted)]">
                     {query.isFetchingNextPage ? <><LoaderCircle className="animate-spin" size={15} /> 불러오는 중…</> : '기사 더 보기'}
                   </button>
                 )}

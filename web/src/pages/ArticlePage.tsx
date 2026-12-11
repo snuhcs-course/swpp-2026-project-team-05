@@ -11,7 +11,7 @@ import { ComparisonPanel } from '../components/ComparisonPanel'
 import { PublisherLogo } from '../components/PublisherLogo'
 import { SaveArticleButton } from '../components/SaveArticleButton'
 import { useQualifiedRead } from '../hooks/useQualifiedRead'
-import type { Analysis, EconomicLens, Finding, FrameLens, IssueView, OutletRef, ViewCard } from '../lib/types'
+import type { Analysis, EconomicLens, Finding, FrameLens, OutletRef, ViewCard } from '../lib/types'
 import { api } from '../lib/api'
 import { articleOrigin, comparisonFocus } from '../lib/navigation'
 import { getPreferences, setPreferences, usePreferences } from '../lib/preferences'
@@ -75,8 +75,8 @@ function HighlightedText({ text, findings, selectedId, onSelect, focus = null, e
       {segments.map((segment, index) => {
         const findingId = segment.findingIds.find((id) => id !== focusId && !id.startsWith('economic-') && !id.startsWith(formatPrefix))
         const bodyKind = segment.findingIds.find((id) => id.startsWith(formatPrefix))?.slice(formatPrefix.length)
-        const bodyClass = bodyKind === 'SUMMARY' ? 'font-sans text-[15px] leading-7 font-semibold text-[var(--ink2)]'
-          : bodyKind === 'CAPTION' ? 'font-sans text-xs leading-5 text-[var(--muted)]' : undefined
+        const bodyClass = bodyKind === 'SUMMARY' ? 'font-sans text-[14px] leading-[22px] font-semibold text-[var(--ink2)] md:text-[15px] md:leading-7'
+          : bodyKind === 'CAPTION' ? 'font-sans text-[13px] leading-5 text-[var(--muted)] md:text-xs' : undefined
         const inViewSentence = segment.findingIds.some((id) => id.startsWith(VIEW_SENTENCE))
         const inViewPhrase = segment.findingIds.some((id) => id.startsWith(VIEW_PHRASE))
         const economicClass = cn(
@@ -84,7 +84,7 @@ function HighlightedText({ text, findings, selectedId, onSelect, focus = null, e
           inViewPhrase && 'bg-[var(--economic-phrase)] font-semibold',
         )
         const isComparisonContext = segment.findingIds.includes(focusId)
-        const contextClass = 'rounded-[3px] bg-[var(--marker-context)] font-semibold text-[var(--ink-diff)]'
+        const contextClass = 'rounded-[3px] bg-[var(--marker-context)] font-semibold text-[var(--ink-diff)] underline'
         if (!findingId) return (
           <span
             key={index}
@@ -105,7 +105,7 @@ function HighlightedText({ text, findings, selectedId, onSelect, focus = null, e
             aria-pressed={selected}
             ref={isComparisonContext ? (node) => { focusRef.current = node } : undefined}
             className={cn(
-              'cursor-pointer rounded-[3px] bg-[var(--marker)] px-0.5 text-left text-inherit transition-colors hover:bg-[var(--marker-selected)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink-diff)]',
+              'cursor-pointer rounded-[3px] bg-[var(--marker)] font-semibold underline md:px-0.5 md:font-normal md:no-underline text-left text-inherit transition-colors hover:bg-[var(--marker-selected)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink-diff)]',
               selected && 'bg-[var(--marker-selected)] shadow-[inset_0_-2px_0_var(--ink-diff)]',
               isComparisonContext && contextClass,
               bodyClass, economicClass,
@@ -137,10 +137,10 @@ function EconomicLensCard({ lens, nested = false }: { lens: EconomicLens; nested
       aria-label="경제 관점"
       className={cn('rounded-2xl bg-[var(--tint-same)]/45 px-5 py-4', !nested && 'mb-8')}
     >
-      <p className="text-[11px] font-semibold text-[var(--ink-same)]">경제 관점</p>
+      <p className="text-[11px] font-bold text-[var(--ink-same)] md:font-semibold">경제 관점</p>
       <dl className="mt-2.5 grid grid-cols-[88px_minmax(0,1fr)] gap-x-4 gap-y-2.5">
-        <dt className="text-xs text-[var(--muted)]">사건</dt>
-        <dd className="text-sm font-semibold leading-6">{lens.event}</dd>
+        <dt className="text-[11px] text-[var(--muted)] md:text-xs">사건</dt>
+        <dd className="text-sm font-bold leading-5 md:font-semibold md:leading-6">{lens.event}</dd>
         <dt className="text-xs text-[var(--muted)]">이 기사의 시각</dt>
         <dd className="grid gap-1.5 text-sm leading-6">
           {position?.summary ? (
@@ -150,7 +150,7 @@ function EconomicLensCard({ lens, nested = false }: { lens: EconomicLens; nested
             </span>
           ) : lens.views.length ? lens.views.map((view, index) => (
             <span key={index} className="flex flex-wrap items-baseline gap-2">
-              <span className="font-semibold">“{view.phrase}”</span>
+              <span className="font-serif text-[15px] font-bold leading-[22px] md:font-sans md:text-sm md:font-semibold md:leading-6">“{view.phrase}”</span>
               <Chip>{economicStanceLabel(view.stance, view.direction)}</Chip>
             </span>
           )) : <span className="text-[var(--muted)]">이 기사에서는 시각을 읽어내지 못했어요.</span>}
@@ -171,9 +171,9 @@ function EditorialViewCard({ card, economic }: { card: ViewCard; economic: Econo
   }, [card.groups])
   const expandable = outlets.length > 0 || Boolean(economic)
   return (
-    <section aria-label="이 기사의 시각" className="mb-8 rounded-2xl border border-[var(--line)] bg-[var(--card)] px-5 py-4">
-      <p className="text-[11px] text-[var(--muted)]">이 기사의 시각</p>
-      <p className="mt-1.5 text-base font-medium leading-7">{card.sentence}</p>
+    <section aria-label="이 기사의 시각" className="mb-8 border-y border-[var(--line)] bg-[var(--card)] py-[17px] md:rounded-2xl md:border-x md:px-5 md:py-4">
+      <p className="text-[11px] font-medium leading-4 text-[var(--muted)] md:font-normal">이 기사의 시각</p>
+      <p className="mt-[7px] text-base font-medium leading-[26px] md:mt-1.5 md:leading-7">{card.sentence}</p>
       {expandable && (
         <button
           type="button"
@@ -202,7 +202,7 @@ function EditorialViewCard({ card, economic }: { card: ViewCard; economic: Econo
             return (
               <div key={side.side}>
                 <div className="mb-2 flex items-center gap-2">
-                  <p className="flex-1 text-xs font-semibold">{side.title}</p>
+                  <p className="flex-1 text-[11px] font-semibold leading-[17px] md:text-xs md:leading-4">{side.title}</p>
                   <span className="text-[11px] text-[var(--muted)]">{count}곳</span>
                 </div>
                 {side.items.length === 0 && <p className="text-xs text-[var(--muted)]">없음</p>}
@@ -265,64 +265,6 @@ function FrameLensCard({ lens }: { lens: FrameLens }) {
           <Chip>{lens.frame}</Chip>
         </dd>
       </dl>
-    </section>
-  )
-}
-
-/** Outlets linked to their articles; an outlet whose position comes from words it quotes names the speaker. */
-function OutletLinks({ outlets }: { outlets: (OutletRef & { voice?: string | null })[] }) {
-  return (
-    <span className="flex flex-wrap gap-x-3 gap-y-1">
-      {outlets.map((o) => (
-        <span key={o.article_id} className="inline-flex items-center gap-1.5 text-xs">
-          <PublisherLogo publisher={o.publisher} size={18} />
-          <Link to={`/articles/${o.article_id}`} className="font-medium text-[var(--ink2)] underline-offset-4 hover:underline">
-            {o.publisher.name}
-          </Link>
-          {o.voice && <span className="text-[var(--muted)]">({o.voice})</span>}
-        </span>
-      ))}
-    </span>
-  )
-}
-
-/** One issue: each position with the outlets taking it (this article's position tagged), then the outlets that only
- * report the facts. */
-function IssueBlock({ issue }: { issue: IssueView }) {
-  return (
-    <article className="grid gap-3 py-5">
-      <h3 className="text-[15px] font-semibold leading-6">{issue.question}</h3>
-      <ul className="grid gap-2.5">
-        {issue.positions.map((p) => (
-          <li key={p.label} className={cn('grid gap-1 border-l-2 pl-3', p.is_own ? 'border-[var(--ink-diff)]' : 'border-[var(--line)]')}>
-            <span className="text-sm leading-5">
-              {p.label}
-              {p.is_own && <span className="ml-2 rounded-full bg-[var(--tint-diff)] px-2 py-0.5 align-middle text-[10px] font-semibold text-[var(--ink-diff)]">이 기사</span>}
-            </span>
-            {p.outlets.length > 0 && <OutletLinks outlets={p.outlets} />}
-          </li>
-        ))}
-      </ul>
-      {issue.fact_only_outlets.length > 0 && (
-        <p className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-          사실만 전함 <OutletLinks outlets={issue.fact_only_outlets} />
-        </p>
-      )}
-    </article>
-  )
-}
-
-/** Issue by issue, how the outlets on the same event stand: only issues on which some outlet takes a position. */
-function FrameOtherOutlets({ lens, title = '다른 언론은 이 사건을 어떻게 볼까' }: { lens: FrameLens; title?: string }) {
-  const issues = lens.issues.filter((issue) => issue.positions.length > 0)
-  if (!issues.length) return null
-  return (
-    <section className="mt-12 border-t border-[var(--line)] pt-6" aria-label={title}>
-      <h2 className="text-base font-semibold">{title}</h2>
-      <p className="mt-1 text-xs text-[var(--muted)]">{lens.event}</p>
-      <div className="mt-1 divide-y divide-[var(--line)]/70">
-        {issues.map((issue) => <IssueBlock key={issue.question} issue={issue} />)}
-      </div>
     </section>
   )
 }
@@ -458,7 +400,7 @@ export function ArticlePage() {
 
   return (
     <AppShell>
-      <main className="mx-auto max-w-[1200px] px-5 sm:px-8">
+      <main className="mx-auto max-w-[1200px] px-[22px] sm:px-8">
         <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_400px]">
           <article className="min-w-0 py-5 sm:py-8 lg:py-10">
             <button type="button" onClick={goBack} className="mb-5 inline-flex sm:mb-8 items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]">
@@ -471,9 +413,9 @@ export function ArticlePage() {
                     비교에서 연 기사예요. 비교한 문장을 본문에 표시했어요.
                   </p>
                 )}
-                <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-                  <PublisherLogo publisher={article.publisher} size={22} />
-                  <span className="font-semibold text-[var(--ink)]">{article.publisher.name}</span>
+                <div className="mb-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-2 text-[11px] text-[var(--muted)] md:mb-4 md:gap-2 md:text-xs">
+                  <PublisherLogo publisher={article.publisher} size={22} className="max-md:hidden" />
+                  <span className="md:font-semibold md:text-[var(--ink)]">{article.publisher.name}</span>
                   <span>·</span>
                   <span>{formatDate(article.published_at, true)}</span>
                   <span>·</span>
@@ -487,7 +429,7 @@ export function ArticlePage() {
                   onSelect={selectFinding}
                   economic={titleEconomic}
                   focus={focus?.scope === 'TITLE' ? { start: focus.start, end: focus.end } : null}
-                  className="font-serif text-[clamp(1.5rem,2.6vw,2.25rem)] font-bold leading-[1.3] tracking-[-0.02em]"
+                  className="text-[26px] font-bold leading-[34px] md:font-serif md:text-[clamp(1.5rem,2.6vw,2.25rem)] md:leading-[1.3] md:tracking-[-0.02em]"
                 />
                 <div className="mt-5 flex items-center gap-3 border-b border-[var(--line)] pb-5">
                   <SaveArticleButton articleId={article.id} isSaved={article.is_saved} />
@@ -500,11 +442,11 @@ export function ArticlePage() {
                       type="button"
                       aria-pressed={showMarks}
                       onClick={() => setShowMarks(!showMarks)}
-                      className="ml-auto inline-flex items-center gap-2 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
+                      className="ml-auto inline-flex items-center gap-2 text-[11px] font-medium text-[var(--muted)] hover:text-[var(--ink)] md:text-xs md:font-normal"
                     >
                       표현 분석
-                      <span className={cn('relative h-5 w-9 rounded-full transition-colors', showMarks ? 'bg-[var(--ink-diff)]' : 'bg-[var(--line)]')}>
-                        <span className={cn('absolute top-0.5 size-4 rounded-full bg-white transition-all', showMarks ? 'left-[18px]' : 'left-0.5')} />
+                      <span className={cn('relative h-[26px] w-[43px] rounded-full transition-colors md:h-5 md:w-9', showMarks ? 'bg-[var(--ink-diff)]' : 'bg-[var(--line)]')}>
+                        <span className={cn('absolute top-[3px] size-5 rounded-full bg-white transition-all md:top-0.5 md:size-4', showMarks ? 'left-[20px] md:left-[18px]' : 'left-[3px] md:left-0.5')} />
                       </span>
                     </button>
                   )}
@@ -523,9 +465,7 @@ export function ArticlePage() {
                 focus={focus?.scope === 'BODY' ? { start: focus.start, end: focus.end } : null}
                 className="article-body"
               />
-              <ArticleReactionSection articleId={article.id} token={token} viewerId={viewerId} />
-              {frame &&<FrameOtherOutlets lens={frame} title={economic ? '쟁점별로 본 다른 보도' : undefined} />}
-            </div>
+              <ArticleReactionSection articleId={article.id} token={token} viewerId={viewerId} />            </div>
           </article>
 
           {sheetOpen && <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setSheetOpen(false)} aria-hidden />}
@@ -539,7 +479,7 @@ export function ArticlePage() {
             {sheetOpen && <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--line)] lg:hidden" aria-hidden />}
             <div data-coach="comparison" className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-[var(--line)] lg:bg-[var(--card)] lg:px-5 lg:py-5">
               <div className="mb-4 flex items-center gap-2">
-                <h2 className="flex-1 text-base font-semibold">다른 보도와 비교</h2>
+                <h2 className="flex-1 text-xl font-semibold leading-7 lg:text-base lg:leading-6">다른 보도와 비교</h2>
                 {findings.length > 0 && selectedFinding && <>
                   <span className="text-xs tabular-nums text-[var(--muted)]">표현 {selectedIndex + 1} / {findings.length}</span>
                   <button
@@ -567,7 +507,7 @@ export function ArticlePage() {
                 )}
               </div>
               {notice && (
-                <p className="mb-4 flex items-start gap-2 rounded-xl bg-[var(--inset)] px-4 py-3 text-xs leading-5 text-[var(--muted)]" data-testid="analysis-notice">
+                <p className="mb-4 flex items-start gap-2 rounded-lg bg-[var(--inset)] px-3 py-[9px] text-xs leading-[18px] text-[var(--muted)] lg:rounded-xl lg:px-4 lg:py-3 lg:leading-5" data-testid="analysis-notice">
                   {analysisQuery.isLoading && <LoaderCircle className="mt-0.5 shrink-0 animate-spin" size={13} />}
                   {notice}
                 </p>

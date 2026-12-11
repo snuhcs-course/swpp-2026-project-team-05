@@ -185,10 +185,10 @@ export function FeedPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto w-full max-w-[1200px] gap-12 px-5 sm:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mx-auto w-full max-w-[1200px] gap-12 px-[18px] sm:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_320px]">
       <main className="min-w-0">
         <div className="flex flex-col gap-3 pb-2 pt-4 sm:flex-row sm:items-center sm:gap-6 sm:pb-3 sm:pt-8">
-          <h1 className="shrink-0 whitespace-nowrap text-[25px] font-extrabold tracking-[-0.02em] sm:text-[28px]">뉴스</h1>
+          <h1 className="shrink-0 whitespace-nowrap text-[25px] font-extrabold md:text-[28px] md:tracking-[-0.02em]">뉴스</h1>
           <form className="relative w-full sm:ml-auto sm:max-w-sm" role="search" onSubmit={submitSearch}>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" size={17} aria-hidden="true" />
             <input
@@ -205,7 +205,7 @@ export function FeedPage() {
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault()
               }}
-              className="h-11 w-full rounded-xl bg-[var(--inset)] pl-10 pr-10 text-[15px] font-medium outline-none placeholder:font-normal placeholder:text-[var(--muted)] focus:ring-2 focus:ring-[var(--line)] [&::-webkit-search-cancel-button]:hidden"
+              className="h-12 w-full rounded-xl bg-[var(--inset)] pl-10 pr-10 text-[15px] font-medium outline-none placeholder:text-[14px] placeholder:font-normal md:h-11 md:placeholder:text-[15px] placeholder:text-[var(--muted)] focus:ring-2 focus:ring-[var(--line)] [&::-webkit-search-cancel-button]:hidden"
             />
             {queryInput && (
               <button
@@ -229,7 +229,7 @@ export function FeedPage() {
                 aria-pressed={searchFilter === filter}
                 onClick={() => setSearchFilter(filter)}
                 className={cn(
-                  'flex h-12 flex-1 flex-col items-center justify-end gap-2 text-[13px]',
+                  'flex h-11 flex-1 flex-col items-center justify-end gap-2 text-[13px] md:h-12',
                   searchFilter === filter ? 'font-bold text-[var(--ink)]' : 'font-medium text-[var(--muted)] hover:text-[var(--ink)]',
                 )}
               >
@@ -240,7 +240,7 @@ export function FeedPage() {
           </nav>
         ) : (
           <div className="flex flex-col border-b border-[var(--line)] md:flex-row md:items-center">
-            <nav className="-mx-5 flex overflow-x-auto px-2 [scrollbar-width:none] sm:-mx-8 sm:px-5 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden" aria-label="뉴스 분야">
+            <nav className="-mx-[18px] flex overflow-x-auto px-2 [scrollbar-width:none] sm:-mx-8 sm:px-5 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden" aria-label="뉴스 분야">
               {([null, ...NEWS_CATEGORIES] as const).map((category) => {
                 const active = !publishersTab && section === category
                 return (
@@ -342,7 +342,7 @@ export function FeedPage() {
                 {block.kind === 'headline' && blocks[index - 1]?.kind === 'headline' && <hr className="border-[var(--line)]/70" />}
                 {block.kind === 'headline'
                   ? <StoryHeadline story={block.story} />
-                  : <div className="grid grid-cols-2 gap-3.5 py-5 sm:gap-6">{block.stories.map((story) => <StoryPhotoCard key={story.story_key} story={story} />)}</div>}
+                  : <div className="grid grid-cols-2 gap-3 py-3.5 sm:gap-6 md:py-5">{block.stories.map((story) => <StoryPhotoCard key={story.story_key} story={story} />)}</div>}
               </div>
             ))}
             {storiesQuery.hasNextPage && (
@@ -392,17 +392,17 @@ function StoryLink({ article, className, children }: { article: ArticleSummary; 
 
 function Byline({ story }: { story: StorySummary }) {
   return (
-    <p className="mt-1.5 truncate text-xs text-[var(--muted)]">
+    <p className="mt-1.5 truncate text-[10.5px] leading-[14px] text-[var(--muted)] md:text-xs md:leading-4">
       {story.representative_article.publisher.name}
-      {story.publisher_count > 1 && <span> · {story.publisher_count}개 언론사</span>}
+      {story.publisher_count > 1 && <span className="text-[10px] md:text-xs"> · {story.publisher_count}개 언론사</span>}
     </p>
   )
 }
 
 function StoryHeadline({ story }: { story: StorySummary }) {
   return (
-    <StoryLink article={story.representative_article} className="py-4">
-      <h2 className="line-clamp-2 text-[17px] font-semibold leading-[26px] group-hover:underline group-hover:decoration-[var(--line)] group-hover:underline-offset-4">
+    <StoryLink article={story.representative_article} className="py-3.5 md:py-4">
+      <h2 className="line-clamp-2 text-[15.5px] font-semibold leading-[22px] md:text-[17px] md:leading-[26px] group-hover:underline group-hover:decoration-[var(--line)] group-hover:underline-offset-4">
         {story.representative_article.title}
       </h2>
       <Byline story={story} />
@@ -421,10 +421,10 @@ function StoryPhotoCard({ story }: { story: StorySummary }) {
           alt=""
           loading="lazy"
           onError={() => setFailed(true)}
-          className="mb-3 aspect-video w-full rounded-lg bg-[var(--inset)] object-cover"
+          className="mb-[9px] aspect-video w-full rounded-lg bg-[var(--inset)] object-cover md:mb-3"
         />
       )}
-      <h2 className="line-clamp-2 text-base font-semibold leading-6 group-hover:underline group-hover:decoration-[var(--line)] group-hover:underline-offset-4">
+      <h2 className="line-clamp-2 text-[14.5px] font-semibold leading-[21px] md:text-base md:leading-6 group-hover:underline group-hover:decoration-[var(--line)] group-hover:underline-offset-4">
         {article.title}
       </h2>
       <Byline story={story} />
@@ -452,10 +452,10 @@ function SearchResults({ filter, query, articles, isError, isFetchingNextPage, h
       {articles.map((article, index) => (
         <div key={article.id}>
           {index > 0 && <hr className="border-[var(--line)]/65" />}
-          <StoryLink article={article} className="py-4">
-            <h2 className="line-clamp-3 text-base font-semibold leading-6 group-hover:underline group-hover:decoration-[var(--line)] group-hover:underline-offset-4">{article.title}</h2>
-            <p className="mt-1.5 text-xs text-[var(--muted)]">{article.publisher.name} · {categoryLabel(article.category)}</p>
-            {article.search_excerpt && <p className="mt-1.5 line-clamp-2 text-[13px] leading-5 text-[var(--muted)]">{article.search_excerpt}</p>}
+          <StoryLink article={article} className="py-3.5 md:py-4">
+            <h2 className="line-clamp-3 text-[15.5px] font-semibold leading-[22px] md:text-base md:leading-6 group-hover:underline group-hover:decoration-[var(--line)] group-hover:underline-offset-4">{article.title}</h2>
+            <p className="mt-[5px] text-[11px] leading-4 text-[var(--muted)] md:mt-1.5 md:text-xs">{article.publisher.name} · {categoryLabel(article.category)}</p>
+            {article.search_excerpt && <p className="mt-[5px] line-clamp-2 text-xs leading-[18px] text-[var(--muted)] md:mt-1.5 md:text-[13px] md:leading-5">{article.search_excerpt}</p>}
           </StoryLink>
         </div>
       ))}
@@ -492,7 +492,7 @@ function FeedMessage({ title, detail, action, onAction }: { title: string; detai
       <p className="text-[13px] leading-5 text-[var(--muted)]">{detail}</p>
       {action && onAction && (
         <button type="button" onClick={onAction}
-          className="mt-1 rounded-full border border-[var(--line)] px-4 py-2 text-[13px] font-medium hover:bg-[var(--inset)]">
+          className="mt-1 rounded-full border border-[var(--line)] px-4 py-2.5 text-[13px] font-medium hover:bg-[var(--inset)]">
           {action}
         </button>
       )}

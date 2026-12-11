@@ -22,7 +22,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className={cn('min-h-screen bg-[var(--bg)] text-[var(--ink)]', !reading && 'pb-[calc(60px+env(safe-area-inset-bottom))] md:pb-0')}>
       <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--bg)]/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1200px] items-center px-5 sm:px-8 md:h-16">
-          <Link to="/" className="text-[20px] font-bold tracking-[-0.03em]">
+          <Link to="/" className="font-serif text-[18px] font-bold tracking-[-0.4px] md:font-sans md:text-[20px] md:tracking-[-0.03em]">
             FrameLESS
           </Link>
           <nav className="ml-10 hidden h-full items-center gap-6 md:flex" aria-label="주요 메뉴">

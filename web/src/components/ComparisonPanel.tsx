@@ -50,7 +50,7 @@ export function ComparisonPanel({ finding, article }: { finding: Finding; articl
         return (
           <section key={index} aria-label={bucketTitle(heading)} className={cn('pb-5', index > 0 && 'border-t border-[var(--line)]/70 pt-5')}>
             <div className="mb-2 flex items-center gap-2">
-              <h3 className="flex-1 text-xs font-semibold text-[var(--ink)]">{bucketTitle(heading)}</h3>
+              <h3 className="flex-1 text-xs font-semibold leading-[19px] text-[var(--ink)] lg:leading-4">{bucketTitle(heading)}</h3>
               <span className="text-[11px] text-[var(--muted)]">{count}곳</span>
             </div>
             {bucket.map((section) => section.versions.flatMap((v) => v.pages).map((i) => (
@@ -72,14 +72,14 @@ export function ComparisonPanel({ finding, article }: { finding: Finding; articl
 function CurrentReference({ finding, article, section }: { finding: Finding; article: ArticleDetail; section?: GlanceSection }) {
   const membership = !section || section.kind === 'BASE' ? '' : section.kind === 'GROUP' ? stanceLabel(section.stance) : section.headline
   return (
-    <div className="mb-6 rounded-xl bg-[var(--inset)] px-4 py-4" data-testid="comparison-current-reference">
-      <div className="flex items-center gap-2">
-        <PublisherLogo publisher={article.publisher} size={22} />
+    <div className="mb-6 rounded-xl bg-[var(--inset)] px-3.5 pb-[31px] pt-5 lg:px-4 lg:py-4" data-testid="comparison-current-reference">
+      <div className="flex items-center gap-[7px] lg:gap-2">
+        <PublisherLogo publisher={article.publisher} size={23} />
         <span className="text-[11px] text-[var(--muted)]">{article.publisher.name} · 현재 기사</span>
       </div>
-      <p className="mt-2.5 text-[17px] font-medium leading-7 text-[var(--ink-diff)]">“{finding.source.marker.text}”</p>
-      {membership && <p className="mt-1.5 text-[11px] text-[var(--muted)]">{membership}</p>}
-      {finding.explanation.trim() && <p className="mt-2 text-xs leading-5 text-[var(--muted)]">{finding.explanation}</p>}
+      <p className="mt-[9px] text-[17px] font-medium leading-[27px] text-[var(--ink-diff)] lg:mt-2.5 lg:leading-7">“{finding.source.marker.text}”</p>
+      {membership && <p className="mt-[7px] text-[11px] leading-[18px] text-[var(--muted)] lg:mt-1.5 lg:leading-4">{membership}</p>}
+      {finding.explanation.trim() && <p className="mt-[9px] text-xs leading-[21px] text-[var(--muted)] lg:mt-2 lg:leading-5">{finding.explanation}</p>}
     </div>
   )
 }
@@ -102,8 +102,8 @@ function WordingRow({ page, section, active, onToggle }: {
       >
         <span className={cn('h-[21px] w-[3px] shrink-0 rounded-full', active ? 'bg-[var(--ink-diff)]' : 'bg-transparent')} />
         <PublisherLogo publisher={page.publisher} size={25} />
-        <span className="grid min-w-0 flex-1 gap-0.5">
-          <span className="text-[11px] text-[var(--muted)]">{page.publisher.name}</span>
+        <span className="grid min-w-0 flex-1 gap-[3px] lg:gap-0.5">
+          <span className="text-[11px] leading-4 text-[var(--muted)]">{page.publisher.name}</span>
           <span className={cn('text-[15px] leading-6', active ? 'font-medium text-[var(--ink-diff)]' : 'text-[var(--ink)]')}>{phrase}</span>
         </span>
         {active ? <ChevronDown size={15} className="text-[var(--muted)]" /> : <ChevronRight size={15} className="text-[var(--muted)]" />}
@@ -125,7 +125,7 @@ function ComparisonDetail({ page, headline }: { page: ComparisonArticle; headlin
     return { start: evidence.marker.start_in_sentence, end: evidence.marker.end_in_sentence }
   })()
   return (
-    <div className="animate-in mb-2.5 mt-0.5 rounded-xl bg-[var(--inset)] p-4" data-testid="comparison-inline-detail">
+    <div className="animate-in mb-2.5 mt-0.5 rounded-xl bg-[var(--inset)] p-3.5 lg:p-4" data-testid="comparison-inline-detail">
       {headline && <p className="mb-2 text-xs font-semibold leading-5 text-[var(--ink)]">{headline}</p>}
       {text && (
         <p className="whitespace-pre-wrap text-[13px] leading-[23px] text-[var(--ink)]" data-testid="comparison-excerpt">
@@ -136,7 +136,7 @@ function ComparisonDetail({ page, headline }: { page: ComparisonArticle; headlin
           </> : text}
         </p>
       )}
-      {reason && <p className={cn('text-xs leading-5 text-[var(--muted)]', text && 'mt-2.5')}>{reason}</p>}
+      {reason && <p className={cn('text-xs leading-[21px] text-[var(--muted)] lg:leading-5', text && 'mt-2.5')}>{reason}</p>}
       <p className="mt-3 line-clamp-2 text-[11px] leading-[18px] text-[var(--muted)]">{page.title}</p>
       <div className="mt-1.5 flex items-center gap-4">
         {evidence && (

@@ -61,11 +61,11 @@ export function HomeHighlightLines({ token, viewerId }: { token?: string; viewer
 export function ReadingGuideCard({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick}
-      className="mt-4 flex w-full items-center gap-3 rounded-[15px] bg-[var(--inset)] px-4 py-3.5 text-left hover:brightness-[0.98]">
+      className="mt-4 flex w-full items-center gap-[11px] rounded-[15px] bg-[var(--inset)] px-3.5 py-[13px] text-left hover:brightness-[0.98] md:gap-3 md:px-4 md:py-3.5">
       <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--tint-diff)] text-[var(--ink-diff)]"><BookOpen size={18} /></span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] font-bold">FrameLESS로 기사 읽기</span>
-        <span className="block text-xs text-[var(--muted)]">보라색 표현을 누르면 다른 보도의 표현을 함께 볼 수 있어요.</span>
+        <span className="block text-[12.5px] font-bold md:text-[13px]">FrameLESS로 기사 읽기</span>
+        <span className="block text-[10.5px] text-[var(--muted)] md:text-xs">보라색 표현을 누르면 다른 보도의 표현을 함께 볼 수 있어요.</span>
       </span>
       <ChevronRight size={20} className="text-[var(--muted)]" />
     </button>

@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* Tailwind's font-sans follows the page font below, so it changes with it on phones. */
+@theme inline {
+  --font-sans: var(--font-ui);
+}
+@theme {
+  --font-serif: "Noto Serif KR", "Nanum Myeongjo", "Batang", "AppleMyungjo", ui-serif, Georgia, serif;
+}
+
 /* The Android app's light colours (android/.../ui/theme/Theme.kt and FrameLessStyle.kt `Fl`). */
 :root {
   --bg: #ffffff;
@@ -30,7 +38,8 @@
   color: var(--ink);
   background: var(--bg);
   color-scheme: light;
-  font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+  --font-ui: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-ui);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -87,10 +96,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 a { color: inherit; text-decoration: none; }
 
-.font-serif {
-  font-family: "Noto Serif KR", "Nanum Myeongjo", "Batang", "AppleMyungjo", ui-serif, Georgia, serif;
-}
-
 .nav-link {
   display: flex;
   height: 100%;
@@ -111,12 +116,11 @@ a { color: inherit; text-decoration: none; }
   font-weight: 700;
 }
 
-/* The reader body: the app's serif 16/29, a little larger on wide screens. */
+/* The reader body: the app's sans 15/27 on phones; serif 17 on wider screens. */
 .article-body {
   color: var(--ink);
-  font-family: "Noto Serif KR", "Nanum Myeongjo", "Batang", "AppleMyungjo", ui-serif, Georgia, serif;
-  font-size: 16px;
-  line-height: 1.82;
+  font-size: 15px;
+  line-height: 27px;
 }
 
 .animate-in { animation: fade-in 180ms ease-out; }
@@ -133,8 +137,13 @@ a { color: inherit; text-decoration: none; }
 
 ::selection { background: var(--marker-selected); color: var(--ink); }
 
+/* On phones, the app's FontFamily.Default: the phone's own system font instead of Pretendard. */
+@media (max-width: 767.98px) {
+  :root { --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Roboto, "Noto Sans KR", sans-serif; }
+}
+
 @media (min-width: 768px) {
-  .article-body { font-size: 17px; }
+  .article-body { font-family: var(--font-serif); font-size: 17px; line-height: 1.82; }
 }
 
 @media (prefers-reduced-motion: reduce) {

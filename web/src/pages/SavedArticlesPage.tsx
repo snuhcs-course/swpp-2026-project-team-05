@@ -24,9 +24,9 @@ export function SavedArticlesPage() {
   return (
     <AppShell>
       <main className="mx-auto w-full max-w-[760px] px-5 sm:px-8">
-        <header className="flex items-center gap-2 border-b border-[var(--line)] py-[18px]">
-          <Bookmark size={19} fill="currentColor" className="text-[var(--accent)]" aria-hidden />
-          <h1 className="text-lg font-bold">저장한 기사</h1>
+        <header className="flex items-center gap-2 border-b border-[var(--line)] py-3.5 md:py-[18px]">
+          <Bookmark size={19} fill="currentColor" className="text-[var(--accent)] max-md:hidden" aria-hidden />
+          <h1 className="text-[25px] font-extrabold md:text-lg md:font-bold">저장한 기사</h1>
         </header>
 
         {savedQuery.isLoading && <LoadingList />}
@@ -39,7 +39,7 @@ export function SavedArticlesPage() {
 
         {!savedQuery.isLoading && !savedQuery.isError && articles.length === 0 && (
           <SavedMessage title="아직 저장한 기사가 없어요" detail="기사의 북마크 버튼을 누르면 이곳에서 다시 읽을 수 있어요.">
-            <Link to="/" className="mt-1 rounded-full border border-[var(--line)] px-4 py-2 text-[13px] font-medium hover:bg-[var(--inset)]">
+            <Link to="/" className="mt-1 rounded-full border border-[var(--line)] px-4 py-2.5 text-[13px] font-medium hover:bg-[var(--inset)]">
               기사 둘러보기
             </Link>
           </SavedMessage>
@@ -87,7 +87,7 @@ function SavedMessage({ title, detail, children }: { title: string; detail: stri
 function ActionButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" onClick={onClick}
-      className="mt-1 rounded-full border border-[var(--line)] px-4 py-2 text-[13px] font-medium hover:bg-[var(--inset)]">
+      className="mt-1 rounded-full border border-[var(--line)] px-4 py-2.5 text-[13px] font-medium hover:bg-[var(--inset)]">
       {children}
     </button>
   )
