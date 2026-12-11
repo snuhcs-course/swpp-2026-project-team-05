@@ -138,7 +138,7 @@ internal fun ImportScreen(
             listOf(
                 "어느 언론사가 옳은지 판정하지 않아요",
                 "점수나 정치 성향 라벨을 붙이지 않아요",
-                "모든 문장은 기사 제목과 원문 링크로 확인할 수 있어요"
+                "기사 제목과 인용된 문장으로 근거를 확인할 수 있어요"
             ).forEach {
                 Row(modifier = Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = Modifier.size(4.dp).background(Fl.Muted, RoundedCornerShape(50)))

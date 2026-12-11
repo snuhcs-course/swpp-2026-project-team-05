@@ -69,7 +69,7 @@ It extends the shared API without adding a Web reaction interface.
 - Category navigation
 - Stable cursor pagination
 - Full stored article title and body
-- Original publisher, publication time, category, and source link
+- Original publisher, publication time and category; canonical source URL retained as provenance
 - Stored analysis in the Reader: optional marker overlay on Android and a persistent analysis rail on Web
 - Exact title/body highlights for stored findings
 - Source-only finding explanations
@@ -287,7 +287,8 @@ Common Reader behavior:
 
 - render the exact stored title/body;
 - preserve paragraph breaks;
-- show publisher, publication time, category, and original link.
+- show publisher, publication time and category. Android does not expose an
+  external-original action; canonical URLs remain stored as provenance.
 
 Android analysis behavior:
 

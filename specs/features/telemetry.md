@@ -71,7 +71,7 @@ compatibility code; that flow has no ordinary-user navigation entry.
 | `analysis_view` | an article's analysis has loaded | `findings`, `with_comparison` (counts), `economic` (flag), `publisher` (publisher code), `ms` |
 | `comparison_open` | the comparison sheet opens for a finding | `pages` (count) |
 | `comparison_page` | the reader moves to a later page of a comparison | `page`, `pages` |
-| `original_open` | 원 기사 바로가기 is tapped | `from`: reader, comparison |
+| `original_open` | Historical event only; current Android has no external-original action | `from`: reader, comparison |
 | `economic_card_view` | an economy article's lens card is shown | `stance`: FAVOR, AGAINST, CONCERN, OPTIMISM, NEUTRAL, NONE |
 | `other_outlet_open` | an article is opened from the other-outlets table | — |
 | `save_toggle` | saving or removing succeeds | `saved` (flag) |
@@ -106,7 +106,7 @@ user-days and triages every crash, instead of claiming a rate (Week 11-2, "What 
 | User story | Completion | Time on task | Errors |
 | --- | --- | --- | --- |
 | See how other outlets wrote the same content | sessions with `comparison_open` after `article_open` ÷ sessions with `article_open` | seconds from `article_open` to `comparison_open` | `api_error` where analysis |
-| Check the source article | `original_open` (from comparison) ÷ `comparison_open` | seconds from `comparison_open` to `original_open` | — |
+| Check the source article (historical builds only) | `original_open` (from comparison) ÷ `comparison_open` | seconds from `comparison_open` to `original_open` | — |
 | Find an article by search | sessions with `article_open` (source search) after `search_submit` ÷ sessions with `search_submit` | seconds from `search_submit` to that `article_open` | `search_result` 0, `api_error` where search |
 | Save an article | `save_toggle` ÷ (`save_toggle` + `api_error` where save) | — | `api_error` where save |
 
@@ -117,7 +117,7 @@ user-days and triages every crash, instead of claiming a rate (Week 11-2, "What 
 | Comparison engagement | `comparison_open` ÷ `article_open` | readers look at how other outlets wrote it, not only at the article |
 | Comparison depth | `comparison_page` per `comparison_open` | readers go past the first compared outlet |
 | Outlet diversity | distinct `analysis_view.publisher` per user per day | reading is not confined to one outlet |
-| Source checking | `original_open` (from comparison) ÷ `comparison_open` | readers check the original article behind a comparison |
+| Source checking (historical builds only) | `original_open` (from comparison) ÷ `comparison_open` | not a current Android release metric |
 | Economic lens use | `economic_card_view`, `other_outlet_open` | readers use the stance summary and the other-outlets table |
 
 ## Verification before the alpha

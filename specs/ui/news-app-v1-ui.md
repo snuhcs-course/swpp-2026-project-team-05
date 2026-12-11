@@ -52,7 +52,7 @@ Visual rules:
 
 - Android UI icons use the shared Lucide SVG/vector family: one 24-unit grid,
   rounded strokes, theme-aware tint, and consistent optical sizes. Search,
-  save, back/close, expansion, source links and comparison navigation use
+  save, back/close, expansion and comparison navigation use
   drawable assets instead of text arrows or individually drawn Canvas glyphs.
   Keep operable controls accessible and preserve their existing destinations.
 - The Home trend heading has no decorative `i` badge without an information
@@ -508,7 +508,6 @@ are restored when search closes.
 │  언론사 · 발행 시각 · 정치            │
 │                                      │
 │  기사 제목                            │
-│  원문 보기                            │
 │──────────────────────────────────────│
 │                                      │
 │  기사 전문이 일반 뉴스 기사처럼        │
@@ -529,7 +528,6 @@ are restored when search closes.
 │  언론사 · 발행 시각 · 정치            │
 │                                      │
 │  기사 [제목 표현]                     │
-│  원문 보기                            │
 │──────────────────────────────────────│
 │  일반 본문 내용...                    │
 │                                      │
@@ -556,7 +554,8 @@ Reader behavior:
   position replaces only the dock annotation; scrolling never opens a sheet.
   Web marker taps continue to select the finding in the persistent analysis rail.
 - Updating the dock or opening and closing the comparison sheet preserves source Reader position.
-- `원문 보기` opens the canonical source externally.
+- Android has no external-original button in Reader or comparison surfaces.
+  Canonical URLs remain stored for provenance; in-app reading and attribution remain.
 
 Confirmed source summaries and captions use compact secondary typography, with
 source text and analysis markers preserved; see
@@ -597,8 +596,8 @@ Do not describe the article as neutral.
 - The dock always contains one finding. It initially uses the first title
   finding, otherwise the first body finding, and retains the current annotation
   through gaps between analyzed sentences.
-- During a real user scroll, a 30 dp low-contrast accent tick at the right edge
-  marks the 55% anchor. Do not draw a full-width reading line.
+- The 55% automatic-selection anchor is internal. Do not draw an anchor tick
+  or reading line; removing its decoration does not change selection geometry.
 - A direct marker tap updates the dock immediately. Automatic selection is
   Android-only and follows the eligibility and user-scroll rules
   in [`../features/scroll-synced-analysis-peek.md`](../features/scroll-synced-analysis-peek.md).
@@ -960,6 +959,7 @@ The UI is complete when:
 - valid compared publishers page horizontally while their articles scroll vertically;
 - the fixed annotation dock can follow the reading position without
   covering the article, resizing, interrupting fast scrolling, or requiring dragging;
-- original links, publisher, publication time, and attribution remain visible;
+- publisher, publication time, and attribution remain visible; Android has no
+  external-original action, while stored canonical URLs and Web behavior remain unchanged;
 - ordinary users never encounter URL input or internal diagnostics;
 - required Compose, accessibility, and end-to-end UI tests pass.

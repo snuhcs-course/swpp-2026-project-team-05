@@ -26,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,7 +60,6 @@ import com.swpp.team5.frameless.ui.theme.HRule
 import com.swpp.team5.frameless.ui.theme.OutlinedPill
 import com.swpp.team5.frameless.ui.theme.SectionTitle
 import com.swpp.team5.frameless.ui.theme.SegmentedPills
-import com.swpp.team5.frameless.ui.theme.SourceLink
 import com.swpp.team5.frameless.ui.theme.TagPill
 
 /** 이 폭 이상이면 split view (폴더블 펼침, 태블릿, 가로 모드). S23 세로(약 360dp)는 탭으로 간다. */
@@ -259,7 +257,6 @@ private fun LegendSwatch(color: Color, label: String) {
 
 @Composable
 private fun NoMatchState(model: ComparisonModel, onRetry: () -> Unit, onShowAnyway: () -> Unit) {
-    val uriHandler = LocalUriHandler.current
     val analysis = model.analysis
     Box(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -301,7 +298,6 @@ private fun NoMatchState(model: ComparisonModel, onRetry: () -> Unit, onShowAnyw
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    model.input.url?.let { SourceLink(onClick = { uriHandler.openUri(it) }) }
                 }
                 if (analysis.relatedWithoutMatches.isNotEmpty()) {
                     Caption("찾은 비교 기사")
@@ -331,7 +327,6 @@ private fun InputArticlePane(
     showSelection: Boolean,
     onSentence: (InputSentence) -> Unit
 ) {
-    val uriHandler = LocalUriHandler.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -344,7 +339,6 @@ private fun InputArticlePane(
             Spacer(modifier = Modifier.width(6.dp))
             Text("입력 기사", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink)
             Spacer(modifier = Modifier.weight(1f))
-            model.input.url?.let { url -> SourceLink(onClick = { uriHandler.openUri(url) }) }
         }
         Text(
             text = model.input.title,
@@ -521,7 +515,6 @@ private fun QuestionDetail(model: ComparisonModel, q: QuestionView) {
 /** 주장 단위 묶음 (서버 comparison.issues) */
 @Composable
 private fun IssueDetail(model: ComparisonModel, issue: IssueView, showInput: Boolean) {
-    val uriHandler = LocalUriHandler.current
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Caption("주장 ${two(issue.index + 1)} / ${two(model.issues.size)}")
@@ -533,7 +526,6 @@ private fun IssueDetail(model: ComparisonModel, issue: IssueView, showInput: Boo
     if (showInput) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             WeightedTitle("입력 기사")
-            model.input.url?.let { SourceLink(onClick = { uriHandler.openUri(it) }) }
         }
         Caption(model.input.title)
         if (issue.inputQuotes.isEmpty()) EmptyState("이 주장에 연결된 입력 기사 문장이 없어요.")
@@ -557,7 +549,6 @@ private fun IssueDetail(model: ComparisonModel, issue: IssueView, showInput: Boo
             issue.notFound.forEach { a ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(a.title, fontSize = 12.sp, color = Fl.Ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    a.url?.let { SourceLink(onClick = { uriHandler.openUri(it) }) }
                 }
             }
         }

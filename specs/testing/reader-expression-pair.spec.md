@@ -54,9 +54,9 @@ restyle.
   in the sheet. `이 기사 읽기` closes the sheet and
   passes the unchanged article, including its full body and evidence.\
   Tested by: `com.swpp.team5.frameless.ui.screens.ExpressionPairInstrumentedTest.comparisonSheetKeepsInAppReadingAndOmitsExternalLink`
-- [Acceptance] The ordinary Reader retains its publisher-original link below
-  the article title.\
-  Tested by: `com.swpp.team5.frameless.ui.screens.NewsScreensInstrumentedTest.readerKeepsPublisherOriginalLinkOutsideComparisonSheet`
+- [Acceptance] The ordinary Android Reader omits the external-original action and keeps
+  the article body readable.\
+  Tested by: `com.swpp.team5.frameless.ui.screens.NewsScreensInstrumentedTest.readerOmitsExternalOriginalLinkAndKeepsArticleBody`
 - [Acceptance] The sheet uses its content height rather than reserving an empty
   full-screen article-reading region; overflowing comparison content remains
   scrollable and navigation does not cover its final controls.\
