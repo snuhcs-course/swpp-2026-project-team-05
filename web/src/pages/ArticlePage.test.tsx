@@ -386,7 +386,7 @@ describe('ArticlePage frame and issue view', () => {
     } satisfies Analysis)
   })
 
-  it('shows the event and this article\'s frame on top and the issues across outlets at the bottom', async () => {
+  it('shows the event and this article\'s frame on top, with no issue table at the bottom', async () => {
     renderPage()
 
     const header = await screen.findByRole('region', { name: '프레임' })
@@ -394,22 +394,11 @@ describe('ArticlePage frame and issue view', () => {
     expect(within(header).getByText('야당')).toBeInTheDocument()
     expect(within(header).getByText('“야당은 반발했다”')).toBeInTheDocument()
     expect(within(header).queryByText(`“${sentence}”`)).not.toBeInTheDocument()
-
-    const issues = screen.getByRole('region', { name: '다른 언론은 이 사건을 어떻게 볼까' })
-    expect(within(issues).getAllByRole('heading', { level: 3 }).map((h) => h.textContent))
-      .toEqual(['법안 처리 절차는 정당했나?', '야당의 필리버스터는 적절했나?'])  // an issue nobody takes a side on is left out
-    const own = within(issues).getByText('이 기사')
-    expect(own.parentElement).toHaveTextContent('일방 처리')
-    expect(within(issues).getByRole('link', { name: '나일보' })).toHaveAttribute('href', '/articles/b-1')
-    expect(within(issues).getByText('(여당)')).toBeInTheDocument()
-    expect(within(issues).getAllByRole('link', { name: '다방송' })[0]).toHaveAttribute('href', '/articles/c-1')
-    expect(within(issues).getByText(/사실만 전함/)).toBeInTheDocument()
-    for (const gone of ['“통과시켰다”', '국회가 법안을 처리했다']) {
-      expect(within(issues).queryByText(gone)).not.toBeInTheDocument()
-    }
+    expect(screen.queryByRole('region', { name: '다른 언론은 이 사건을 어떻게 볼까' })).not.toBeInTheDocument()
+    expect(screen.queryByText('법안 처리 절차는 정당했나?')).not.toBeInTheDocument()
   })
 
-  it('keeps the economic lens on top for an economy article and lists the issues under another title', async () => {
+  it('keeps the economic lens on top for an economy article, with no issue table', async () => {
     const lens: EconomicLens = { event: '가계빚 증가폭 둔화', views: [], others: [] }
     vi.mocked(api.article).mockResolvedValue({ ...article, body, category: 'ECONOMY' })
     vi.mocked(api.analysis).mockResolvedValue({
@@ -420,7 +409,6 @@ describe('ArticlePage frame and issue view', () => {
     expect(await screen.findByRole('region', { name: '경제 관점' })).toBeInTheDocument()
     expect(screen.getByText('이 기사에서는 시각을 읽어내지 못했어요.')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: '프레임' })).not.toBeInTheDocument()
-    const issues = screen.getByRole('region', { name: '쟁점별로 본 다른 보도' })
-    expect(within(issues).getByText('법안 처리 절차는 정당했나?')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: '쟁점별로 본 다른 보도' })).not.toBeInTheDocument()
   })
 })

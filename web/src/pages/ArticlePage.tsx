@@ -11,7 +11,7 @@ import { ComparisonPanel } from '../components/ComparisonPanel'
 import { PublisherLogo } from '../components/PublisherLogo'
 import { SaveArticleButton } from '../components/SaveArticleButton'
 import { useQualifiedRead } from '../hooks/useQualifiedRead'
-import type { Analysis, EconomicLens, Finding, FrameLens, IssueView, OutletRef, ViewCard } from '../lib/types'
+import type { Analysis, EconomicLens, Finding, FrameLens, OutletRef, ViewCard } from '../lib/types'
 import { api } from '../lib/api'
 import { articleOrigin, comparisonFocus } from '../lib/navigation'
 import { getPreferences, setPreferences, usePreferences } from '../lib/preferences'
@@ -269,64 +269,6 @@ function FrameLensCard({ lens }: { lens: FrameLens }) {
   )
 }
 
-/** Outlets linked to their articles; an outlet whose position comes from words it quotes names the speaker. */
-function OutletLinks({ outlets }: { outlets: (OutletRef & { voice?: string | null })[] }) {
-  return (
-    <span className="flex flex-wrap gap-x-3 gap-y-1">
-      {outlets.map((o) => (
-        <span key={o.article_id} className="inline-flex items-center gap-1.5 text-xs">
-          <PublisherLogo publisher={o.publisher} size={18} />
-          <Link to={`/articles/${o.article_id}`} className="font-medium text-[var(--ink2)] underline-offset-4 hover:underline">
-            {o.publisher.name}
-          </Link>
-          {o.voice && <span className="text-[var(--muted)]">({o.voice})</span>}
-        </span>
-      ))}
-    </span>
-  )
-}
-
-/** One issue: each position with the outlets taking it (this article's position tagged), then the outlets that only
- * report the facts. */
-function IssueBlock({ issue }: { issue: IssueView }) {
-  return (
-    <article className="grid gap-3 py-5">
-      <h3 className="text-[15px] font-semibold leading-6">{issue.question}</h3>
-      <ul className="grid gap-2.5">
-        {issue.positions.map((p) => (
-          <li key={p.label} className={cn('grid gap-1 border-l-2 pl-3', p.is_own ? 'border-[var(--ink-diff)]' : 'border-[var(--line)]')}>
-            <span className="text-sm leading-5">
-              {p.label}
-              {p.is_own && <span className="ml-2 rounded-full bg-[var(--tint-diff)] px-2 py-0.5 align-middle text-[10px] font-semibold text-[var(--ink-diff)]">이 기사</span>}
-            </span>
-            {p.outlets.length > 0 && <OutletLinks outlets={p.outlets} />}
-          </li>
-        ))}
-      </ul>
-      {issue.fact_only_outlets.length > 0 && (
-        <p className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-          사실만 전함 <OutletLinks outlets={issue.fact_only_outlets} />
-        </p>
-      )}
-    </article>
-  )
-}
-
-/** Issue by issue, how the outlets on the same event stand: only issues on which some outlet takes a position. */
-function FrameOtherOutlets({ lens, title = '다른 언론은 이 사건을 어떻게 볼까' }: { lens: FrameLens; title?: string }) {
-  const issues = lens.issues.filter((issue) => issue.positions.length > 0)
-  if (!issues.length) return null
-  return (
-    <section className="mt-12 border-t border-[var(--line)] pt-6" aria-label={title}>
-      <h2 className="text-base font-semibold">{title}</h2>
-      <p className="mt-1 text-xs text-[var(--muted)]">{lens.event}</p>
-      <div className="mt-1 divide-y divide-[var(--line)]/70">
-        {issues.map((issue) => <IssueBlock key={issue.question} issue={issue} />)}
-      </div>
-    </section>
-  )
-}
-
 /** The reader's analysis status line (android AnalysisNotice); null when the findings speak for themselves. */
 function analysisNotice({ loading, failed, stale, analysis, fromComparison }: {
   loading: boolean; failed: boolean; stale: boolean; analysis?: Analysis; fromComparison: boolean
@@ -523,9 +465,7 @@ export function ArticlePage() {
                 focus={focus?.scope === 'BODY' ? { start: focus.start, end: focus.end } : null}
                 className="article-body"
               />
-              <ArticleReactionSection articleId={article.id} token={token} viewerId={viewerId} />
-              {frame &&<FrameOtherOutlets lens={frame} title={economic ? '쟁점별로 본 다른 보도' : undefined} />}
-            </div>
+              <ArticleReactionSection articleId={article.id} token={token} viewerId={viewerId} />            </div>
           </article>
 
           {sheetOpen && <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setSheetOpen(false)} aria-hidden />}
