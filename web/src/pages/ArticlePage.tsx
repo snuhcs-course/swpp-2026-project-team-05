@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, LoaderCircle } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, LoaderCircle, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
@@ -17,6 +17,11 @@ import { articleOrigin, comparisonFocus } from '../lib/navigation'
 import { getPreferences, setPreferences, usePreferences } from '../lib/preferences'
 import { segmentText, sourceRange, validBodyFormatting, type HighlightRange } from '../lib/text'
 import { categoryLabel, cn, economicStanceLabel, findingCategoryLabel, formatDate } from '../lib/utils'
+
+/** Below Tailwind's lg breakpoint the comparison sits under the article, so a tap opens it as a sheet instead. */
+function isNarrow() {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 1023.98px)').matches
+}
 
 const VIEW_SENTENCE = 'economic-sentence:'
 const VIEW_PHRASE = 'economic-phrase:'
@@ -366,6 +371,15 @@ export function ArticlePage() {
   const titleEconomic = useMemo(() => [...economicRanges(economic, 'TITLE'), ...frameRanges(frameHeader, 'TITLE')], [economic, frameHeader])
   const bodyEconomic = useMemo(() => [...economicRanges(economic, 'BODY'), ...frameRanges(frameHeader, 'BODY')], [economic, frameHeader])
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // On a phone the comparison opens as a bottom sheet over the article (android annotation dock).
+  // Kept per article, so opening another article from the sheet starts with it closed.
+  const [sheetFor, setSheetFor] = useState<string | null>(null)
+  const sheetOpen = sheetFor === id
+  const setSheetOpen = (open: boolean) => setSheetFor(open ? id : null)
+  const selectFinding = (findingId: string) => {
+    setSelectedId(findingId)
+    if (isNarrow()) setSheetOpen(true)
+  }
   const [showMarks, setShowMarks] = useState(() => getPreferences().analysisDefault)
   const focus = comparisonFocus(location.state, id)
 
@@ -413,7 +427,7 @@ export function ArticlePage() {
   const finishCoach = useCallback(() => setPreferences({ readerCoachSeen: true }), [])
   const openCoachFinding = () => {
     if (!coachFinding) return
-    setSelectedId(coachFinding.id)
+    selectFinding(coachFinding.id)
     setCoach({ articleId: id, step: 'ANNOTATION_DOCK' })
   }
 
@@ -446,8 +460,8 @@ export function ArticlePage() {
     <AppShell>
       <main className="mx-auto max-w-[1200px] px-5 sm:px-8">
         <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_400px]">
-          <article className="min-w-0 py-8 lg:py-10">
-            <button type="button" onClick={goBack} className="mb-8 inline-flex items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]">
+          <article className="min-w-0 py-5 sm:py-8 lg:py-10">
+            <button type="button" onClick={goBack} className="mb-5 inline-flex sm:mb-8 items-center gap-1.5 text-sm text-[var(--muted)] hover:text-[var(--ink)]">
               <ArrowLeft size={16} /> {backLabel}
             </button>
             <div className="mx-auto max-w-[680px]">
@@ -470,10 +484,10 @@ export function ArticlePage() {
                   text={article.title}
                   findings={titleFindings}
                   selectedId={selectedFinding?.id ?? null}
-                  onSelect={setSelectedId}
+                  onSelect={selectFinding}
                   economic={titleEconomic}
                   focus={focus?.scope === 'TITLE' ? { start: focus.start, end: focus.end } : null}
-                  className="font-serif text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.3] tracking-[-0.02em]"
+                  className="font-serif text-[clamp(1.5rem,2.6vw,2.25rem)] font-bold leading-[1.3] tracking-[-0.02em]"
                 />
                 <div className="mt-5 flex items-center gap-3 border-b border-[var(--line)] pb-5">
                   <SaveArticleButton articleId={article.id} isSaved={article.is_saved} />
@@ -504,7 +518,7 @@ export function ArticlePage() {
                 formatting={article.body_formatting}
                 findings={bodyFindings}
                 selectedId={selectedFinding?.id ?? null}
-                onSelect={setSelectedId}
+                onSelect={selectFinding}
                 economic={bodyEconomic}
                 focus={focus?.scope === 'BODY' ? { start: focus.start, end: focus.end } : null}
                 className="article-body"
@@ -514,7 +528,15 @@ export function ArticlePage() {
             </div>
           </article>
 
-          <aside className="border-t border-[var(--line)] py-8 lg:border-t-0 lg:py-10" aria-label="다른 보도와 비교">
+          {sheetOpen && <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setSheetOpen(false)} aria-hidden />}
+          <aside
+            className={cn(
+              'border-t border-[var(--line)] py-8 lg:border-t-0 lg:py-10',
+              sheetOpen && 'sheet-in max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[75vh] max-lg:overflow-y-auto max-lg:rounded-t-2xl max-lg:border-x-0 max-lg:bg-[var(--card)] max-lg:px-5 max-lg:pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-lg:pt-2 max-lg:shadow-2xl',
+            )}
+            aria-label="다른 보도와 비교"
+          >
+            {sheetOpen && <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--line)] lg:hidden" aria-hidden />}
             <div data-coach="comparison" className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-[var(--line)] lg:bg-[var(--card)] lg:px-5 lg:py-5">
               <div className="mb-4 flex items-center gap-2">
                 <h2 className="flex-1 text-base font-semibold">다른 보도와 비교</h2>
@@ -535,6 +557,14 @@ export function ArticlePage() {
                     aria-label="다음 표현"
                   ><ChevronRight size={17} /></button>
                 </>}
+                {sheetOpen && (
+                  <button
+                    type="button"
+                    className="grid size-8 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--inset)] hover:text-[var(--ink)] lg:hidden"
+                    onClick={() => setSheetOpen(false)}
+                    aria-label="비교 닫기"
+                  ><X size={17} /></button>
+                )}
               </div>
               {notice && (
                 <p className="mb-4 flex items-start gap-2 rounded-xl bg-[var(--inset)] px-4 py-3 text-xs leading-5 text-[var(--muted)]" data-testid="analysis-notice">

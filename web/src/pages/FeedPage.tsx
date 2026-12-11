@@ -187,9 +187,9 @@ export function FeedPage() {
     <AppShell>
       <div className="mx-auto w-full max-w-[1200px] gap-12 px-5 sm:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_320px]">
       <main className="min-w-0">
-        <div className="flex items-center gap-6 pb-3 pt-8">
-          <h1 className="text-[28px] font-extrabold tracking-[-0.02em]">뉴스</h1>
-          <form className="relative ml-auto w-full max-w-sm" role="search" onSubmit={submitSearch}>
+        <div className="flex flex-col gap-3 pb-2 pt-4 sm:flex-row sm:items-center sm:gap-6 sm:pb-3 sm:pt-8">
+          <h1 className="shrink-0 whitespace-nowrap text-[25px] font-extrabold tracking-[-0.02em] sm:text-[28px]">뉴스</h1>
+          <form className="relative w-full sm:ml-auto sm:max-w-sm" role="search" onSubmit={submitSearch}>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" size={17} aria-hidden="true" />
             <input
               type="search"
@@ -239,8 +239,8 @@ export function FeedPage() {
             ))}
           </nav>
         ) : (
-          <div className="flex items-center border-b border-[var(--line)]">
-            <nav className="flex" aria-label="뉴스 분야">
+          <div className="flex flex-col border-b border-[var(--line)] md:flex-row md:items-center">
+            <nav className="-mx-5 flex overflow-x-auto px-2 [scrollbar-width:none] sm:-mx-8 sm:px-5 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden" aria-label="뉴스 분야">
               {([null, ...NEWS_CATEGORIES] as const).map((category) => {
                 const active = !publishersTab && section === category
                 return (
@@ -249,7 +249,7 @@ export function FeedPage() {
                     to={sectionHref(category)}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex h-[50px] flex-col items-center justify-end gap-[7px] px-3 text-[15px]',
+                      'flex h-[50px] shrink-0 flex-col items-center justify-end gap-[7px] whitespace-nowrap px-3 text-[15px]',
                       active ? 'font-extrabold text-[var(--ink)]' : 'font-semibold text-[var(--muted)] hover:text-[var(--ink)]',
                     )}
                   >
@@ -262,7 +262,7 @@ export function FeedPage() {
                 to="/?section=publishers"
                 aria-current={publishersTab ? 'page' : undefined}
                 className={cn(
-                  'flex h-[50px] flex-col items-center justify-end gap-[7px] px-3 text-[15px]',
+                  'flex h-[50px] shrink-0 flex-col items-center justify-end gap-[7px] whitespace-nowrap px-3 text-[15px]',
                   publishersTab ? 'font-extrabold text-[var(--ink)]' : 'font-semibold text-[var(--muted)] hover:text-[var(--ink)]',
                 )}
               >
@@ -270,7 +270,7 @@ export function FeedPage() {
                 <span className={cn('h-0.5', publishersTab ? 'w-6 bg-[var(--ink)]' : 'w-px bg-transparent')} />
               </Link>
             </nav>
-            {!publishersTab && <div className="ml-auto flex items-center gap-1 text-[13px]" aria-label="피드 범위" role="group">
+            {!publishersTab && <div className="flex items-center gap-1 whitespace-nowrap py-2 text-[13px] md:ml-auto md:py-0" aria-label="피드 범위" role="group">
               {(['ALL', 'FOLLOWING'] as const).map((value) => (
                 <button
                   key={value}
@@ -285,8 +285,8 @@ export function FeedPage() {
                   {value === 'ALL' ? '최신' : followedCount ? `구독 · ${followedCount}곳` : '구독'}
                 </button>
               ))}
-              <span className="mx-1 h-3.5 w-px bg-[var(--line)]" />
-              <button type="button" onClick={openSources} className="px-2 py-1.5 text-[var(--muted)] hover:text-[var(--ink)]">
+              <span className="mx-1 hidden h-3.5 w-px bg-[var(--line)] md:block" />
+              <button type="button" onClick={openSources} className="ml-auto px-2 py-1.5 text-[var(--muted)] hover:text-[var(--ink)] md:ml-0">
                 언론사 관리
               </button>
             </div>}
@@ -342,7 +342,7 @@ export function FeedPage() {
                 {block.kind === 'headline' && blocks[index - 1]?.kind === 'headline' && <hr className="border-[var(--line)]/70" />}
                 {block.kind === 'headline'
                   ? <StoryHeadline story={block.story} />
-                  : <div className="grid grid-cols-2 gap-6 py-5">{block.stories.map((story) => <StoryPhotoCard key={story.story_key} story={story} />)}</div>}
+                  : <div className="grid grid-cols-2 gap-3.5 py-5 sm:gap-6">{block.stories.map((story) => <StoryPhotoCard key={story.story_key} story={story} />)}</div>}
               </div>
             ))}
             {storiesQuery.hasNextPage && (
