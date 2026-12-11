@@ -5,9 +5,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import com.swpp.team5.frameless.ui.components.ReaderArticleImage
 import android.os.Build
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.drawBehind
@@ -27,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -65,7 +61,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
@@ -630,27 +625,6 @@ private fun NewsReaderContent(
                     modifier = Modifier.onGloballyPositioned { annotationDockBounds = it.boundsInRoot() }
                 )
             }
-        }
-
-        val focusViewport = readerViewportBounds
-        AnimatedVisibility(
-            visible = analysisEnabled && bodyFindings.isNotEmpty() && userScrollArmed &&
-                scroll.isScrollInProgress && !detailOpen &&
-                coach.step == null && focusViewport != null,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.align(Alignment.TopEnd)
-        ) {
-            val focusY = focusViewport?.let {
-                it.top - readerRootTopPx + it.height * PeekAnchorFraction
-            } ?: 0f
-            Box(
-                Modifier.offset { IntOffset(0, focusY.roundToInt()) }
-                    .padding(end = 8.dp)
-                    .width(30.dp)
-                    .height(2.dp)
-                    .background(Fl.Accent.copy(alpha = 0.34f), RoundedCornerShape(50))
-            )
         }
 
         when (coach.step) {

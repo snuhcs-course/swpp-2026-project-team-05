@@ -97,8 +97,9 @@ comparison sheet, target-article navigation, or saving behavior.
   finding as on initial entry: TITLE first, otherwise the first BODY finding,
   even if it cannot reach the reading band. This reset does not move the article
   and does not run on initial/restored layout or replace an idle manual choice.
-- While a real user scroll is in progress, a short low-contrast tick at the
-  right edge marks the 55% anchor. It is decorative and never crosses the text.
+- The 55% anchor remains an internal selection reference. No decorative tick
+  or reading line is displayed; selection thresholds, geometry, scroll gating
+  and haptics are unchanged.
 
 ## 5. Interaction and existing flow
 

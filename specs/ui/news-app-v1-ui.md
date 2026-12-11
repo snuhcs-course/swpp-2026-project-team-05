@@ -597,8 +597,8 @@ Do not describe the article as neutral.
 - The dock always contains one finding. It initially uses the first title
   finding, otherwise the first body finding, and retains the current annotation
   through gaps between analyzed sentences.
-- During a real user scroll, a 30 dp low-contrast accent tick at the right edge
-  marks the 55% anchor. Do not draw a full-width reading line.
+- The 55% automatic-selection anchor is internal. Do not draw an anchor tick
+  or reading line; removing its decoration does not change selection geometry.
 - A direct marker tap updates the dock immediately. Automatic selection is
   Android-only and follows the eligibility and user-scroll rules
   in [`../features/scroll-synced-analysis-peek.md`](../features/scroll-synced-analysis-peek.md).
