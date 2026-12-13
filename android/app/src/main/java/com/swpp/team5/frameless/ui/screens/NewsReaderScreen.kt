@@ -279,6 +279,8 @@ private fun NewsReaderContent(
             readerInk, highlightColors
         )
     }
+    val textSizeUi = com.swpp.team5.frameless.ui.components.LocalReaderTextSize.current
+    val textSize = textSizeUi.size
     val density = LocalDensity.current
     val bodyContentPadding = 22.dp
     val bodyContentInset = with(density) { bodyContentPadding.toPx() }
@@ -311,6 +313,22 @@ private fun NewsReaderContent(
     var readerViewportBounds by remember(article.id) { mutableStateOf<Rect?>(null) }
     var readerRootTopPx by remember(article.id) { mutableFloatStateOf(0f) }
     var userScrollArmed by remember(article.id) { mutableStateOf(false) }
+    var previousTextSize by remember(article.id, article.contentHash) { mutableStateOf(textSize) }
+    var previousFontScale by remember(article.id, article.contentHash) { mutableFloatStateOf(density.fontScale) }
+    if (previousTextSize != textSize || previousFontScale != density.fontScale) {
+        // Capture old glyph geometry before reflow; never normalize or mutate source text.
+        if (restoreAnchor == null && scroll.value > 0 &&
+            blockGeometry.values.any { it.origin.y <= scroll.value + bodyContentInset }) {
+            restoreAnchor = bodyGeometry.capture(article.contentHash, scroll.value, bodyContentInset)
+        }
+        geometryRestoring = restoreAnchor != null
+        userScrollArmed = false
+        blockGeometry.clear()
+        titleLayout = null
+        previousTextSize = textSize
+        previousFontScale = density.fontScale
+    }
+
     val coachFinding = titleFindings.firstOrNull() ?: bodyFindings.firstOrNull()
     var annotationFeedback by remember(article.id) { mutableStateOf(0) }
     fun selectFinding(finding: FindingUi, openComparison: Boolean) {
@@ -484,6 +502,11 @@ private fun NewsReaderContent(
                         Modifier.size(20.dp)
                     )
                 }
+                IconButton(onClick = textSizeUi.open, modifier = Modifier.size(48.dp).semantics {
+                    contentDescription = "글자 크기"
+                }) {
+                    Text("가", fontSize = 19.sp, fontWeight = FontWeight.Medium, color = Fl.Ink)
+                }
                 Text("표현 분석", fontSize = 11.sp, color = Fl.Muted,
                     fontWeight = FontWeight.Medium)
                 Spacer(Modifier.width(2.dp))
@@ -538,8 +561,8 @@ private fun NewsReaderContent(
                 FindingText(
                     text = titleText,
                     findings = titleFindings,
-                    fontSize = 26,
-                    lineHeight = 34,
+                    fontSize = textSize.scaled(26),
+                    lineHeight = textSize.scaled(34),
                     fontWeight = FontWeight.Bold,
                     textFontFamily = FontFamily.SansSerif,
                     onFinding = openFinding,
@@ -573,13 +596,13 @@ private fun NewsReaderContent(
                 } else Spacer(Modifier.height(24.dp))
                 bodyBlocks.forEachIndexed { blockIndex, block ->
                     when (block) {
-                        is ReaderBodyBlock.Text -> if (block.hasVisibleText) key("text", block.start, block.end) {
+                        is ReaderBodyBlock.Text -> if (block.hasVisibleText) key("text", block.start, block.end, textSize, density.fontScale) {
                             var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
                             var origin by remember { mutableStateOf(Offset.Zero) }
                             FindingText(
                                 text = bodyText.subSequence(block.displayStart, block.displayEnd), findings = bodyFindings,
-                                fontSize = when { block.isCaption -> 13; block.isSummary -> 14; else -> 15 },
-                                lineHeight = when { block.isCaption -> 20; block.isSummary -> 22; else -> 27 },
+                                fontSize = textSize.scaled(when { block.isCaption -> 13; block.isSummary -> 14; else -> 15 }),
+                                lineHeight = textSize.scaled(when { block.isCaption -> 20; block.isSummary -> 22; else -> 27 }),
                                 fontWeight = if (block.isSummary) FontWeight.SemiBold else FontWeight.Normal,
                                 textColor = if (block.isCaption || block.isSummary) Fl.Muted else Fl.Ink,
                                 textFontFamily = FontFamily.SansSerif,

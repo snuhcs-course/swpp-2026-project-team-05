@@ -77,4 +77,41 @@ class ReaderBodyLayoutTest {
             assertEquals(700f, original.yForOffset(8)!!, 0.1f)
         }
     }
+    @Test fun textSizeReflowPreservesRangesAndReadingAnchor() {
+        val text = List(30) { "정부가 주택 공급 계획을 발표했다. 같은 사건도 표현은 다르게 전해진다." }.joinToString("\n")
+        val marker = TextRange(120, 155)
+        val layouts = mutableListOf<TextLayoutResult>()
+        val geometries = mutableListOf<ReaderBodyGeometry>()
+        compose.setContent {
+            val measure = rememberTextMeasurer()
+            com.swpp.team5.frameless.data.ReaderTextSize.entries.forEach { size ->
+                listOf(1f, 1.5f).forEach { systemScale ->
+                    val layout = measure.measure(text,
+                        TextStyle(fontSize = size.scaled(15).sp, lineHeight = size.scaled(27).sp,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
+                            lineBreak = NewsLineBreak, localeList = NewsTextLocales),
+                        constraints = Constraints(maxWidth = 300),
+                        density = androidx.compose.ui.unit.Density(1f, systemScale))
+                    layouts.add(layout)
+                    geometries.add(ReaderBodyGeometry(listOf(ReaderTextGeometry(0, text.length, layout, Offset(0f, 240f)))))
+                }
+            }
+        }
+        compose.runOnIdle {
+            val anchor = geometries[2].capture("same-source", 700, 22f)!!
+            layouts.zip(geometries).forEach { (layout, geometry) ->
+                assertEquals(text, layout.layoutInput.text.text)
+                val fragments = geometry.fragments(marker)
+                assertTrue(fragments.isNotEmpty())
+                fragments.forEach { fragment ->
+                    val offset = layout.getOffsetForPosition(fragment.bounds.center - Offset(0f, 240f))
+                    assertTrue(offset in marker.start until marker.end)
+                }
+                val restored = geometry.restore(anchor, "same-source")!!
+                assertEquals(geometry.yForOffset(anchor.offset)!!, restored + anchor.viewportY, 0.01f)
+                assertNull(geometry.restore(anchor, "changed-source"))
+            }
+        }
+    }
+
 }

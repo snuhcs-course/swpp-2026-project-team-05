@@ -107,3 +107,6 @@ retained compatibility helpers do not prescribe current UI. Frozen acceptance
 and dated execution records remain historical. Current test-reference mappings
 are distinct from actual execution evidence; see the dated repository review in
 `docs/spec-test-sync-20261213.md` (relative to the repository root).
+
+`reader-text-size.spec.md` covers Reader/MY size controls, bounded preference
+recovery, source-anchor reflow and exact highlight ranges with enlarged text.

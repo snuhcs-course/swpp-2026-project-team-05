@@ -80,3 +80,6 @@ Current release boundaries also have dedicated specs: `account-deletion.md`,
 `release-signing-hardening.md`, `article-footer-integrity.md` and the production
 runtime tests in `../testing/production-runtime.spec.md`. The merged Web surface
 and its explicit differences from Android are indexed in `web-news-parity.md`.
+
+`reader-text-size.md` defines Android-only, device-local prose sizing and its
+shared Reader/MY sheet, without font selection or changes to stored text.

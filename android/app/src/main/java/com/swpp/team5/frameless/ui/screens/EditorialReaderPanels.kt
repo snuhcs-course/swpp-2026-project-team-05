@@ -416,6 +416,7 @@ private fun EditorialWordingRow(page: ComparisonArticleUi, active: Boolean, onTo
 
 @Composable
 private fun EditorialComparisonDetail(page: ComparisonArticleUi, current: Boolean, headline: String = "", onRead: () -> Unit) {
+    val readingSize = com.swpp.team5.frameless.ui.components.LocalReaderTextSize.current.size
     val evidence = remember(page) { pairEvidence(page) }
     val ink = Fl.InkDiff
     val context = remember(page, ink) {
@@ -437,7 +438,7 @@ private fun EditorialComparisonDetail(page: ComparisonArticleUi, current: Boolea
         .testTag("comparison-inline-detail")) {
         if (headline.isNotBlank()) Text(headline, fontSize = 12.sp, lineHeight = 20.sp,
             color = Fl.Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 8.dp))
-        context?.let { Text(it, fontSize = 13.sp, lineHeight = 23.sp, color = Fl.Ink,
+        context?.let { Text(it, fontSize = readingSize.scaled(13).sp, lineHeight = readingSize.scaled(23).sp, color = Fl.Ink,
             modifier = Modifier.testTag("comparison-excerpt")) }
         if (reason.isNotBlank()) Text(reason, fontSize = 12.sp, lineHeight = 21.sp, color = Fl.Muted,
             modifier = Modifier.padding(top = if (context == null) 0.dp else 10.dp).testTag("comparison-pair-explanation"))
