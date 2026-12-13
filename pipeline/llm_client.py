@@ -17,6 +17,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -77,12 +78,21 @@ def claude_exe() -> str:
     return found
 
 
-def _claude(model: str, prompt: str, schema: dict, effort: str, cwd: Path) -> tuple[dict, dict]:
+# Every instruction a step needs is in its prompt. The CLI's own coding-agent system prompt, the account's MCP
+# connectors, plugins, skills and settings added about 120k tokens to every call (12/7-12/11 logs); without them a
+# call carries about 1k tokens besides its prompt.
+CLAUDE_SYSTEM = "You are a careful annotator. Follow the instructions in the user message and answer only with JSON that follows the given schema."
+CLAUDE_CWD = Path(tempfile.gettempdir()) / "frameless_llm_cwd"  # empty folder: no CLAUDE.md, AGENTS.md or memory
+
+
+def _claude(model: str, prompt: str, schema: dict, effort: str) -> tuple[dict, dict]:
     args = [claude_exe(), "-p", "--model", model, *(["--effort", effort] if effort else []), "--output-format", "json",
-            "--json-schema", json.dumps(schema), "--tools", "", "--no-session-persistence"]
+            "--json-schema", json.dumps(schema), "--tools", "", "--no-session-persistence",
+            "--system-prompt", CLAUDE_SYSTEM, "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", ""]
+    CLAUDE_CWD.mkdir(exist_ok=True)
     # Without the non-essential traffic switch the CLI also sends each prompt to a small model on the side.
-    proc = subprocess.run(args, input=prompt, capture_output=True, text=True, encoding="utf-8", cwd=cwd, timeout=3600,
-                          env={**os.environ, "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"})
+    proc = subprocess.run(args, input=prompt, capture_output=True, text=True, encoding="utf-8", cwd=CLAUDE_CWD,
+                          timeout=3600, env={**os.environ, "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"})
     try:
         reply = json.loads(proc.stdout)
     except json.JSONDecodeError:
@@ -138,7 +148,7 @@ def ask(log_dir: Path, step: str, prompt: str, schema: dict, model: str, effort:
                 elif which == "gemini":
                     output, usage = _gemini(model, prompt, schema, effort)
                 else:
-                    output, usage = _claude(model, prompt, schema, effort, log_dir)
+                    output, usage = _claude(model, prompt, schema, effort)
                 break
             except RuntimeError as exc:
                 if which == "gemini" or attempt == 2:
