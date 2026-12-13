@@ -18,11 +18,11 @@ IS_PRODUCTION = (
 IS_HOSTED = IS_PRODUCTION or VERCEL_ENV == "preview"
 ENABLE_LOCAL_URL_ANALYSIS = os.getenv("FRAMELESS_ENABLE_LOCAL_URL_ANALYSIS") == "1"
 DEBUG = not IS_HOSTED
-DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+_database_url = os.getenv("DATABASE_URL", "").strip()
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
-if (IS_PRODUCTION or (IS_HOSTED and DATABASE_URL)) and not SECRET_KEY.strip():
+if (IS_PRODUCTION or (IS_HOSTED and _database_url)) and not SECRET_KEY.strip():
     raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set for this deployment")
-if IS_PRODUCTION and not DATABASE_URL:
+if IS_PRODUCTION and not _database_url:
     raise ImproperlyConfigured("DATABASE_URL must be set in production")
 if not SECRET_KEY:
     # Previews without a database can serve status without sharing a signing key.
@@ -51,8 +51,8 @@ MIDDLEWARE = [
 ]
 # Public bucket URL only; no Storage credential is needed by registration or reads.
 ARTICLE_IMAGE_BASE_URL = os.getenv("ARTICLE_IMAGE_BASE_URL", "").strip()
-if DATABASE_URL:
-    parsed_database = urlsplit(DATABASE_URL)
+if _database_url:
+    parsed_database = urlsplit(_database_url)
     if parsed_database.scheme not in {"postgres", "postgresql"} or not parsed_database.hostname:
         raise ImproperlyConfigured("DATABASE_URL must be a PostgreSQL connection URL")
     DATABASES = {

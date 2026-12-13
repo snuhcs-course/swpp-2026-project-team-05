@@ -11,7 +11,8 @@ database-backed readiness signal.
 - Vercel identifies deployments through its runtime environment. A missing or
   mistyped Django environment label cannot enable debug mode in a deployment.
   Exact platform hostnames and explicitly configured allowed hosts are accepted.
-  Production requires its configured Django key and a PostgreSQL URL. A preview
+  Production requires its configured Django key and a PostgreSQL URL. The raw
+  URI is not exported as a Django setting. A preview
   with a database also requires an explicit key. Local commands can use SQLite.
   Tested by: `tests.test_production_runtime.DeploymentSettingsTests`
 - The unauthenticated `GET /api/ready` reads the article table and returns

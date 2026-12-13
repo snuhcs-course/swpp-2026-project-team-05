@@ -36,7 +36,7 @@ def _code_fingerprint() -> str:
 
 
 def cache_key(source_url: str, max_related: int) -> str | None:
-    if not settings.DATABASE_URL:
+    if settings.DATABASES.get("default", {}).get("ENGINE") != "django.db.backends.postgresql":
         return None
     try:
         from .analysis.v2.pipeline import _default_model_settings

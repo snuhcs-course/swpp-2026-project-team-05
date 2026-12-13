@@ -34,6 +34,7 @@ class DeploymentSettingsTests(SimpleTestCase):
                 )
                 self.assertFalse(config["DEBUG"])
                 self.assertTrue(config["SECURE_SSL_REDIRECT"])
+                self.assertNotIn("DATABASE_URL", config)
                 self.assertEqual(config["ALLOWED_HOSTS"], [
                     "api.example.com", "build.example.vercel.app",
                     "branch.example.vercel.app", "project.vercel.app",
