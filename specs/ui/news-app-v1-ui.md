@@ -716,6 +716,14 @@ The current presentation contract is
 - Exact regression identifiers and coverage gaps are maintained in
   [web-news-parity.spec.md](../testing/web-news-parity.spec.md).
 
+### Reader text size
+
+Android Reader exposes a quiet `가` action beside the bookmark, with the same
+`글자 크기` sheet available from MY → 뉴스 설정. Small/default/large apply
+immediately to article prose and comparison context, persist locally and keep
+existing font families. Reflow retains a source-text anchor and rebuilds marker
+geometry. Details and boundaries: [reader-text-size.md](../features/reader-text-size.md).
+
 ## 7. MY and account settings
 
 Root News, Saved and MY headings share 25sp extra-bold text. Search entry surfaces

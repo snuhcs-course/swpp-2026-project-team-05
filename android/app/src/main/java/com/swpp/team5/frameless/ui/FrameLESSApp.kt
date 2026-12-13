@@ -100,6 +100,7 @@ internal fun FrameLESSApp(
 ) {
     val systemDark = isSystemInDarkTheme()
     FrameLESSTheme(darkTheme = appearance.mode.usesDarkTheme(systemDark)) {
+      com.swpp.team5.frameless.ui.components.ReaderTextSizeHost {
         HomePresence(auth::refreshCooldowns)
         Surface(modifier = Modifier.fillMaxSize(), color = Fl.Bg) {
             Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -638,5 +639,6 @@ internal fun FrameLESSApp(
                 }
             }
         }
+    }
     }
 }

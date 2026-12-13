@@ -638,6 +638,8 @@ internal fun PortalProfileScreen(
                 value = if (session == null) "로그인 필요" else "${followedCount}곳"
             )
         }
+        item { ProfileAction("글자 크기", null,
+            com.swpp.team5.frameless.ui.components.LocalReaderTextSize.current.open) }
         item {
             ProfileToggle(
                 label = "기본 분석 표시",
