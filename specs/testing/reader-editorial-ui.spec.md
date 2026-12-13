@@ -20,10 +20,18 @@ NONE, tone FACT or base membership with each other or with correctness.
 - Summary stays verbatim and initially collapsed; opening reveals nonempty
   groups and exact article links and closing hides them. Tested by:
   `ReaderEditorialInstrumentedTest.viewCardDisclosesActualGroupsWithoutEmptySections`.
-- The collapsed perspective heading identifies the current article's
-  publisher by name and logo. The expanded group list states the comparison
-  reference and retains every stored heading and article destination.
-  Tested by: `ReaderEditorialInstrumentedTest.viewCardDisclosesActualGroupsWithoutEmptySections`.
+- Opening a related article pushes the source disclosure state along with its
+  scroll position and selection. The destination starts collapsed. Back restores
+  each earlier entry's expanded or collapsed state, and a fresh entry starts
+  collapsed. Tested by:
+  `NewsViewModelTest.relatedReaderBackRestoresEachPerspectiveDisclosure`,
+  `ReaderEditorialInstrumentedTest.viewCardDisclosesActualGroupsWithoutEmptySections`.
+- The collapsed perspective heading shows the current publisher's logo and
+  `{publisher}의 보도 초점`. A missing publisher name uses the generic heading.
+  The expanded group list displays known headings in the reviewed copy and
+  preserves unfamiliar headings and every article destination.
+  Tested by: `ReaderEditorialInstrumentedTest.viewCardDisclosesActualGroupsWithoutEmptySections`,
+  `ReaderEditorialInstrumentedTest.disclosureParentCountsAllChildrenWithoutPromotingGenericChild`.
   Tip: check the compact heading at enlarged text and the standalone and nested
   economic lens on device.
 - Total publisher counts deduplicate publishers, including legacy cards;
@@ -31,8 +39,12 @@ NONE, tone FACT or base membership with each other or with correctness.
   `ReaderEditorialModelTest.publisherCountUsesDistinctPublishers`,
   `ReaderEditorialModelTest.legacyCountOnlyCardUsesStoredCounts`,
   `ReaderEditorialModelTest.repeatedViewSidesPreserveGenericAndSpecificChildrenAndArticleLinks`.
-- A neutral side with three disjoint two-publisher children shows six at its
-  parent and retains every child/link. Tested by:
+- `사실 전달에 초점을 뒀어요` with three disjoint two-publisher children shows
+  six at its parent. Each label and its publisher links share an indented child
+  row below the parent and in stored order, including `사실 전달`. Under
+  `비판하는 입장을 강조했어요`, the generic `비판을 앞세움` and actor-specific
+  `국민의힘의 비판을 앞세움` each appear in a separate row and both links
+  open their own articles. Tested by:
   `ReaderEditorialInstrumentedTest.disclosureParentCountsAllChildrenWithoutPromotingGenericChild`.
 - Exact equal stance keys coalesce for FAVOR, NONE and AGAINST without merging
   messages/versions. Equal fallback headings coalesce without inferring stance.
@@ -45,12 +57,13 @@ NONE, tone FACT or base membership with each other or with correctness.
   (the latter verifies analysis grouping, not the current peer-row rendering).
 - Identical wording remains independently readable with exact per-article
   explanations and destinations; shared-base articles with different markers
-  render their own phrases in equal rows and label the shared base
-  `어조 분류 없음`. Tested by:
+  render their own phrases in equal rows under `다른 보도의 표현`.
+  Tested by:
   `ReaderEditorialInstrumentedTest.sameWordingPublishersRemainIndividuallyReadable`,
   `ReaderEditorialInstrumentedTest.sharedBaseArticlesUseTheirOwnMarkersInPeerRows`.
 - The current reference appears once without a neutrality verdict or click
-  action and retains the dock explanation; uncovered peers remain readable.
+  action and retains the dock explanation. A current-only base adds no
+  `다른 보도의 표현` heading; uncovered peers remain readable.
   Tested by: `ReaderEditorialInstrumentedTest.currentArticleAppearsOnceWithoutNeutralityVerdict`,
   `ReaderEditorialInstrumentedTest.sourceReferenceStaysStaticAndUncoveredRowsRemainReadable`.
 - Details begin collapsed and the sheet keeps its height when a peer opens or

@@ -269,6 +269,7 @@ internal fun FrameLESSApp(
                         onAnalysisEnabled = news::setAnalysisEnabled,
                         onOpenComparisonArticle = news::openComparisonArticle,
                         onOpenRelatedArticle = news::openRelatedArticle,
+                        onPerspectiveExpandedChange = news::setReaderPerspectiveExpanded,
                         onComparisonShown = news::recordComparisonShown,
                         onReaderEvent = news::recordReaderEvent,
                         onReadingAnchor = news::updateReaderAnchor,

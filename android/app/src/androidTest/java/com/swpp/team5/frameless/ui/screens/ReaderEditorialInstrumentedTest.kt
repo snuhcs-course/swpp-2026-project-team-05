@@ -58,16 +58,23 @@ class ReaderEditorialInstrumentedTest {
             ViewCardSideUi("same", "같은 시각", listOf(ViewCardItemUi("실제 초점 이름", listOf(article)))),
             ViewCardSideUi("opposite", "빈 그룹", emptyList())))
         val currentPublisher = PublisherItem("source", "서울경제", null)
-        compose.setContent { FrameLESSTheme { EditorialViewCard(card, onOpenArticle = { opened = it },
-            currentPublisher = currentPublisher,
-            supportingContent = { androidx.compose.material3.Text("경제 관점 세부 내용") }) } }
+        val expanded = mutableStateOf(false)
+        compose.setContent {
+            FrameLESSTheme {
+                EditorialViewCard(card, onOpenArticle = { opened = it }, expanded = expanded.value,
+                    onExpandedChange = { expanded.value = it }, currentPublisher = currentPublisher,
+                    supportingContent = { androidx.compose.material3.Text("경제 관점 세부 내용") })
+            }
+        }
         compose.onNodeWithText(card.sentence).assertIsDisplayed()
-        compose.onNodeWithText("현재 기사 · 서울경제").assertIsDisplayed()
-        compose.onNodeWithText("현재 기사와 비교한 초점").assertDoesNotExist()
+        compose.onNodeWithText("서울경제의 보도 초점").assertIsDisplayed()
+        compose.onNodeWithTag("publisher-logo-source").assertIsDisplayed()
+        compose.onNodeWithText("현재 기사 · 서울경제").assertDoesNotExist()
         compose.onNodeWithText("실제 초점 이름").assertDoesNotExist()
         compose.onNodeWithText("경제 관점 세부 내용").assertDoesNotExist()
         compose.onNodeWithTag("view-card-disclosure").performClick()
-        compose.onNodeWithText("현재 기사와 비교한 초점").assertIsDisplayed()
+        compose.onNodeWithText("현재 기사와 비교한 초점").assertDoesNotExist()
+        compose.onNodeWithText("같은 시각").assertIsDisplayed()
         compose.onNodeWithText("실제 초점 이름").assertIsDisplayed()
         compose.onNodeWithText("경제 관점 세부 내용").assertIsDisplayed()
         compose.onNodeWithText("빈 그룹").assertDoesNotExist()
@@ -128,6 +135,7 @@ class ReaderEditorialInstrumentedTest {
         compose.onAllNodesWithText("잠식했다", substring = true).assertCountEquals(1)
         compose.onNodeWithText("기준 · $BASE_TITLE").assertDoesNotExist()
         compose.onNodeWithText("비교 기준 · 담담한 표현").assertDoesNotExist()
+        compose.onNodeWithText("다른 보도의 표현").assertDoesNotExist()
         compose.onNodeWithTag("comparison-current-reference").assertHasNoClickAction()
         compose.onNodeWithTag("comparison-current-explanation").assertTextEquals(finding.explanation)
         compose.onNodeWithTag("comparison-row-newsis").performScrollTo().assertIsDisplayed()
@@ -138,7 +146,9 @@ class ReaderEditorialInstrumentedTest {
         val grouped = finding.copy(comparisons = listOf(one, different, extra), groups = WordingGroupsUi(
             "대상", listOf("newsis", "mbc"), listOf(WordingGroupUi("현재 메시지", "NONE", listOf(listOf("source", "khan"))))))
         compose.setContent { FrameLESSTheme { FindingDetailSheet(grouped, {}, sourcePublisher = "서울경제") } }
-        compose.onNodeWithText("어조 분류 없음").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("어조 분류 없음").assertDoesNotExist()
+        compose.onAllNodesWithText("다른 보도의 표현").assertCountEquals(1)
+        compose.onNodeWithText("다른 보도의 표현").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("comparison-row-newsis").performScrollTo().assert(hasText("국내 판매 증가"))
         compose.onNodeWithTag("comparison-row-mbc").performScrollTo().assert(hasText("순리대로 처리할 것으로 생각한다"))
             .performClick()
@@ -151,15 +161,52 @@ class ReaderEditorialInstrumentedTest {
         val items = listOf("같은 초점", "사실 전달", "사법체계 개편 후 첫 합동수사").mapIndexed { i, label ->
             ViewCardItemUi(label, listOf(article("${i}a"), article("${i}b")))
         }
-        val card = ViewCardUi("저장된 요약", emptyList(), listOf(ViewCardSideUi("neutral", "중립·사실 전달", items)))
-        compose.setContent { FrameLESSTheme { EditorialViewCard(card, {}) } }
-        compose.onNodeWithTag("view-card-disclosure").performClick()
-        compose.onNodeWithText("중립·사실 전달").assertIsDisplayed()
-        compose.onNodeWithText("6곳").assertIsDisplayed()
-        items.forEach { item ->
-            compose.onNodeWithText(item.label).assertIsDisplayed()
-            item.articles.forEach { compose.onNodeWithTag("view-card-article-${it.articleId}").assertIsDisplayed() }
+        val criticism = ViewCardSideUi("against", "비판을 앞세운 기사", listOf(
+            ViewCardItemUi("비판을 앞세움", listOf(article("criticism"))),
+            ViewCardItemUi("국민의힘의 비판을 앞세움", listOf(article("named-criticism")))
+        ))
+        val card = ViewCardUi("저장된 요약", emptyList(), listOf(
+            ViewCardSideUi("neutral", "중립·사실 전달", items), criticism
+        ))
+        val unnamedPublisher = PublisherItem("source", "", null)
+        val expanded = mutableStateOf(false)
+        var opened = ""
+        compose.setContent {
+            FrameLESSTheme {
+                EditorialViewCard(card, onOpenArticle = { opened = it }, expanded = expanded.value,
+                    onExpandedChange = { expanded.value = it }, currentPublisher = unnamedPublisher)
+            }
         }
+        compose.onNodeWithText("이 기사의 보도 초점").assertIsDisplayed()
+        compose.onNodeWithTag("publisher-logo-source").assertDoesNotExist()
+        compose.onNodeWithTag("view-card-disclosure").performClick()
+        val headingBounds = compose.onNodeWithText("사실 전달에 초점을 뒀어요").assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot
+        val countBounds = compose.onNodeWithText("6곳").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(headingBounds.right <= countBounds.left)
+        var previousRowBottom = headingBounds.bottom
+        items.forEach { item ->
+            val labelBounds = compose.onNodeWithText(item.label).assertIsDisplayed()
+                .fetchSemanticsNode().boundsInRoot
+            val logos = item.articles.map {
+                compose.onNodeWithTag("view-card-article-${it.articleId}").assertIsDisplayed()
+                    .fetchSemanticsNode().boundsInRoot
+            }
+            assertTrue(previousRowBottom < labelBounds.top)
+            assertTrue(headingBounds.left < labelBounds.left)
+            assertTrue(logos.all { labelBounds.center.y in it.top..it.bottom && labelBounds.right <= it.left })
+            previousRowBottom = logos.maxOf { it.bottom }
+        }
+        compose.onNodeWithTag("view-card-article-1a").performClick()
+        compose.runOnIdle { assertEquals("1a", opened) }
+
+        compose.onNodeWithText("비판하는 입장을 강조했어요").assertIsDisplayed()
+        compose.onNodeWithText("비판을 앞세움").assertIsDisplayed()
+        compose.onNodeWithText("국민의힘의 비판을 앞세움").assertIsDisplayed()
+        compose.onNodeWithTag("view-card-article-criticism").performClick()
+        compose.runOnIdle { assertEquals("criticism", opened) }
+        compose.onNodeWithTag("view-card-article-named-criticism").performClick()
+        compose.runOnIdle { assertEquals("named-criticism", opened) }
     }
 
     @Test fun initiallyCollapsedSheetKeepsHeightWhenPeerOpensAndCloses() {

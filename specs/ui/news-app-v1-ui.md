@@ -619,7 +619,7 @@ Do not describe the article as neutral.
   system click, including fling inertia and its final settling frame (subject to
   the phone's haptic setting). Initial layout, programmatic/tutorial movement
   and direct marker taps stay silent. There is no dwell or interval limit.
-- In `이 기사의 시각`, keep the 24dp outlet artwork inside a 48dp icon button.
+- In the publisher perspective card, keep the 24dp outlet artwork inside a 48dp icon button.
   A quiet filled surround and small up-right arrow identify the article action
   at rest in both themes. Buttons are separate and wrap when needed. A pressed
   tonal surround and Material ripple show which outlet is touched. Release

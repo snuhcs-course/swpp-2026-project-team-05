@@ -123,7 +123,8 @@ internal data class ArticleReaderState(
     val comparisonFocus: ReaderFocus? = null,
     val initialScrollOffset: Int = 0,
     val initialSelectedFindingId: String? = null,
-    val readingAnchor: ReaderTextAnchor? = null
+    val readingAnchor: ReaderTextAnchor? = null,
+    val isPerspectiveExpanded: Boolean = false
 )
 
 internal data class ReaderFocus(
@@ -1463,7 +1464,13 @@ internal class NewsViewModel(
         )
     }
 
-    /** Another outlet's article on the same event, opened from the economic lens; back returns here. */
+    fun setReaderPerspectiveExpanded(expanded: Boolean) {
+        if (route == NewsRoute.READER && reader.isPerspectiveExpanded != expanded) {
+            reader = reader.copy(isPerspectiveExpanded = expanded)
+        }
+    }
+
+    /** Opening another outlet's article keeps the previous Reader entry available on Back. */
     fun openRelatedArticle(
         articleId: String,
         sourceScrollOffset: Int,
@@ -1530,6 +1537,7 @@ internal class NewsViewModel(
         // A restored snapshot already shows its analysis; only a fresh load is timed.
         if (snapshot == null) startAnalysisTrace() else analysisTrace = null
         val analysisEnabled = reader.analysisEnabled
+        val retainedPerspective = !isNewVisit && reader.articleId == articleId && reader.isPerspectiveExpanded
         reader = snapshot?.copy(
             analysisEnabled = analysisEnabled,
             isArticleLoading = false,
@@ -1545,6 +1553,7 @@ internal class NewsViewModel(
             analysisEnabled = analysisEnabled,
             isArticleLoading = true,
             comparisonFocus = comparisonFocus,
+            isPerspectiveExpanded = retainedPerspective,
             initialScrollOffset = initialScrollOffset,
             initialSelectedFindingId = initialSelectedFindingId
         )

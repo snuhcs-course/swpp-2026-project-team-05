@@ -164,6 +164,7 @@ internal fun NewsReaderScreen(
     onComparisonShown: (Int) -> Unit = {},
     onReaderEvent: (String, Map<String, Any>) -> Unit = { _, _ -> },
     onReadingAnchor: (ReaderTextAnchor?) -> Unit = {},
+    onPerspectiveExpandedChange: (Boolean) -> Unit = {},
     scrollHapticsEnabled: Boolean = true,
     onScrollHaptic: ((Int) -> Unit)? = null
 ) {
@@ -180,6 +181,7 @@ internal fun NewsReaderScreen(
             state.isAnalysisLoading, state.analysisError, state.isOffline, onBack, onAnalysisEnabled,
             onToggleSaved, savedPending, saveError, state.comparisonFocus,
             state.initialScrollOffset, state.initialSelectedFindingId,
+            state.isPerspectiveExpanded, onPerspectiveExpandedChange,
             onOpenComparisonArticle, onOpenRelatedArticle, coach, reactionState, onReaction, onReactionRetry, onComparisonShown, onReaderEvent, state.readingAnchor, onReadingAnchor, scrollHapticsEnabled, onScrollHaptic)
     }
 }
@@ -200,6 +202,8 @@ private fun NewsReaderContent(
     comparisonFocus: ReaderFocus?,
     initialScrollOffset: Int,
     initialSelectedFindingId: String?,
+    isPerspectiveExpanded: Boolean,
+    onPerspectiveExpandedChange: (Boolean) -> Unit,
     onOpenComparisonArticle: (ComparisonArticleUi, Int, String?) -> Unit,
     onOpenRelatedArticle: (String, Int, String?) -> Unit,
     coach: ReaderCoachUi,
@@ -550,6 +554,7 @@ private fun NewsReaderContent(
                 viewCard?.let {
                     Spacer(Modifier.height(20.dp))
                     ViewCard(it, currentPublisher = article.publisher, economic = economic,
+                        expanded = isPerspectiveExpanded, onExpandedChange = onPerspectiveExpandedChange,
                         onOpenArticle = { id -> onOpenRelatedArticle(id, scroll.value, selected?.id) })
                 }
                 if (viewCard == null) {
@@ -1092,10 +1097,15 @@ private fun EconomicViewRow(view: EconomicViewUi) {
 
 @Composable
 private fun ViewCard(
-    card: ViewCardUi, currentPublisher: PublisherItem, economic: EconomicLensUi?, onOpenArticle: (String) -> Unit
+    card: ViewCardUi,
+    currentPublisher: PublisherItem,
+    economic: EconomicLensUi?,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onOpenArticle: (String) -> Unit
 ) {
-    if (economic == null) EditorialViewCard(card, onOpenArticle, currentPublisher)
-    else EditorialViewCard(card, onOpenArticle, currentPublisher, supportingContent = {
+    if (economic == null) EditorialViewCard(card, onOpenArticle, expanded, onExpandedChange, currentPublisher)
+    else EditorialViewCard(card, onOpenArticle, expanded, onExpandedChange, currentPublisher, supportingContent = {
         Spacer(Modifier.height(12.dp))
         EconomicLensCard(economic)
     })
