@@ -9,8 +9,8 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 from django.conf import settings
-from django.db import transaction
-from django.core.exceptions import RequestDataTooBig
+from django.core.exceptions import ImproperlyConfigured, RequestDataTooBig
+from django.db import DatabaseError, transaction
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
@@ -26,6 +26,7 @@ from .analysis_history import (HistoryUnavailableError, MAX_HISTORY_ITEMS,
                                owner_key_for_request, save_analysis_record)
 from .authentication import authenticate, create_session, login_credentials, user_from_request
 from .auth_throttle import auth_errors, complete_login
+from .models import Article
 from .result_cache import cache_key, load_result, save_result
 from .url_analysis_access import local_url_analysis_enabled, require_local_url_analysis
 
@@ -141,6 +142,17 @@ def health(request):
         "analysis_ready": enabled and not missing,
         "missing_configuration": missing,
     })
+
+
+@require_GET
+def readiness(request):
+    headers = {"Cache-Control": "no-store"}
+    try:
+        Article.objects.exists()
+    except (DatabaseError, ImproperlyConfigured):
+        logger.warning("Database readiness check failed")
+        return JsonResponse({"status": "unavailable"}, status=503, headers=headers)
+    return JsonResponse({"status": "ready"}, headers=headers)
 
 
 def _history_user_or_error(request):

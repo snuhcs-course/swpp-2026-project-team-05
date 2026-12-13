@@ -2,12 +2,13 @@
 
 from django.urls import path
 
-from .views import analysis_detail, analyses, analyze, health, login, me
+from .views import analysis_detail, analyses, analyze, health, login, me, readiness
 from . import api_v1, auth_api
 
 
 urlpatterns = [
     path("api/health", health),
+    path("api/ready", readiness),
     path("api/analyze", analyze),
     path("api/auth/login", login),
     path("api/auth/me", me),

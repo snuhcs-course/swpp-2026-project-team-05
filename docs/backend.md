@@ -192,6 +192,18 @@ GitHub `main` 병합에 연결되어 있습니다. CI 성공과 DB 마이그레�
 자동 배포 전에 필요한 migration을 적용합니다. Web의 `/api` 요청은
 `web/vercel.json`을 통해 팀 API로 전달됩니다.
 
+운영에는 `DJANGO_SECRET_KEY`, PostgreSQL `DATABASE_URL`, 서비스 도메인을 담은
+`DJANGO_ALLOWED_HOSTS`를 설정합니다. Vercel 운영·Preview 응답은 Django 환경 라벨과
+관계없이 디버그 화면을 사용하지 않습니다. DB를 연결한 Preview에는 별도 비밀 키와
+별도 DB를 사용합니다. 배포 후 `/api/ready`가 DB의 기사 테이블을 읽고 `200`을
+반환하는지 확인합니다. DB 장애 시 해당 경로는 상세 원인 없이 `503`을 반환합니다.
+`/api/health`는 기존 프로세스 상태 응답을 유지합니다.
+
+[Production API readiness](../.github/workflows/production-readiness.yml)는
+운영 주소를 15분 간격 및 수동 실행으로 확인합니다. 실패는 GitHub Actions에서
+확인할 수 있고 알림 수신은 [GitHub 개인 설정](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)을
+따릅니다. DB 백업과 복원은 [DB 운영 문서](database-operations.md)를 따릅니다.
+
 아래 명령은 별도 수동 배포가 필요할 때의 운영 경로입니다.
 
 ```sh
