@@ -114,7 +114,7 @@ class AuthEntryInstrumentedTest {
         compose.onNodeWithText("비밀번호 재설정").assertIsDisplayed()
         compose.onNodeWithContentDescription("뒤로").performClick()
         compose.onNodeWithContentDescription("뒤로").performClick()
-        compose.onNodeWithText("MY", substring = false).assertIsDisplayed()
+        compose.onNodeWithText("로그인 또는 회원가입", substring = false).assertIsDisplayed()
 
         compose.runOnUiThread { tutorial.replay() }
         compose.onNodeWithText("로그인하러 가기").performClick()
