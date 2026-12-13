@@ -578,7 +578,7 @@ source text and analysis markers preserved; see
 
 READY with zero findings:
 
-> 분석은 완료되었지만 현재 표시할 표현 특징을 확인하지 못했어요.
+> 이번 분석에서 표시할 표현은 없어요.
 
 Do not describe the article as neutral.
 
