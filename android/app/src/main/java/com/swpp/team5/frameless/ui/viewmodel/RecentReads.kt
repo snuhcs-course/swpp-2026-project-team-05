@@ -70,6 +70,13 @@ internal class RecentTrends(
         }
     }
 
+    fun reloadAfterReconnect() {
+        job?.cancel()
+        job = null
+        requestedAt = null
+        load(force = true)
+    }
+
     fun reset() {
         job?.cancel()
         expiryJob?.cancel()

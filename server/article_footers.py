@@ -41,6 +41,51 @@ _KNNEWS_SUFFIX = re.compile(
     r"[ \t]*\r?\n[^\r\n]{1,300}\r?\n[^\r\n]{1,300}"
     r"\r?\n[ \t]*- 기사입력 :(?: 최종수정 :)?\s*\Z")
 
+_THEFACT_HOSTS = frozenset({"news.tf.co.kr", "www.tf.co.kr"})
+_THEFACT_AUTHOR_EMAIL = re.compile(r"[\w.+-]+@tf\.co\.kr", re.IGNORECASE)
+_THEFACT_TIPS = frozenset({
+    "발로 뛰는 <더팩트>는 24시간 여러분의 제보를 기다립니다.",
+    "발로 뛰는 더팩트는 24시간 여러분의 제보를 기다립니다.",
+})
+_THEFACT_NAVER_PATH = re.compile(r"/(?:mnews/)?article/629/[0-9]+/?")
+_THEFACT_TIP_EMAIL = "이메일: jebo@tf.co.kr"
+
+
+def _thefact_tip_detail(detail: str) -> bool:
+    """Recognize the site's fixed tip links, not arbitrary article sentences."""
+    return (detail.startswith("카카오톡: '더팩트제보'")
+            or detail.casefold() == _THEFACT_TIP_EMAIL
+            or detail.startswith(("뉴스 홈페이지: https://talk.tf.co.kr/",
+                                  "뉴스 홈페이지: http://talk.tf.co.kr/"))
+            or detail.startswith("네이버 메인 더팩트 구독하고")
+            or detail.startswith("그곳이 알고싶냐?"))
+
+
+def _strip_thefact_footer(body: str) -> str:
+    """Remove only a verified terminal tip block and its adjacent author email.
+
+    Trafilatura includes The Fact's ``dl.botJebo`` in otherwise good article
+    extraction. Require its exact heading and tip email within a short final
+    run. A standalone reporter email, a quoted heading, or an unexpected line
+    after the heading is left intact rather than risking lost story text.
+    """
+    lines = body.splitlines(keepends=True)
+    nonblank = [(index, line.strip()) for index, line in enumerate(lines) if line.strip()]
+    for position in range(max(0, len(nonblank) - 12), len(nonblank)):
+        index, line = nonblank[position]
+        if line.lstrip("- ").strip() not in _THEFACT_TIPS:
+            continue
+        details = [text.lstrip("-·▶ ").strip() for _, text in nonblank[position + 1:]]
+        if (not details
+                or not all(_thefact_tip_detail(text) for text in details)
+                or _THEFACT_TIP_EMAIL not in {detail.casefold() for detail in details}):
+            continue
+        if position and _THEFACT_AUTHOR_EMAIL.fullmatch(nonblank[position - 1][1]):
+            index = nonblank[position - 1][0]
+        prefix = "".join(lines[:index]).rstrip()
+        return prefix if prefix else body
+    return body
+
 
 def clean_article_footer(body: str, url: str) -> str:
     """Return an exact prefix or the unchanged source; never remove unknown tails."""
@@ -50,6 +95,9 @@ def clean_article_footer(body: str, url: str) -> str:
             return body
     except ValueError:
         return body
+    if (parsed.hostname in _THEFACT_HOSTS
+            or (parsed.hostname in NAVER_HOSTS and _THEFACT_NAVER_PATH.fullmatch(parsed.path))):
+        body = _strip_thefact_footer(body)
     if parsed.hostname == "www.knnews.co.kr":
         match = _KNNEWS_SUFFIX.search(body)
         if match:

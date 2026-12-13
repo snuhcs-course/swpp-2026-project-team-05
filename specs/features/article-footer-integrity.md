@@ -20,6 +20,10 @@ only with its complete branded notice → reporter link → section link → two
 related-article preview → empty publication-time template, anchored at the end.
 Preserve the reporter/photo credit preceding that notice even on the same line.
 
+For The Fact's direct site and its Naver news article code `629`, remove a
+terminal tip block only when the exact heading, tip email and recognized tip
+contact lines are present. Preserve body text following an uncertain block.
+
 Apply after specialized and fallback extraction, before analysis. Reviewed manual
 imports reject new contaminated snapshots with guidance to clean the source and
 regenerate/review analysis. Never silently shift reviewed offsets. Identical legacy

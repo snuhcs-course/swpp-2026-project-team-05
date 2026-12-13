@@ -11,6 +11,10 @@ from django.db.models import Case, IntegerField, Q, Value, When
 MAX_QUERY_LENGTH = 100
 MIN_QUERY_LENGTH = 1
 MAX_EXCERPT_LENGTH = 180
+_LEGACY_CAPTION_WRAPPER = re.compile(
+    r"^[ 	]*\|[ 	]*([▲△ⓒ©Ⓒ][^\r\n]*?)[ 	]*\|[ 	]*(?=\r?$)",
+    re.MULTILINE,
+)
 
 
 def normalize_search_query(raw: str | None) -> str:
@@ -63,6 +67,8 @@ def short_search_page(queryset, conditions, *, rank, position, size):
 
 def search_excerpt(body: str, query: str) -> str | None:
     """Build one bounded, plain-text excerpt around the first body match."""
+    if "|" in body:
+        body = _LEGACY_CAPTION_WRAPPER.sub(r"\1", body)
     match = re.search(re.escape(query), body, flags=re.IGNORECASE)
     if match is None:
         return None

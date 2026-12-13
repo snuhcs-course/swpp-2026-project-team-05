@@ -9,11 +9,11 @@ from server.analysis.v2.article_fetch import (
     _extract_naver_article_body,
     _extract_yna_article_body,
     _extract_ytn_article_body,
-    _strip_thefact_footer,
     _strip_ytn_footer,
     fetch_article,
 )
 from server.analysis.v2.article_input import structure_article_body
+from server.article_footers import clean_article_footer
 
 
 YNA_HTML = """<html><head>
@@ -190,9 +190,9 @@ class TheFactExtractionTests(TestCase):
             build.return_value.open.return_value = response
             article = fetch_article("https://news.tf.co.kr/read/ptoday/example.htm")
         self.assertEqual(article["body"], story)
-        self.assertEqual(_strip_thefact_footer(story + "\nhoney@tf.co.kr"),
+        self.assertEqual(clean_article_footer(story + "\nhoney@tf.co.kr", article["url"]),
                          story + "\nhoney@tf.co.kr")
-        self.assertEqual(_strip_thefact_footer(raw + "\n후속 기사 문단입니다."),
+        self.assertEqual(clean_article_footer(raw + "\n후속 기사 문단입니다.", article["url"]),
                          raw + "\n후속 기사 문단입니다.")
 
 
