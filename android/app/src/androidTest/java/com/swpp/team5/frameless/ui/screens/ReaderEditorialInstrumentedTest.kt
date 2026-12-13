@@ -57,12 +57,17 @@ class ReaderEditorialInstrumentedTest {
         val card = ViewCardUi("저장된 기사의 시각 그대로", emptyList(), listOf(
             ViewCardSideUi("same", "같은 시각", listOf(ViewCardItemUi("실제 초점 이름", listOf(article)))),
             ViewCardSideUi("opposite", "빈 그룹", emptyList())))
+        val currentPublisher = PublisherItem("source", "서울경제", null)
         compose.setContent { FrameLESSTheme { EditorialViewCard(card, onOpenArticle = { opened = it },
+            currentPublisher = currentPublisher,
             supportingContent = { androidx.compose.material3.Text("경제 관점 세부 내용") }) } }
         compose.onNodeWithText(card.sentence).assertIsDisplayed()
+        compose.onNodeWithText("현재 기사 · 서울경제").assertIsDisplayed()
+        compose.onNodeWithText("현재 기사와 비교한 초점").assertDoesNotExist()
         compose.onNodeWithText("실제 초점 이름").assertDoesNotExist()
         compose.onNodeWithText("경제 관점 세부 내용").assertDoesNotExist()
         compose.onNodeWithTag("view-card-disclosure").performClick()
+        compose.onNodeWithText("현재 기사와 비교한 초점").assertIsDisplayed()
         compose.onNodeWithText("실제 초점 이름").assertIsDisplayed()
         compose.onNodeWithText("경제 관점 세부 내용").assertIsDisplayed()
         compose.onNodeWithText("빈 그룹").assertDoesNotExist()
@@ -133,6 +138,7 @@ class ReaderEditorialInstrumentedTest {
         val grouped = finding.copy(comparisons = listOf(one, different, extra), groups = WordingGroupsUi(
             "대상", listOf("newsis", "mbc"), listOf(WordingGroupUi("현재 메시지", "NONE", listOf(listOf("source", "khan"))))))
         compose.setContent { FrameLESSTheme { FindingDetailSheet(grouped, {}, sourcePublisher = "서울경제") } }
+        compose.onNodeWithText("어조 분류 없음").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("comparison-row-newsis").performScrollTo().assert(hasText("국내 판매 증가"))
         compose.onNodeWithTag("comparison-row-mbc").performScrollTo().assert(hasText("순리대로 처리할 것으로 생각한다"))
             .performClick()

@@ -11,6 +11,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -27,8 +29,9 @@ import androidx.compose.ui.unit.sp
 import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.data.*
 import com.swpp.team5.frameless.telemetry.TelemetryEvent
-import com.swpp.team5.frameless.ui.components.PublisherLogo
+import com.swpp.team5.frameless.ui.components.CoachScrim
 import com.swpp.team5.frameless.ui.components.CoachTooltip
+import com.swpp.team5.frameless.ui.components.PublisherLogo
 import com.swpp.team5.frameless.ui.theme.Fl
 import kotlinx.coroutines.launch
 
@@ -98,10 +101,21 @@ private fun EditorialViewPublisherLinks(articles: List<ViewCardArticleUi>, onOpe
 }
 
 @Composable
+internal fun ReaderCurrentPublisher(publisher: PublisherItem?, modifier: Modifier = Modifier) {
+    if (publisher == null || publisher.name.isBlank()) return
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        PublisherLogo(publisher, Modifier.size(16.dp))
+        Text("현재 기사 · ${publisher.name}", fontSize = 11.sp, lineHeight = 16.sp, color = Fl.Muted)
+    }
+}
+
+@Composable
 @OptIn(ExperimentalLayoutApi::class)
 internal fun EditorialViewCard(
     card: ViewCardUi,
     onOpenArticle: (String) -> Unit,
+    currentPublisher: PublisherItem? = null,
     supportingContent: (@Composable () -> Unit)? = null
 ) {
     var expanded by remember(card) { mutableStateOf(false) }
@@ -111,8 +125,12 @@ internal fun EditorialViewCard(
     Column(Modifier.fillMaxWidth().testTag("reader-view-summary")) {
         HorizontalDivider(color = Fl.Line.copy(alpha = 0.65f))
         Column(Modifier.padding(vertical = 17.dp)) {
-            Text("이 기사의 시각", fontSize = 11.sp, lineHeight = 16.sp, color = Fl.Muted,
-                fontWeight = FontWeight.Medium, modifier = Modifier.semantics { heading() })
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("이 기사의 시각", fontSize = 11.sp, lineHeight = 16.sp, color = Fl.Muted,
+                    fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).semantics { heading() })
+                ReaderCurrentPublisher(currentPublisher, Modifier.weight(1f, fill = false))
+            }
             Spacer(Modifier.height(7.dp))
             Text(card.sentence, fontSize = 16.sp, lineHeight = 26.sp,
                 fontWeight = FontWeight.Medium, color = Fl.Ink)
@@ -132,6 +150,10 @@ internal fun EditorialViewCard(
                 }
             }
             if (expanded) {
+                if (sides.isNotEmpty() || card.others.isNotEmpty()) {
+                    Text("현재 기사와 비교한 초점", fontSize = 11.sp, lineHeight = 17.sp, color = Fl.Muted,
+                        modifier = Modifier.padding(top = 6.dp).semantics { heading() })
+                }
                 sides.forEach { side ->
                     HorizontalDivider(color = Fl.Line.copy(alpha = 0.5f), modifier = Modifier.padding(vertical = 8.dp))
                     val publisherCount = side.items.flatMap { it.articles }
@@ -209,9 +231,14 @@ internal fun EditorialFindingSheet(
     val swipeThreshold = with(LocalDensity.current) { 56.dp.toPx() }
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = sheet, sheetGesturesEnabled = false,
         containerColor = Fl.Card, contentColor = Fl.Ink,
+        scrimColor = if (coachVisible) CoachScrim else BottomSheetDefaults.ScrimColor,
         dragHandle = null) {
+        val coachBackdrop = if (coachVisible) Modifier.drawWithContent {
+            drawContent()
+            drawRect(CoachScrim)
+        } else Modifier
         Column(Modifier.fillMaxWidth().height(maxHeight)) {
-            Row(Modifier.fillMaxWidth().then(downwardDismissModifier(dismiss))
+            Row(Modifier.fillMaxWidth().then(downwardDismissModifier(dismiss)).then(coachBackdrop)
                 .padding(start = 22.dp, end = 10.dp, top = 14.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("다른 보도와 비교", fontSize = 20.sp, lineHeight = 28.sp,
                     fontWeight = FontWeight.SemiBold, color = Fl.Ink, modifier = Modifier.weight(1f).semantics { heading() })
@@ -220,14 +247,16 @@ internal fun EditorialFindingSheet(
                 }
             }
             if (coachVisible) {
-                CoachTooltip(
-                    stepLabel = "3 / 3", title = "다른 언론사는 이렇게 썼어요",
-                    body = "표현을 누르면 앞뒤 문장과 설명을 함께 볼 수 있어요.",
-                    primaryLabel = "완료", onPrimary = onCoachDone, secondaryLabel = null, onSecondary = {},
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                        .padding(start = 22.dp, end = 22.dp, bottom = 14.dp).testTag("comparison-coach"),
-                    backLabel = "이전", onBack = onCoachBack
-                )
+                Box(Modifier.fillMaxWidth().background(CoachScrim.compositeOver(Fl.Card))
+                    .padding(start = 22.dp, end = 22.dp, bottom = 14.dp), contentAlignment = Alignment.Center) {
+                    CoachTooltip(
+                        stepLabel = "3 / 3", title = "다른 언론사는 이렇게 썼어요",
+                        body = "표현을 누르면 앞뒤 문장과 설명을 함께 볼 수 있어요.",
+                        primaryLabel = "완료", onPrimary = onCoachDone, secondaryLabel = null, onSecondary = {},
+                        modifier = Modifier.testTag("comparison-coach"),
+                        backLabel = "이전", onBack = onCoachBack
+                    )
+                }
             }
             Column(Modifier.fillMaxWidth().weight(1f)
                 .nestedScroll(rememberPullDownDismissConnection(scroll, dismiss))
@@ -250,7 +279,7 @@ internal fun EditorialFindingSheet(
                 }
                 val base = sections.filter { it.kind == GlanceKind.BASE }
                 if (base.isNotEmpty()) {
-                    Text("다른 표현", fontSize = 12.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold,
+                    Text("어조 분류 없음", fontSize = 12.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold,
                         color = Fl.Ink, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() })
                     EditorialComparisonRows(base, ordered, selected, expanded, toggle) { page ->
                         close { onOpenArticle(page) }

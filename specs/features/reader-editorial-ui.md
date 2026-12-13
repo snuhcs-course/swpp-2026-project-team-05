@@ -11,11 +11,17 @@ No DB, API, generated-analysis, scroll-highlight or Web presentation changes.
 
 - Show the stored “이 기사의 시각” summary verbatim between quiet rules, with
   a small label and 16sp/26sp summary. Do not truncate it or generate prose.
+- Show the current article's publisher name and logo with the summary heading,
+  including when that card is collapsed. A standalone economic lens shows it
+  with its own heading. Omit the label when the publisher has no name and avoid
+  repeating it in an economic lens nested inside the perspective disclosure.
 - Initially collapse its details; show up to three publisher logos and
   `다른 보도 N곳`. N counts distinct publishers, not messages or perspectives.
 - Expand the stored side → focus → article hierarchy. Coalesce identical side
   keys and identical focus labels within a side, retaining every article link.
   Omit empty sides/items. Keep side keys distinct; do not infer political stance.
+  In the expanded list, clarify that stored focus groups are relative to the
+  current article. Keep stored side and focus labels and destination IDs intact.
 - A side heading contains its label and total distinct publisher count, never
   a subset of publisher logos. Every focus, including `사실 전달`, stays in a
   child row with its own right-aligned, wrapping publisher links. For example,
@@ -46,9 +52,9 @@ No DB, API, generated-analysis, scroll-highlight or Web presentation changes.
 - Preserve stored base, target, message headlines, stances and versions as
   analysis metadata. Base is not proof of neutrality, correctness or objectivity;
   never label a publisher `비교 기준` or `담담한 표현`.
-- Other base outlets appear under `다른 표현`, outside the grey source area and
-  at the same visual level as other classifications. A current-only base adds
-  no empty section. Never infer the base's stance.
+- Other base outlets appear under `어조 분류 없음`, outside the grey source area.
+  This heading describes the absence of a stored stance on the base. A
+  current-only base adds no empty section. Never infer the base's stance.
 - Coalesce message groups sharing an exact stored stance into one visible
   classification, in first-appearance order. Keep their individual message
   membership; show a message headline only in that article's expanded detail.
@@ -83,7 +89,8 @@ No DB, API, generated-analysis, scroll-highlight or Web presentation changes.
   vertical scrolling otherwise owns the gesture. Existing coach completion,
   comparison telemetry and Reader back-stack behavior remain intact.
 - During Reader coach step 3, place the tooltip below the fixed comparison
-  heading and above the scrolling evidence. The evidence can scroll while
-  the same coach card and its `이전` / `완료` actions stay visible.
+  heading and above the scrolling evidence. Use the same dim tint as steps
+  1–2 around the fixed card and behind the sheet. Leave the evidence viewport
+  readable and scrollable while the `이전` / `완료` actions stay visible.
 - Preserve light/dark theme tokens. Long content and large text wrap/scroll;
   do not hide publishers, source explanation or article actions.

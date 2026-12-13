@@ -20,6 +20,12 @@ NONE, tone FACT or base membership with each other or with correctness.
 - Summary stays verbatim and initially collapsed; opening reveals nonempty
   groups and exact article links and closing hides them. Tested by:
   `ReaderEditorialInstrumentedTest.viewCardDisclosesActualGroupsWithoutEmptySections`.
+- The collapsed perspective heading identifies the current article's
+  publisher by name and logo. The expanded group list states the comparison
+  reference and retains every stored heading and article destination.
+  Tested by: `ReaderEditorialInstrumentedTest.viewCardDisclosesActualGroupsWithoutEmptySections`.
+  Tip: check the compact heading at enlarged text and the standalone and nested
+  economic lens on device.
 - Total publisher counts deduplicate publishers, including legacy cards;
   repeated side keys keep all generic/specific focus labels and links. Tested by:
   `ReaderEditorialModelTest.publisherCountUsesDistinctPublishers`,
@@ -39,7 +45,8 @@ NONE, tone FACT or base membership with each other or with correctness.
   (the latter verifies analysis grouping, not the current peer-row rendering).
 - Identical wording remains independently readable with exact per-article
   explanations and destinations; shared-base articles with different markers
-  render their own phrases in equal rows. Tested by:
+  render their own phrases in equal rows and label the shared base
+  `어조 분류 없음`. Tested by:
   `ReaderEditorialInstrumentedTest.sameWordingPublishersRemainIndividuallyReadable`,
   `ReaderEditorialInstrumentedTest.sharedBaseArticlesUseTheirOwnMarkersInPeerRows`.
 - The current reference appears once without a neutrality verdict or click
@@ -84,6 +91,7 @@ NONE, tone FACT or base membership with each other or with correctness.
 - Step 3 keeps its coach card and actions fixed while comparison evidence
   scrolls. Completing the step hides the card, and the previous-step action
   still invokes the existing callback. The ordinary sheet has no coach card.
+  Tip: compare the step 3 background with steps 1–2 in both themes.
   Tested by: `ReaderEditorialInstrumentedTest.comparisonCoachStaysFixedWhileEvidenceScrolls`.
 
 ## Execution record

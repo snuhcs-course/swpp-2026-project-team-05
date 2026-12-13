@@ -44,7 +44,9 @@ Search is server-side. Android and Web send the query and filters to Django, and
 Django searches PostgreSQL before returning one bounded page.
 
 Client-side filtering of the currently loaded 20 stories is not a valid search
-implementation.
+implementation. Before the first nonblank query, the Android search prompt
+states that it covers the articles carried by FrameLESS and can match title,
+publisher, or body text.
 
 ### 2.2 Searchable corpus
 
