@@ -502,7 +502,7 @@ private fun NewsReaderContent(
                         Modifier.size(20.dp)
                     )
                 }
-                IconButton(onClick = textSizeUi.open, modifier = Modifier.semantics {
+                IconButton(onClick = textSizeUi.open, modifier = Modifier.size(48.dp).semantics {
                     contentDescription = "글자 크기"
                 }) {
                     Text("가", fontSize = 19.sp, fontWeight = FontWeight.Medium, color = Fl.Ink)
