@@ -257,7 +257,7 @@ describe('ArticlePage economic lens', () => {
 
     expect(screen.getByText('집값엔 큰 영향을 주지 않을 것', { selector: '[data-economic-view="phrase"]' })).toBeInTheDocument()
     expect(screen.getByText('이란 평가다.', { selector: '[data-economic-view="sentence"]' })).toBeInTheDocument()
-    expect(screen.getByText('분석은 완료되었지만 현재 표시할 표현 특징을 확인하지 못했어요.')).toBeInTheDocument()
+    expect(screen.getByText('이번 분석에서 표시할 표현은 없어요.')).toBeInTheDocument()
     expect(screen.queryByText('“집값과 가계부채만 자극할 것이라는 우려”')).not.toBeInTheDocument()
   })
 

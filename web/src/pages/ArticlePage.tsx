@@ -278,7 +278,7 @@ function analysisNotice({ loading, failed, stale, analysis, fromComparison }: {
   if (stale || !analysis) return '아직 표시할 표현 분석이 없어요.'
   if (analysis.findings.length) return analysis.state === 'PARTIAL' ? '검토가 끝난 표현만 표시하고 있어요.' : null
   if (analysis.state === 'READY' || analysis.state === 'PARTIAL') {
-    return fromComparison ? '이 기사의 별도 표현 분석은 없어요.' : '분석은 완료되었지만 현재 표시할 표현 특징을 확인하지 못했어요.'
+    return fromComparison ? '이 기사의 별도 표현 분석은 없어요.' : '이번 분석에서 표시할 표현은 없어요.'
   }
   return '아직 표시할 표현 분석이 없어요.'
 }

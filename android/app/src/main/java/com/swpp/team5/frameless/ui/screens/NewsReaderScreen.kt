@@ -725,7 +725,7 @@ private fun AnalysisNotice(
         analysis?.state == StoredAnalysisState.READY && analysis.findings.isEmpty() && fromComparison ->
             "이 기사의 별도 표현 분석은 없어요."
         analysis?.state == StoredAnalysisState.READY && analysis.findings.isEmpty() ->
-            "분석은 완료되었지만 현재 표시할 표현 특징을 확인하지 못했어요."
+            "이번 분석에서 표시할 표현은 없어요."
         else -> null
     }
     if (message != null) {

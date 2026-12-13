@@ -474,7 +474,7 @@ class NewsScreensInstrumentedTest {
         }
 
         compose.onNodeWithText("기사 전문입니다.").assertIsDisplayed()
-        compose.onNodeWithText("분석은 완료되었지만 현재 표시할 표현 특징을 확인하지 못했어요.")
+        compose.onNodeWithText("이번 분석에서 표시할 표현은 없어요.")
             .assertIsDisplayed()
         compose.onNodeWithContentDescription("표현 분석 표시").performClick()
         compose.runOnIdle { assertFalse(analysisEnabled) }
@@ -516,7 +516,7 @@ class NewsScreensInstrumentedTest {
             it.start == markerStart && it.end == markerStart + marker.length
         })
         compose.onNodeWithText("이 기사의 별도 표현 분석은 없어요.").assertIsDisplayed()
-        compose.onAllNodesWithText("분석은 완료되었지만", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("이번 분석에서 표시할 표현은 없어요.").assertCountEquals(0)
     }
 
     @Test
