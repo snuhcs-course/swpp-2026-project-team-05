@@ -16,6 +16,10 @@ import com.swpp.team5.frameless.data.StoredAnalysisState
 import com.swpp.team5.frameless.data.StoryPage
 import com.swpp.team5.frameless.data.StorySummary
 import com.swpp.team5.frameless.data.TextRange
+import com.swpp.team5.frameless.data.ViewCardArticleUi
+import com.swpp.team5.frameless.data.ViewCardItemUi
+import com.swpp.team5.frameless.data.ViewCardSideUi
+import com.swpp.team5.frameless.data.ViewCardUi
 import com.swpp.team5.frameless.telemetry.Telemetry
 import com.swpp.team5.frameless.telemetry.TelemetryEvent
 import com.swpp.team5.frameless.telemetry.TelemetryTrace
@@ -1029,6 +1033,46 @@ class NewsViewModelTest {
     }
 
     @Test
+    fun relatedReaderBackRestoresEachPerspectiveDisclosure() {
+        val repository = FakeNewsDataSource().apply {
+            viewCards["source"] = ViewCardUi("원래 기사의 초점", emptyList(), listOf(
+                ViewCardSideUi("neutral", "중립", listOf(
+                    ViewCardItemUi("사실 전달", listOf(ViewCardArticleUi("related", mbc)))
+                ))
+            ))
+        }
+        val viewModel = NewsViewModel(repository)
+        viewModel.openArticle("source")
+        mainLooper.idle()
+
+        assertFalse(viewModel.reader.isPerspectiveExpanded)
+        viewModel.setReaderPerspectiveExpanded(true)
+        viewModel.openRelatedArticle("related", sourceScrollOffset = 420, sourceSelectedFindingId = "finding")
+        mainLooper.idle()
+        assertEquals("related", viewModel.reader.articleId)
+        assertFalse(viewModel.reader.isPerspectiveExpanded)
+
+        viewModel.closeReader()
+        assertEquals("source", viewModel.reader.articleId)
+        assertTrue(viewModel.reader.isPerspectiveExpanded)
+        assertEquals(420, viewModel.reader.initialScrollOffset)
+        assertEquals("finding", viewModel.reader.initialSelectedFindingId)
+        mainLooper.idle()
+        assertTrue(viewModel.reader.isPerspectiveExpanded)
+
+        viewModel.setReaderPerspectiveExpanded(false)
+        viewModel.openComparisonArticle(comparisonArticle("related", "비교 표현"), sourceScrollOffset = 200)
+        viewModel.closeReader()
+        assertFalse(viewModel.reader.isPerspectiveExpanded)
+
+        viewModel.setReaderPerspectiveExpanded(true)
+        viewModel.closeReader()
+        viewModel.openArticle("source")
+        mainLooper.idle()
+        assertFalse(viewModel.reader.isPerspectiveExpanded)
+    }
+
+    @Test
     fun reverseComparisonLinkRestoresThePreviousSnapshotWithoutDuplicatingHistory() {
         val repository = FakeNewsDataSource()
         val viewModel = NewsViewModel(repository)
@@ -1584,6 +1628,7 @@ class NewsViewModelTest {
         var articleFailure: Exception? = null
         var articleGate: CompletableDeferred<ArticleDetail>? = null
         var analysisFailure: Exception? = null
+        val viewCards = mutableMapOf<String, ViewCardUi>()
         var savedFailure: Exception? = null
         var savedPageGate: CompletableDeferred<ArticlePage>? = null
         var savedMutationFailure: Exception? = null
@@ -1643,7 +1688,8 @@ class NewsViewModelTest {
         override suspend fun cachedArticle(articleId: String) = cachedArticleValue
         override suspend fun analysis(article: ArticleDetail, refresh: Boolean): ArticleAnalysisUi {
             analysisFailure?.let { throw it }
-            return ArticleAnalysisUi(StoredAnalysisState.READY, "reviewed-v1", emptyList())
+            return ArticleAnalysisUi(StoredAnalysisState.READY, "reviewed-v1", emptyList(),
+                viewCard = viewCards[article.id])
         }
         override suspend fun cachedAnalysis(article: ArticleDetail) = cachedAnalysisValue
         override suspend fun savedArticles(cursor: String?, refresh: Boolean): ArticlePage {

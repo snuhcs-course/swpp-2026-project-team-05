@@ -86,6 +86,18 @@ internal fun editorialViewSides(card: ViewCardUi): List<ViewCardSideUi> =
         same.first().copy(items = items).takeIf { items.isNotEmpty() }
     }
 
+private val editorialViewHeadingCopy = mapOf(
+    "중립·사실 전달" to "사실 전달에 초점을 뒀어요",
+    "옹호를 앞세운 기사" to "옹호하는 입장을 강조했어요",
+    "비판을 앞세운 기사" to "비판하는 입장을 강조했어요",
+    "기대를 앞세운 기사" to "기대되는 점을 강조했어요",
+    "우려를 앞세운 기사" to "우려되는 점을 강조했어요",
+    "이 기사와 같은 쪽" to "이 기사와 비슷한 입장이에요",
+    "이 기사와 다른 쪽" to "이 기사와 다른 입장이에요",
+    "도입·허가를 앞세운 기사" to "도입과 허가에 초점을 뒀어요",
+    "우려·과제를 앞세운 기사" to "우려와 남은 과제를 짚었어요"
+)
+
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
 private fun EditorialViewPublisherLinks(articles: List<ViewCardArticleUi>, onOpenArticle: (String) -> Unit) {
@@ -115,28 +127,35 @@ internal fun ReaderCurrentPublisher(publisher: PublisherItem?, modifier: Modifie
 internal fun EditorialViewCard(
     card: ViewCardUi,
     onOpenArticle: (String) -> Unit,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     currentPublisher: PublisherItem? = null,
     supportingContent: (@Composable () -> Unit)? = null
 ) {
-    var expanded by remember(card) { mutableStateOf(false) }
     val publishers = remember(card) { viewCardPublishers(card) }
     val count = remember(card) { viewCardPublisherCount(card) }
     val sides = remember(card) { editorialViewSides(card) }
     Column(Modifier.fillMaxWidth().testTag("reader-view-summary")) {
         HorizontalDivider(color = Fl.Line.copy(alpha = 0.65f))
         Column(Modifier.padding(vertical = 17.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text("이 기사의 시각", fontSize = 11.sp, lineHeight = 16.sp, color = Fl.Muted,
-                    fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f).semantics { heading() })
-                ReaderCurrentPublisher(currentPublisher, Modifier.weight(1f, fill = false))
+            val namedPublisher = currentPublisher?.takeIf { it.name.isNotBlank() }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                namedPublisher?.let { PublisherLogo(it, Modifier.size(16.dp)) }
+                Text(
+                    namedPublisher?.let { "${it.name}의 보도 초점" } ?: "이 기사의 보도 초점",
+                    fontSize = 11.sp, lineHeight = 16.sp, color = Fl.Muted,
+                    fontWeight = FontWeight.Medium, modifier = Modifier.semantics { heading() }
+                )
             }
             Spacer(Modifier.height(7.dp))
             Text(card.sentence, fontSize = 16.sp, lineHeight = 26.sp,
                 fontWeight = FontWeight.Medium, color = Fl.Ink)
             if (count > 0 || supportingContent != null) {
                 Row(Modifier.fillMaxWidth().padding(top = 7.dp)
-                    .clickable(role = Role.Button, onClickLabel = "다른 보도 펼치기") { expanded = !expanded }
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = if (expanded) "다른 보도 접기" else "다른 보도 펼치기"
+                    ) { onExpandedChange(!expanded) }
                     .heightIn(min = 44.dp).testTag("view-card-disclosure")
                     .semantics { stateDescription = if (expanded) "펼쳐짐" else "접힘" },
                     verticalAlignment = Alignment.CenterVertically) {
@@ -150,21 +169,19 @@ internal fun EditorialViewCard(
                 }
             }
             if (expanded) {
-                if (sides.isNotEmpty() || card.others.isNotEmpty()) {
-                    Text("현재 기사와 비교한 초점", fontSize = 11.sp, lineHeight = 17.sp, color = Fl.Muted,
-                        modifier = Modifier.padding(top = 6.dp).semantics { heading() })
-                }
                 sides.forEach { side ->
                     HorizontalDivider(color = Fl.Line.copy(alpha = 0.5f), modifier = Modifier.padding(vertical = 8.dp))
                     val publisherCount = side.items.flatMap { it.articles }
                         .distinctBy { it.publisher.code.ifBlank { it.publisher.name } }.size
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(side.title, fontSize = 11.sp, lineHeight = 17.sp, color = Fl.Muted,
-                            fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
+                        Text(editorialViewHeadingCopy[side.title] ?: side.title,
+                            fontSize = 12.sp, lineHeight = 17.sp, color = Fl.Ink2, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp).semantics { heading() })
                         Text("${publisherCount}곳", fontSize = 11.sp, color = Fl.Muted)
                     }
                     side.items.forEach { item ->
-                        Row(Modifier.fillMaxWidth().padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
                             Text(item.label, fontSize = 13.sp, lineHeight = 20.sp, color = Fl.Ink,
                                 modifier = Modifier.weight(1f).padding(end = 12.dp))
                             EditorialViewPublisherLinks(item.articles, onOpenArticle)
@@ -279,8 +296,9 @@ internal fun EditorialFindingSheet(
                 }
                 val base = sections.filter { it.kind == GlanceKind.BASE }
                 if (base.isNotEmpty()) {
-                    Text("어조 분류 없음", fontSize = 12.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold,
-                        color = Fl.Ink, modifier = Modifier.padding(bottom = 8.dp).semantics { heading() })
+                    Text("다른 보도의 표현", fontSize = 12.sp, lineHeight = 19.sp,
+                        fontWeight = FontWeight.SemiBold, color = Fl.Ink,
+                        modifier = Modifier.padding(bottom = 8.dp).semantics { heading() })
                     EditorialComparisonRows(base, ordered, selected, expanded, toggle) { page ->
                         close { onOpenArticle(page) }
                     }
