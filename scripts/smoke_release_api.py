@@ -218,8 +218,10 @@ def round_robin_articles(candidates: list[dict[str, Any]]) -> list[dict[str, Any
 def run(base_url: str, sample_size: int) -> tuple[dict[str, Any], bool]:
     health, health_ms = request_json(base_url, "/api/health")
     failures: list[str] = []
-    if health.get("status") != "ok" or health.get("analysis_ready") is not True:
-        failures.append("health endpoint is not analysis-ready")
+    if health.get("status") != "ok":
+        failures.append("health endpoint did not report ok")
+    if health.get("analysis_ready") is not False or health.get("missing_configuration") != []:
+        failures.append("health endpoint did not report URL analysis disabled")
 
     candidates = list(iter_feed(base_url))
     category_counts = {

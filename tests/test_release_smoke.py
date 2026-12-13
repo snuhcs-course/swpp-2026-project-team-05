@@ -1,6 +1,8 @@
+from unittest.mock import patch
+
 from django.test import SimpleTestCase
 
-from scripts.smoke_release_api import round_robin_articles, validate_article
+from scripts.smoke_release_api import round_robin_articles, run, validate_article
 
 
 class ReleaseSmokeValidationTests(SimpleTestCase):
@@ -108,3 +110,31 @@ class ReleaseSmokeValidationTests(SimpleTestCase):
         ordered = round_robin_articles(candidates)
 
         self.assertEqual([item["id"] for item in ordered], ["p1", "s1", "e1", "p2"])
+
+    def test_release_smoke_requires_disabled_url_analysis_and_valid_reader_evidence(self):
+        health = {"status": "ok", "analysis_ready": False, "missing_configuration": []}
+        payloads = {
+            "/api/health": health,
+            "/api/v1/articles/article-a": self.detail,
+            "/api/v1/articles/article-a/analysis": self.analysis,
+            "/api/v1/articles/article-b": {"id": "article-b", "body": "비교 기사 본문"},
+            "/api/v1/articles/article-b/analysis": {"state": "READY"},
+        }
+        with patch("scripts.smoke_release_api.iter_feed", return_value=[self.detail]), patch(
+            "scripts.smoke_release_api.request_json", side_effect=lambda _, path: (payloads[path], 1.0)
+        ):
+            result, passed = run("https://example.com", 1)
+            self.assertTrue(passed, result["failures"])
+            self.assertEqual(result["sample_size_observed"], 1)
+
+            health["analysis_ready"] = True
+            result, passed = run("https://example.com", 1)
+            self.assertFalse(passed)
+            self.assertIn("health endpoint did not report URL analysis disabled", result["failures"])
+            self.assertEqual(result["sample_size_observed"], 1)
+
+            health["analysis_ready"] = False
+            self.analysis["findings"][0]["comparison_articles"] = []
+            result, passed = run("https://example.com", 1)
+            self.assertFalse(passed)
+            self.assertEqual(result["sample_size_observed"], 0)

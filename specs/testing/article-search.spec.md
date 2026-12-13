@@ -47,6 +47,21 @@ restoration of the ordinary feed.
   filters and remains the pre-cursor total on later pages; ordinary feed pages
   omit the field.\
   Tested by: `tests.test_news_api.NewsApiTests.test_search_total_count_matches_each_visible_category_before_pagination`, `tests.test_news_api.NewsApiTests.test_search_validates_query_length_and_feed_shape_is_unchanged`
+- [Integration] With `include_total=0`, search omits the count and performs no
+  SQL count. One- and two-character queries preserve the counted mode's
+  tier order, snippets, and subsequent pages, including ties and overlapping
+  matches. Short mixed-script and Latin terms still ignore letter case. A bad
+  flag is rejected without a search. Tested by:
+  `tests.test_news_api.NewsApiTests.test_count_free_search_preserves_tiers_and_cursor`,
+  `tests.test_news_api.NewsApiTests.test_search_rejects_invalid_include_total`.
+- New client requests opt out only when searching, and Android's All-search
+  event keeps the correct result count bucket from page size plus continuation.
+  Tested by: `articleQueryString > encodes search, filters, and cursor without losing repeated publishers`,
+  `NewsApiClientTest.newsEndpointsParseFeedDetailAndGroundedComparison`,
+  `NewsViewModelTest.searchWithoutTotalUsesItsContinuationToRecordTheTopBucket`.
+- PostgreSQL migrations preserve existing records and keep title/body search
+  indexes current with later writes. Tip: record isolated PostgreSQL migration,
+  data insertion, query plan and pipeline verification separately.
 - [Unit] A body excerpt is grounded, bounded to the configured maximum, and uses
   ellipses when surrounding text is omitted.\
   Tested by: `tests.test_article_search.ArticleSearchTextTests.test_excerpt_is_bounded_and_contains_the_grounded_match`
@@ -81,7 +96,9 @@ restoration of the ordinary feed.
 
 - [Component] One non-blank character searches the full corpus and remains in
   the field after zero matches, without a minimum-length warning.\
-  Tested by: `web/src/pages/FeedPage.test.tsx > searches a single character and retains the query when no results match`
+  Tip: add a one-character Web component assertion. Backend and Android
+  one-character boundaries below remain automated. Query retention on empty
+  results is covered by `web/src/pages/FeedPage.test.tsx > resets the search filter when the query changes and shows a plain message for no results`.
 - [Unit] Search query, category, repeated publisher filters, and cursor are URL
   encoded without losing values.\
   Tested by: `web/src/lib/api.test.ts > articleQueryString > encodes search, filters, and cursor without losing repeated publishers`
@@ -96,10 +113,10 @@ restoration of the ordinary feed.
 - [Component] A new query first searches the full corpus, keeps ordinary feed
   navigation and URL state intact, then requests a category only when its search
   filter is selected. No result-count badges are rendered.\
-  Tested by: `web/src/pages/FeedPage.test.tsx > searches the full corpus first and filters by category without changing feed navigation`
-- [Component] Failure and retry belong to the active Web filter, while completed
-  filter pages remain reusable.\
-  Tested by: `web/src/pages/FeedPage.test.tsx > retries the active search filter and preserves cached results across filters`
+  Tested by: `web/src/pages/FeedPage.test.tsx > filters search results by section without changing feed navigation`
+- [Component] Failure and retry belong to the active Web filter; an empty
+  category offers a return to All results. Cache reuse is not established by this case.\
+  Tested by: `web/src/pages/FeedPage.test.tsx > retries a failed search filter and points an empty filter back to all results`
 - [Component] Clear returns to feed; filter changes reset pagination; loading,
   empty, and error states remain distinct.\
   Tip: extend `FeedPage.test.tsx` with filter and failure-state cases.
@@ -125,6 +142,9 @@ restoration of the ordinary feed.
 - [Unit] Clearing the field inside search shows only the prompt: no query, no
   filter sections, no request; closing search still restores the feed.\
   Tested by: `com.swpp.team5.frameless.ui.viewmodel.NewsViewModelTest.clearingTheSearchFieldShowsOnlyThePromptWithoutReloadingTheFeed`
+- [Component] An empty search shows its corpus and searchable fields. Entering
+  a query replaces this prompt with the regular search states.
+  Tested by: `FeedReadingGuideInstrumentedTest.singleCharacterSearchUsesNormalResultsAndEmptyStateWithoutResetAction`.
 - [Component] Search exposes dedicated All, Politics, and Society filters without
   count badges; All can contain mixed-category rows and a selected category shows
   only that filter's rows. A category with no matches offers an explicit return
@@ -165,3 +185,13 @@ restoration of the ordinary feed.
 - [x] Current executable tests are mapped without claiming uncovered UI behavior.
 - [ ] Add the explicit same-tier, HTML-like excerpt, stale-response, and component
   tests recorded above.
+
+
+## Legacy captions in search previews
+
+With a stored body containing a legacy pipe-wrapped caption or photo credit,
+search still ranks and matches the original stored text. The returned excerpt
+omits the outer pipes on complete caption/credit lines and keeps the readable
+words, inline pipes and the length limit. Ordinary article detail, its content
+hash and evidence offsets do not change.
+Tested by: `tests.test_article_search.ArticleSearchTextTests.test_excerpt_omits_only_legacy_caption_wrappers`.

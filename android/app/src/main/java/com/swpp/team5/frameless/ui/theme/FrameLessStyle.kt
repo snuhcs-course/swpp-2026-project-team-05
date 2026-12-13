@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import com.swpp.team5.frameless.R
@@ -125,6 +126,7 @@ internal fun TagPill(text: String, bg: Color, fg: Color) {
 internal fun FilledPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
+            .clip(PillShape)
             .background(Fl.Accent, PillShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 12.dp),
@@ -139,6 +141,7 @@ internal fun FilledPill(text: String, onClick: () -> Unit, modifier: Modifier = 
 internal fun OutlinedPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
+            .clip(PillShape)
             .background(Fl.Card, PillShape)
             .border(1.dp, Fl.Line, PillShape)
             .clickable(onClick = onClick)
@@ -146,27 +149,6 @@ internal fun OutlinedPill(text: String, onClick: () -> Unit, modifier: Modifier 
         contentAlignment = Alignment.Center
     ) {
         Text(text, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Fl.Ink)
-    }
-}
-
-/** 원 기사 링크의 기본 문구 */
-internal const val ORIGINAL_ARTICLE_LINK = "원 기사 바로가기"
-
-/** 원 기사 링크. 누르면 브라우저로 연다 */
-@Composable
-internal fun SourceLink(onClick: () -> Unit, label: String = ORIGINAL_ARTICLE_LINK) {
-    Row(Modifier.clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-    Text(
-        text = label,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.Medium,
-        color = Fl.Accent,
-        textDecoration = TextDecoration.Underline,
-        modifier = Modifier
-    )
-    Icon(painterResource(R.drawable.ic_portal_external_link), contentDescription = null,
-        tint = Fl.Accent, modifier = Modifier.padding(start = 3.dp).size(14.dp))
     }
 }
 

@@ -48,7 +48,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -70,7 +69,6 @@ import com.swpp.team5.frameless.ui.theme.Caption
 import com.swpp.team5.frameless.ui.theme.Fl
 import com.swpp.team5.frameless.ui.theme.HRule
 import com.swpp.team5.frameless.ui.theme.OutlinedPill
-import com.swpp.team5.frameless.ui.theme.SourceLink
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -200,7 +198,6 @@ internal fun ReaderScreen(
     analysisStatus: AnalysisStatus?,
     onNewArticle: () -> Unit
 ) {
-    val uriHandler = LocalUriHandler.current
     val showExpressions = analysisStatus?.executionStatus != "failed"
     val targets = remember(reader, showExpressions) {
         if (showExpressions) reader.targets().nonOverlapping() else emptyList()
@@ -251,10 +248,6 @@ internal fun ReaderScreen(
                 color = Fl.Ink,
                 fontFamily = Fl.Serif
             )
-            reader.sourceArticle.url?.let { url ->
-                Spacer(Modifier.height(6.dp))
-                SourceLink(onClick = { uriHandler.openUri(url) }, label = "기사 원문 열기")
-            }
             Spacer(Modifier.height(14.dp))
             if (targets.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -458,7 +451,6 @@ private fun ReaderComparisonSheet(
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 private fun RelatedArticlePage(page: RelatedPage, sheetState: SheetState) {
-    val uriHandler = LocalUriHandler.current
     val density = LocalDensity.current
     val windowView = LocalView.current.rootView
     val article = page.article
@@ -494,7 +486,6 @@ private fun RelatedArticlePage(page: RelatedPage, sheetState: SheetState) {
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 14.dp)) {
         Text(article.title, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)
-        article.url?.let { url -> SourceLink(onClick = { uriHandler.openUri(url) }, label = "원문 링크") }
         val relation = page.pairs.map { it.relation }.distinct().joinToString(" · ") { relationLabel(it) }
         if (relation.isNotBlank()) Caption(relation, modifier = Modifier.padding(vertical = 5.dp))
         val differences = page.pairs.flatMap { it.expressionDifferences }.forComparisonSheet()

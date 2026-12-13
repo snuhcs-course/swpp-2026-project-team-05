@@ -17,7 +17,7 @@ meaning and follow the app appearance override.
    and keeps entered text and errors. Password visibility remains an explicit
    accessible action. Tested by:
    `AuthAppearanceInstrumentedTest.submittingLoginPreservesInputAndDisablesDuplicateActions`.
-3. Explicit app dark mode gives readable analysis/paired-expression surfaces
+3. Explicit app dark mode gives readable analysis/comparison surfaces
    even while the device is in light mode. Tested by:
    `AuthAppearanceInstrumentedTest.analysisPaletteFollowsTheAppAppearanceOverride`.
 4. Home, login, registration and onboarding show the same mark and wordmark;
@@ -55,7 +55,8 @@ meaning and follow the app appearance override.
    label; changing supplied weather updates the existing card.
    Tested by: `PortalNavigationInstrumentedTest.briefingCardsFollowWeatherAndNumericMarketDirectionInBothThemes`.
    Tip: inspect its cropped weather/market captures for all four conditions in
-   light and dark mode; the normal Home remains a mock clear-weather snapshot.
+   light and dark mode. The deterministic fixture is distinct from Home
+   weather loaded through `home-briefing-data.spec.md`.
 
 ## Scope
 

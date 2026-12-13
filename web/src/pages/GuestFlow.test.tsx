@@ -22,12 +22,20 @@ vi.mock('../auth/useAuth', () => ({
 vi.mock('../lib/api', () => ({
   api: {
     publishers: vi.fn(),
-    articles: vi.fn(),
+    stories: vi.fn(),
+    trends: vi.fn().mockResolvedValue({ items: [] }),
+    weather: vi.fn().mockRejectedValue(new Error('offline')),
+    markets: vi.fn().mockRejectedValue(new Error('offline')),
     article: vi.fn(),
     analysis: vi.fn(),
     replaceFollowedPublishers: vi.fn(),
     saveArticle: vi.fn(),
     removeSavedArticle: vi.fn(),
+    articles: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+    homeHighlights: vi.fn().mockResolvedValue({ generated_at: '2026-12-09T12:00:00+09:00', breaking: null, issue: null, issues: [] }),
+    reactions: vi.fn().mockResolvedValue({ article_id: 'guest-article', counts: { RECOMMEND: 0, LIKE: 0, MOVED: 0, ANGRY: 0, SAD: 0 }, my_reaction: null }),
+    setReaction: vi.fn(),
+    recordView: vi.fn().mockResolvedValue(undefined),
   },
 }))
 
@@ -54,21 +62,21 @@ describe('guest news flow', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(api.publishers).mockResolvedValue([])
-    vi.mocked(api.articles).mockResolvedValue({ items: [], next_cursor: null })
+    vi.mocked(api.stories).mockResolvedValue({ items: [], next_cursor: null })
   })
 
   it('loads Latest without a token and sends Following to contextual sign-in', async () => {
     const user = userEvent.setup()
     renderRoute('/?category=POLITICS', <FeedPage />)
 
-    await waitFor(() => expect(api.articles).toHaveBeenCalledWith(
+    await waitFor(() => expect(api.stories).toHaveBeenCalledWith(
       undefined,
       expect.objectContaining({ category: 'POLITICS', scope: 'ALL' }),
     ))
-    await user.click(screen.getByRole('button', { name: 'Following' }))
+    await user.click(screen.getByRole('button', { name: '구독' }))
 
     expect(screen.getByLabelText('login-return-path')).toHaveTextContent('/?category=POLITICS')
-    expect(api.articles).not.toHaveBeenCalledWith(
+    expect(api.stories).not.toHaveBeenCalledWith(
       undefined,
       expect.objectContaining({ scope: 'FOLLOWING' }),
     )
@@ -101,7 +109,7 @@ describe('guest news flow', () => {
     expect(await screen.findByText('Guest-readable article')).toBeInTheDocument()
     expect(api.article).toHaveBeenCalledWith(undefined, 'guest-article')
     expect(api.analysis).toHaveBeenCalledWith(undefined, 'guest-article')
-    await user.click(screen.getByRole('button', { name: 'Save article' }))
+    await user.click(screen.getByRole('button', { name: '기사 저장' }))
 
     expect(screen.getByLabelText('login-return-path')).toHaveTextContent('/articles/guest-article')
     expect(api.saveArticle).not.toHaveBeenCalled()

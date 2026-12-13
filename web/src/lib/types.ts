@@ -21,6 +21,17 @@ export interface Publisher {
   name: string
   logo_url: string
   is_followed?: boolean
+  /** The viewer's subscription order (GET /publishers); null when not followed. */
+  follow_order?: number | null
+  /** Up to five of the publisher's newest feed articles (GET /publishers). */
+  recent_articles?: PublisherArticlePreview[]
+}
+
+export interface PublisherArticlePreview {
+  id: string
+  title: string
+  published_at: string
+  thumbnail_url?: string | null
 }
 
 export interface ArticleSummary {
@@ -33,6 +44,67 @@ export interface ArticleSummary {
   is_saved: boolean
   saved_at?: string
   search_excerpt?: string | null
+  thumbnail_url?: string | null
+}
+
+/** One event in the news feed: the article shown for it and how many outlets cover it (server list_stories). */
+export interface StorySummary {
+  story_key: string
+  representative_article: ArticleSummary
+  publisher_count: number
+  publishers: Publisher[]
+  latest_published_at: string
+}
+
+export interface StoryPage {
+  items: StorySummary[]
+  next_cursor: string | null
+}
+
+export interface TrendItem {
+  kind: 'POPULAR' | 'LATEST'
+  rank: number | null
+  previous_rank: number | null
+  movement: 'UP' | 'DOWN' | 'NEW' | null
+  story: StorySummary
+}
+
+export interface TrendPage { items: TrendItem[] }
+
+/** The article reactions, in the app's order (server ReactionKind). */
+export type ReactionKind = 'RECOMMEND' | 'LIKE' | 'MOVED' | 'ANGRY' | 'SAD'
+export const REACTION_KINDS: readonly ReactionKind[] = ['RECOMMEND', 'LIKE', 'MOVED', 'ANGRY', 'SAD']
+
+export interface ArticleReactions {
+  article_id: string
+  counts: Record<ReactionKind, number>
+  my_reaction: ReactionKind | null
+}
+
+/** 속보 (a breaking headline for two hours) and 이슈 (the stories most reacted to in a day) on Home. */
+export interface HomeHighlights {
+  generated_at: string
+  breaking: { article: ArticleSummary; expires_at: string } | null
+  issue: { story: StorySummary; reaction_user_count: number } | null
+  issues?: { story: StorySummary; reaction_user_count: number }[]
+}
+
+export interface WeatherSnapshot {
+  city: string
+  temperature: number
+  minimum: number
+  maximum: number
+  condition: 'CLEAR' | 'CLOUDY' | 'RAIN' | 'SNOW'
+  observed_at: string
+}
+
+export interface MarketQuote {
+  id: 'KOSPI' | 'USD_KRW' | 'NASDAQ' | 'SP500'
+  value: number
+  change: number
+  change_percent: number
+  observed_at: string
+  is_closed: boolean
 }
 
 export interface BodyFormattingRange {
@@ -77,6 +149,23 @@ export interface ComparisonArticle {
   original_url: string
   body: string
   evidence: Evidence[]
+  /** The wording's tone (server/wording_tone.py): POS, FACT, NEG, or empty. */
+  tone?: string
+}
+
+/** One message group of a highlight's outlets: its stance toward the target, a one-line headline, and the versions
+ * (article ids that share one wording) in it (server/wording_groups.py). */
+export interface WordingGroup {
+  headline: string
+  stance: 'AGAINST' | 'FAVOR' | 'NONE' | string
+  versions: string[][]
+}
+
+export interface WordingGroups {
+  target: string
+  /** The plainest version: the reference the other wordings are read against. */
+  base: string[]
+  groups: WordingGroup[]
 }
 
 export interface Finding {
@@ -90,6 +179,8 @@ export interface Finding {
   explanation: string
   comparison_overview: string
   comparison_articles: ComparisonArticle[]
+  tone?: string
+  wording_groups?: WordingGroups | null
 }
 
 export type EconomicStance = 'CONCERN' | 'OPTIMISM' | 'LIMITED' | 'OBSERVED'
@@ -111,6 +202,8 @@ export interface EconomicOutlet {
 
 export interface EconomicLens {
   event: string
+  /** This article's stance on the event and a one-line summary, when the analysis has one. */
+  position?: { stance: string; summary: string } | null
   views: EconomicView[]
   others: EconomicOutlet[]
 }

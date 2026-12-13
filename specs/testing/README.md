@@ -90,3 +90,20 @@ query shape and offline fallbacks. `account-security.spec.md` covers the deploye
 Stage 1 credential/DB boundary; its Stage 2 section is a deferred proposal,
 not implemented coverage. Current results and the unchanged iteration records
 are kept in `docs/testing-documentation.md`.
+
+## Current presentation and release references (2026-12-13)
+
+- Android Reader: `features/reader-editorial-ui.md` and
+  `testing/reader-editorial-ui.spec.md` (paths relative to `specs/`).
+- Web story feed, Reader and account differences: `features/web-news-parity.md`
+  and `testing/web-news-parity.spec.md`.
+- Subscription name/FIFO ordering and search: `testing/publisher-directory.spec.md`.
+- Production settings/readiness, deletion and signing:
+  `testing/production-runtime.spec.md`, `testing/account-deletion.spec.md`,
+  `features/release-signing-hardening.md`.
+
+The old expression-pair layout and six-example feed promotion are superseded;
+retained compatibility helpers do not prescribe current UI. Frozen acceptance
+and dated execution records remain historical. Current test-reference mappings
+are distinct from actual execution evidence; see the dated repository review in
+`docs/spec-test-sync-20261213.md` (relative to the repository root).

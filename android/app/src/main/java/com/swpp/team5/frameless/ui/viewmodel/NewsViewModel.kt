@@ -568,16 +568,20 @@ internal class NewsViewModel(
         weather.load()
         markets.load()
         headlines.load()
-        trends.load()
+        if (!discovery.isHomeOffline) trends.load()
         homeRequested = true
         loadHome()
+    }
+
+    fun refreshHomeAfterReconnect() {
+        if (discovery.isHomeOffline && homeJob?.isActive != true) refreshHome()
     }
 
     fun refreshHome() {
         weather.load(force = true)
         markets.load(force = true)
         headlines.load(force = true)
-        trends.load(force = true)
+        if (!discovery.isHomeOffline) trends.load(force = true)
         loadHome(force = true, refreshing = true)
     }
 
@@ -585,6 +589,7 @@ internal class NewsViewModel(
         loadSubscribedHome(force = force)
         if (!force && (discovery.isHomeLoading || homeJob?.isActive == true)) return
         homeJob?.cancel()
+        val recoveringFromOffline = discovery.isHomeOffline
         discovery = discovery.copy(
             isHomeLoading = !refreshing && discovery.homeStories.isEmpty(),
             isHomeRefreshing = refreshing,
@@ -602,6 +607,7 @@ internal class NewsViewModel(
                     homeError = null,
                     isHomeOffline = false
                 )
+                if (recoveringFromOffline) trends.reloadAfterReconnect()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -610,7 +616,11 @@ internal class NewsViewModel(
                 val offline = if (isOffline) offlineStories(null) else emptyList()
                 ensureActive()
                 discovery = discovery.copy(
-                    homeStories = if (isOffline) offline else discovery.homeStories,
+                    homeStories = when {
+                        isOffline -> offline
+                        recoveringFromOffline -> emptyList()
+                        else -> discovery.homeStories
+                    },
                     homeNextCursor = null,
                     isHomeLoading = false,
                     isHomeRefreshing = false,
@@ -1041,8 +1051,9 @@ internal class NewsViewModel(
                 error = null
             )
             if (filter == SearchFilter.ALL) {
+                val countForBucket = page.totalCount ?: (page.items.size + if (page.nextCursor != null) 1 else 0)
                 record(TelemetryEvent.SEARCH_RESULT,
-                    "results" to TelemetryEvent.bucket(page.totalCount ?: page.items.size))
+                    "results" to TelemetryEvent.bucket(countForBucket))
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

@@ -14,8 +14,8 @@ jacoco {
 }
 
 // Firebase telemetry (specs/features/telemetry.md: Analytics, Crashlytics for crashes and ANRs, Performance Monitoring
-// for app start and HTTP response times) starts only when a local app/google-services.json exists. The file stays out
-// of git, so CI and other builds run without telemetry.
+// for app start and HTTP response times) starts when app/google-services.json exists. The team's file is in git, so
+// every build of this repository sends telemetry to the team project; delete the file locally to build without it.
 if (file("google-services.json").isFile) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
@@ -38,13 +38,13 @@ require(kakaoNativeKey.isEmpty() || kakaoNativeKey.matches(Regex("[a-fA-F0-9]{32
     "framelessKakaoNativeKey must be a native app key"
 }
 
-// Release signing for store uploads. The keystore and its passwords stay outside the repository; pass the path of a
-// keystore.properties file (storeFile, storePassword, keyAlias, keyPassword) as -PframelessSigning=<path> or put
-// framelessSigning=<path> in local.properties. Without it, release builds stay unsigned.
-val signingProperties = (providers.gradleProperty("framelessSigning").orNull
+// Existing ONE Store certificate is preserved outside git. Pass an external keystore.properties
+// using -PframelessSigning=<path> or the ignored local.properties entry. Debug builds need no release key.
+val signingFile = (providers.gradleProperty("framelessSigning").orNull
     ?: localProperties.getProperty("framelessSigning"))
     ?.let { file(it) }
-    ?.takeIf { it.isFile }
+    ?: rootProject.file("release/keystore.properties")
+val signingProperties = signingFile.takeIf { it.isFile }
     ?.let { source -> Properties().apply { source.inputStream().use { load(it) } } }
 
 android {
@@ -57,7 +57,10 @@ android {
         applicationId = "com.swpp.team5.frameless"
         minSdk = 26
         targetSdk = 37
-        versionCode = 10
+        versionCode = providers.gradleProperty("framelessVersionCode").orNull?.let {
+            it.toIntOrNull()?.takeIf { code -> code in 1..2100000000 }
+                ?: error("framelessVersionCode must be a positive valid Android version code")
+        } ?: 10
         versionName = "1.0.0"
 
         buildConfigField("String", "BACKEND_BASE_URL", "\"${backendBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
@@ -79,7 +82,7 @@ android {
     signingConfigs {
         if (signingProperties != null) {
             create("release") {
-                storeFile = file(signingProperties.getProperty("storeFile"))
+                storeFile = signingFile.parentFile.resolve(signingProperties.getProperty("storeFile"))
                 storePassword = signingProperties.getProperty("storePassword")
                 keyAlias = signingProperties.getProperty("keyAlias")
                 keyPassword = signingProperties.getProperty("keyPassword")
@@ -88,6 +91,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Performance Monitoring rewrites network calls; in JVM unit tests (testDebugUnitTest) the rewritten code
+            // needs the Android runtime and fails, so debug builds are not instrumented. Release keeps HTTP traces.
+            if (file("google-services.json").isFile) {
+                configure<com.google.firebase.perf.plugin.FirebasePerfExtension> { setInstrumentationEnabled(false) }
+            }
+        }
         release {
             if (signingProperties != null) {
                 signingConfig = signingConfigs.getByName("release")
@@ -196,4 +206,23 @@ tasks.register<JacocoReport>("jacocoDebugUnitTestReport") {
         xml.required.set(true)
         html.required.set(true)
     }
+}
+
+// Never deliver an unsigned release when an operator forgot its external signing path.
+abstract class ValidateReleaseSigningMaterial : DefaultTask() {
+    @get:org.gradle.api.tasks.Input
+    abstract val signingAvailable: org.gradle.api.provider.Property<Boolean>
+
+    @org.gradle.api.tasks.TaskAction
+    fun validateSigning() {
+        check(signingAvailable.get()) {
+            "Release signing is unavailable. Set -PframelessSigning=/private/path/keystore.properties."
+        }
+    }
+}
+val validateReleaseSigningMaterial = tasks.register<ValidateReleaseSigningMaterial>("validateReleaseSigningMaterial") {
+    signingAvailable.set(signingProperties != null)
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(validateReleaseSigningMaterial)
 }

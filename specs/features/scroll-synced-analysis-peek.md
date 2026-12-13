@@ -43,6 +43,10 @@ comparison sheet, target-article navigation, or saving behavior.
 - When analysis is disabled or the completed result contains zero displayable
   findings, no dock is reserved. The existing analysis-state notice explains
   the zero-finding case.
+- Hiding a populated dock must preserve the article's reading position, including
+  at its bottom edge. A trailing compensation area inside the scroll content
+  offsets the extra viewport height while the dock is hidden; it is removed when
+  the dock returns. Articles without displayable findings receive no such area.
 
 ## 4. Scroll-synced selection
 
@@ -93,8 +97,9 @@ comparison sheet, target-article navigation, or saving behavior.
   finding as on initial entry: TITLE first, otherwise the first BODY finding,
   even if it cannot reach the reading band. This reset does not move the article
   and does not run on initial/restored layout or replace an idle manual choice.
-- While a real user scroll is in progress, a short low-contrast tick at the
-  right edge marks the 55% anchor. It is decorative and never crosses the text.
+- The 55% anchor remains an internal selection reference. No decorative tick
+  or reading line is displayed; selection thresholds, geometry, scroll gating
+  and haptics are unchanged.
 
 ## 5. Interaction and existing flow
 
@@ -113,7 +118,7 @@ comparison sheet, target-article navigation, or saving behavior.
 - Tapping a comparison-backed dock opens the existing `FindingDetailSheet` for
   the active finding. Closing the sheet returns to the same Reader and leaves
   the annotation selected.
-- Existing publisher paging, `이 기사 읽기`, original links, comparison Reader
+- Existing publisher paging, `이 기사 읽기`, comparison Reader
   back-stack and article saving are unchanged. The top `비교 포인트` preview
   is removed without adding another comparison entry.
 - The standalone label-guide question mark is omitted; comparison routing is unchanged.

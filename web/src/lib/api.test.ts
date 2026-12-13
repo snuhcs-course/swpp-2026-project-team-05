@@ -51,6 +51,7 @@ describe('articleQueryString', () => {
     expect(query.get('scope')).toBe('FOLLOWING')
     expect(query.getAll('publisher')).toEqual(['yna', 'mbc'])
     expect(query.get('q')).toBe('추미애 발언')
+    expect(query.get('include_total')).toBe('0')
     expect(query.get('cursor')).toBe('opaque+cursor')
   })
 
@@ -61,6 +62,7 @@ describe('articleQueryString', () => {
     }))
 
     expect(query.has('q')).toBe(false)
+    expect(query.has('include_total')).toBe(false)
     expect(query.has('cursor')).toBe(false)
     expect(query.get('scope')).toBe('ALL')
   })

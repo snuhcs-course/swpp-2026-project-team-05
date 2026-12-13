@@ -1,5 +1,8 @@
 package com.swpp.team5.frameless.ui
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import com.swpp.team5.frameless.data.orderedPublishers
 import com.swpp.team5.frameless.data.PublisherListFilter
 
@@ -30,6 +33,7 @@ import com.swpp.team5.frameless.telemetry.TelemetryEvent
 import com.swpp.team5.frameless.ui.screens.LoginScreen
 import com.swpp.team5.frameless.ui.components.ReadingPresence
 import com.swpp.team5.frameless.ui.components.HomePresence
+import com.swpp.team5.frameless.ui.components.HomeNetworkRecovery
 import com.swpp.team5.frameless.ui.screens.ContextualAuthSheet
 import com.swpp.team5.frameless.ui.screens.GuestSavedScreen
 import com.swpp.team5.frameless.ui.screens.NewsFeedScreen
@@ -37,7 +41,6 @@ import com.swpp.team5.frameless.ui.screens.NewsReaderScreen
 import com.swpp.team5.frameless.ui.screens.NewsSavedScreen
 import com.swpp.team5.frameless.ui.screens.OnboardingScreen
 import com.swpp.team5.frameless.ui.screens.PortalBottomBar
-import com.swpp.team5.frameless.ui.screens.PortalAnalysisSettingsScreen
 import com.swpp.team5.frameless.ui.screens.PortalAppearanceSettingsScreen
 import com.swpp.team5.frameless.ui.screens.PortalFollowedPublishersScreen
 import com.swpp.team5.frameless.ui.screens.PortalHomeScreen
@@ -49,6 +52,8 @@ import com.swpp.team5.frameless.ui.screens.ReaderCoachUi
 import com.swpp.team5.frameless.ui.screens.RegistrationScreen
 import com.swpp.team5.frameless.ui.screens.EmailCodeScreen
 import com.swpp.team5.frameless.ui.screens.PasswordRecoveryScreen
+import com.swpp.team5.frameless.ui.screens.AccountDeletionScreen
+import com.swpp.team5.frameless.ui.screens.PrivacyInfoScreen
 import com.swpp.team5.frameless.ui.screens.AuthMethodsScreen
 import com.swpp.team5.frameless.ui.viewmodel.AuthPane
 import com.swpp.team5.frameless.data.SocialSignInClient
@@ -156,7 +161,22 @@ internal fun FrameLESSApp(
                     val onSocial: (String) -> Unit = { provider ->
                         auth.socialSignIn(provider) { challenge -> socialClient.idToken(provider, challenge) }
                     }
-                    if (auth.pane == AuthPane.CODE) {
+                    if (auth.pane == AuthPane.PRIVACY) {
+                        BackHandler { dismissAuth() }
+                        PrivacyInfoScreen(dismissAuth)
+                    } else if (auth.pane == AuthPane.DELETE) {
+                        BackHandler { auth.closeDeletion() }
+                        val deleted: (String) -> Unit = { userId ->
+                            authDestination = null; pendingSubscriptionCode = null
+                            rootTab = PortalTab.MY; profilePage = ProfilePage.OVERVIEW
+                            news.logout(userId) {}
+                        }
+                        AccountDeletionScreen(auth.methods, providers, auth.deletionPassword, auth.deletionConfirmed,
+                            auth.isLoading, auth.error, onPassword = { auth.deletionPassword = it },
+                            onConfirm = { auth.deletionConfirmed = it }, onDelete = { auth.deleteAccount(deleted) },
+                            onSocial = { provider -> auth.deleteWithProvider(provider,
+                                { challenge -> socialClient.idToken(provider, challenge) }, deleted) }, onBack = auth::closeDeletion)
+                    } else if (auth.pane == AuthPane.CODE) {
                         BackHandler { auth.backFromCode() }
                         EmailCodeScreen(auth.challengeEmail, auth.verificationCode, auth.codePurpose,
                             auth.isLoading, auth.error, auth.resendSeconds,
@@ -172,7 +192,7 @@ internal fun FrameLESSApp(
                         BackHandler { dismissAuth() }
                         AuthMethodsScreen(auth.methods, providers, auth.isLoading, auth.error, auth.notice,
                             auth.options.emailEnabled, onVerify = { auth.sendCode("VERIFY") }, onSocial = onSocial,
-                            onRetry = auth::openMethods, onBack = dismissAuth)
+                            onRetry = auth::openMethods, onBack = dismissAuth, onDelete = auth::openDeletion)
                     } else if (auth.showRegistration) {
                         BackHandler { backFromRegistration() }
                         RegistrationScreen(
@@ -224,6 +244,9 @@ internal fun FrameLESSApp(
                 }
                 val homeListState = rememberLazyListState()
                 val savedListState = rememberLazyListState()
+                val profileListState = rememberLazyListState()
+                val tabScrollScope = rememberCoroutineScope()
+                var newsScrollToTop by remember { mutableIntStateOf(0) }
                 LaunchedEffect(news.authExpired) {
                     if (news.authExpired) {
                         news.consumeAuthExpired()
@@ -267,6 +290,7 @@ internal fun FrameLESSApp(
                             onEligible = tutorial::onReaderEligible,
                             onFindingOpened = tutorial::onFindingOpened,
                             onAnnotationNext = tutorial::onAnnotationNext,
+                            onPrevious = tutorial::previousReaderStep,
                             onFinish = tutorial::finishReaderCoach
                         )
                     )
@@ -292,8 +316,23 @@ internal fun FrameLESSApp(
                 }
 
                 val selectedTab = if (news.route == NewsRoute.SAVED) PortalTab.SAVED else rootTab
+                // Tapping the tab that is already open scrolls its list back to the top (MY first returns from a
+                // nested settings page). Nothing reloads and no other tab's position changes.
+                val scrollTabToTop: (PortalTab) -> Unit = { tab ->
+                    val list = when (tab) {
+                        PortalTab.HOME -> homeListState
+                        PortalTab.NEWS -> if (news.feed.isSearchOpen) feedListState else null
+                        PortalTab.SAVED -> if (session != null) savedListState else null
+                        PortalTab.MY -> if (profilePage == ProfilePage.OVERVIEW) profileListState else null
+                    }
+                    when {
+                        list != null -> tabScrollScope.launch { list.animateScrollToItem(0) }
+                        tab == PortalTab.NEWS -> newsScrollToTop++
+                        tab == PortalTab.MY -> profilePage = ProfilePage.OVERVIEW
+                    }
+                }
                 val selectTab: (PortalTab) -> Unit = { target ->
-                    when (target) {
+                    if (target == selectedTab) scrollTabToTop(target) else when (target) {
                         PortalTab.SAVED -> {
                             if (session == null) {
                                 if (news.route == NewsRoute.SAVED) news.closeSaved()
@@ -356,6 +395,7 @@ internal fun FrameLESSApp(
                         when (selectedTab) {
                             PortalTab.HOME -> {
                                 HomePresence(news::ensureHomeLoaded)
+                                HomeNetworkRecovery(news::refreshHomeAfterReconnect)
                                 PortalHomeScreen(
                                 stories = news.discovery.homeStories,
                                 subscribedPublishers = news.feed.publishers.orderedPublishers(PublisherListFilter.SUBSCRIBED),
@@ -371,8 +411,14 @@ internal fun FrameLESSApp(
                                 onArticle = news::openArticle,
                                 onProfile = { selectTab(PortalTab.MY) },
                                 onSubscriptions = {
-                                    rootTab = PortalTab.MY
-                                    profilePage = ProfilePage.SOURCES
+                                    // Subscribing needs an account: guests sign in first instead of reaching a
+                                    // list whose subscribe buttons would only then ask them to log in.
+                                    if (session == null) {
+                                        authPrompt = AuthPrompt.SUBSCRIPTION
+                                    } else {
+                                        rootTab = PortalTab.MY
+                                        profilePage = ProfilePage.SOURCES
+                                    }
                                 },
                                 onRetry = news::refreshHome,
                                 subscribedArticles = news.discovery.subscribedArticles,
@@ -436,6 +482,7 @@ internal fun FrameLESSApp(
                                 publisherDirectoryError = news.feed.publisherDirectoryError,
                                 onPublisherDirectoryRetry = news::retryFeed,
                                 listState = newsListStates.getValue(news.discovery.newsSection),
+                                scrollToTopRequest = newsScrollToTop,
                                 onSection = news::selectNewsSection,
                                 onSearch = {
                                     searchReturnTab = PortalTab.NEWS
@@ -483,18 +530,20 @@ internal fun FrameLESSApp(
                             PortalTab.MY -> when (profilePage) {
                                 ProfilePage.OVERVIEW -> PortalProfileScreen(
                                     session = session,
+                                    listState = profileListState,
                                     analysisEnabled = news.reader.analysisEnabled,
+                                    onAnalysisEnabled = news::setAnalysisEnabled,
                                     scrollHapticsEnabled = news.scrollHapticsEnabled,
                                     onScrollHaptics = news::updateScrollHapticsEnabled,
                                     followedCount = news.feed.publishers.count { it.isFollowed },
                                     onLogin = auth::openLogin,
                                     onAuthMethods = auth::openMethods,
+                                    onPrivacy = auth::openPrivacy,
                                     onTutorial = tutorial::replay,
                                     onLogout = {
                                         session?.let { current -> news.logout(current.user.id, auth::logout) }
                                     },
                                     onSources = { profilePage = ProfilePage.SOURCES },
-                                    onAnalysis = { profilePage = ProfilePage.ANALYSIS },
                                     appearanceMode = appearance.mode,
                                     onAppearance = { profilePage = ProfilePage.APPEARANCE },
                                     onReportProblem = BuildConfig.REPORT_EMAIL.takeIf { it.isNotBlank() }?.let { email ->
@@ -520,11 +569,6 @@ internal fun FrameLESSApp(
                                             news.setPublisherSubscription(publisher.code, follow)
                                         }
                                     }
-                                )
-                                ProfilePage.ANALYSIS -> PortalAnalysisSettingsScreen(
-                                    enabled = news.reader.analysisEnabled,
-                                    onEnabled = news::setAnalysisEnabled,
-                                    onBack = { profilePage = ProfilePage.OVERVIEW }
                                 )
                                 ProfilePage.APPEARANCE -> PortalAppearanceSettingsScreen(
                                     mode = appearance.mode,

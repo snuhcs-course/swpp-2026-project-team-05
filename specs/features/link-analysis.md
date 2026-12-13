@@ -2,10 +2,10 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Compatibility-only; hidden from ordinary navigation |
+| Status | Compatibility-only for explicit local use; disabled on deployed servers |
 | Owner | Analysis |
 | Related behavior | Retired UI decision in [`url-analysis-mock.md`](url-analysis-mock.md); test specification [`../testing/link-analysis.spec.md`](../testing/link-analysis.spec.md) |
-| Last reviewed | 2026-11-24 |
+| Last reviewed | 2026-12-06 |
 
 ## 1. Purpose
 
@@ -15,10 +15,20 @@ feed, home menu, search empty state, or ordinary Reader navigation.
 
 ## 2. Flow
 
-There is no ordinary-client flow. Direct internal callers may still send
-`POST /api/v1/link-analyses {"url"}` and receive the compatibility behavior in
-§3–5. Reintroducing a client flow requires a new reviewed UI and lifecycle
-contract.
+There is no ordinary-client flow. Both `POST /api/v1/link-analyses` and the
+legacy `POST /api/analyze` require `FRAMELESS_ENABLE_LOCAL_URL_ANALYSIS=1`
+in a local server process. Production and Vercel deployments, including
+Preview, ignore the opt-in. Treat absent or unrecognized opt-in values as off.
+When disabled, both paths return non-cacheable `404 ANALYSIS_DISABLED` for
+any caller and method, before parsing, stored-URL lookup, or pipeline work.
+`GET /api/health` still reports service health and returns
+`analysis_ready: false`, `missing_configuration: []` in disabled mode.
+
+In an opted-in local process, direct callers may still use the compatibility
+behavior in §3–5. The legacy v1 engine keeps its own existing local opt-in.
+Stored article details, findings, comparison evidence and the legacy history
+read API keep their existing behavior. Reintroducing public URL submission
+requires a reviewed access and lifecycle contract.
 
 ## 3. Server
 
@@ -34,7 +44,7 @@ contract.
 
 ## 4. Decisions the mock left open
 
-- **Access and limits**: anyone may call the API, signed in or not. Each new analysis is a paid model run, so a caller
+- **Access and limits**: in the opted-in local server only, callers can use the API with or without a session. Each new analysis is a paid model run, so a caller
   that is not a developer account has a daily limit per client address
   (`FRAMELESS_LINK_ANALYSIS_PER_CLIENT_DAILY`, default 3) and all such callers share a daily total
   (`FRAMELESS_LINK_ANALYSIS_DAILY`, default 30). Over either limit the API answers `429 DAILY_LIMIT`. Developer
@@ -69,7 +79,7 @@ feed-visible reviewed data still requires the normal dataset review and import p
 ## 6. Acceptance
 
 - No ordinary Web or Android surface exposes URL submission.
-- A reader who is not on a developer account gets `429 DAILY_LIMIT` after the daily limit; a developer account never
-  does.
-- A valid direct API request stores a reader-only result that does not appear in the feed.
+- Both analysis jobs are disabled by default and on hosted deployments, including for developer accounts.
+- In opted-in local use, a reader who is not on a developer account gets `429 DAILY_LIMIT` after the daily limit;
+  a developer account never does. A valid request stores a reader-only result outside the feed.
 - Invalid input and server failures behave as in §3–4.

@@ -24,6 +24,33 @@ import org.junit.Test
 class AuthOwnershipInstrumentedTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun deletionRequiresExplicitConfirmationAndLocksWhilePending() {
+        val dark = mutableStateOf(false)
+        val password = mutableStateOf("")
+        val confirmed = mutableStateOf(false)
+        val loading = mutableStateOf(false)
+        var deletions = 0
+        compose.setContent {
+            FrameLESSTheme(darkTheme = dark.value) {
+                AccountDeletionScreen(AuthMethods("reader@example.com", true, true, emptySet()), emptyList(),
+                    password.value, confirmed.value, loading.value, null,
+                    { password.value = it }, { confirmed.value = it }, { deletions++ }, {}, {})
+            }
+        }
+        for (isDark in listOf(false, true)) {
+            compose.runOnIdle { dark.value = isDark; password.value = ""; confirmed.value = false; loading.value = false }
+            compose.onNodeWithTag("account-delete-submit").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("account-delete-password").performScrollTo().performTextInput("current-password")
+            compose.onNodeWithTag("account-delete-submit").performScrollTo().assertIsNotEnabled()
+            compose.onNodeWithTag("account-delete-confirm").performScrollTo().performClick()
+            compose.onNodeWithTag("account-delete-submit").performScrollTo().assertIsEnabled().performClick()
+            compose.runOnIdle { loading.value = true }
+            compose.onNodeWithTag("account-delete-submit").assertIsNotEnabled()
+            compose.onNodeWithTag("account-delete-confirm").performScrollTo().assertIsNotEnabled()
+        }
+        compose.runOnIdle { assertEquals(2, deletions) }
+    }
+
     @Test fun providerButtonsRemainReadableInBothThemesAndLargeText() {
         val dark = mutableStateOf(false)
         val scale = mutableStateOf(1f)

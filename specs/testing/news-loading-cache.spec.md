@@ -62,6 +62,18 @@ transport failures. Never contact production or a publisher from CI.
     Tip: add a Compose semantics check for offline Home; the loader's Saved-only
     data contract is covered above, but no device rendering pass is claimed.
 
+12. Start Home offline, then emit a validated network with a delayed Home
+    response. Repeated validation during that request does not duplicate it.
+    After success Home shows live articles and reloads trends within the
+    previous failure backoff. Emit validation again after success and verify
+    that neither request repeats.
+    Tested by: `NewsViewModelTest.homeReconnectRefreshesStoriesAndTrendsOnceDespiteOfflineBackoff`.
+    Tested by: `manual.home-network-recovery.android-2026-12-13` below.
+13. If Home fails again after validation, keep its fallback and offer an
+    explicit retry. The offline-empty retry is visible without a swipe.
+    Tested by: `NewsViewModelTest.homeReconnectFailureKeepsOfflineFallbackAndManualRetryRecovers`.
+    Tested by: `manual.home-network-recovery.android-2026-12-13` below (retry visibility).
+
 ## Boundaries
 
 - Existing reaction, highlights and trend freshness tests remain authoritative.
@@ -83,3 +95,13 @@ transport failures. Never contact production or a publisher from CI.
 
 These are implementation checks, not a production latency or editorial-quality
 measurement. Historical iteration test reports are unchanged.
+
+
+### Android network recovery — 2026-12-13
+
+`manual.home-network-recovery.android-2026-12-13`: with the debug app on an
+Android API 36 emulator, cold-started Home in airplane mode and observed the
+offline empty state and visible retry button. Restored connectivity while Home
+remained open. Within 13 seconds, the live news and ranked trends returned
+without a tap or pull-to-refresh. This verifies recovery on that emulator;
+the repeated-callback and recurrent-failure cases use the ViewModel tests.

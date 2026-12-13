@@ -9,12 +9,13 @@ from urllib.parse import urlsplit
 from uuid import uuid4
 
 from django.conf import settings
-from django.db import transaction
-from django.core.exceptions import RequestDataTooBig
+from django.core.exceptions import ImproperlyConfigured, RequestDataTooBig
+from django.db import DatabaseError, transaction
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from .account_response_cache import private_account_response
 from .analysis.article_fetch import validate_article_url
 from .analysis.article_search import analyze_related_articles
 from .analysis.diagnostics import analysis_id, log_event
@@ -25,7 +26,9 @@ from .analysis_history import (HistoryUnavailableError, MAX_HISTORY_ITEMS,
                                owner_key_for_request, save_analysis_record)
 from .authentication import authenticate, create_session, login_credentials, user_from_request
 from .auth_throttle import auth_errors, complete_login
+from .models import Article
 from .result_cache import cache_key, load_result, save_result
+from .url_analysis_access import local_url_analysis_enabled, require_local_url_analysis
 
 
 logger = logging.getLogger(__name__)
@@ -132,12 +135,24 @@ def _json_body(request) -> tuple[dict, JsonResponse | None]:
 
 @require_GET
 def health(request):
-    missing = _missing_api_keys()
+    enabled = local_url_analysis_enabled()
+    missing = _missing_api_keys() if enabled else []
     return JsonResponse({
         "status": "ok",
-        "analysis_ready": not missing,
+        "analysis_ready": enabled and not missing,
         "missing_configuration": missing,
     })
+
+
+@require_GET
+def readiness(request):
+    headers = {"Cache-Control": "no-store"}
+    try:
+        Article.objects.exists()
+    except (DatabaseError, ImproperlyConfigured):
+        logger.warning("Database readiness check failed")
+        return JsonResponse({"status": "unavailable"}, status=503, headers=headers)
+    return JsonResponse({"status": "ready"}, headers=headers)
 
 
 def _history_user_or_error(request):
@@ -180,6 +195,7 @@ def me(request):
                          "is_developer": user.is_developer})
 
 
+@private_account_response
 @require_GET
 def analyses(request):
     user, error = _history_user_or_error(request)
@@ -199,6 +215,7 @@ def analyses(request):
     return JsonResponse({"analyses": rows}, json_dumps_params={"ensure_ascii": False})
 
 
+@private_account_response
 @require_GET
 def analysis_detail(request, record_id):
     user, error = _history_user_or_error(request)
@@ -213,6 +230,7 @@ def analysis_detail(request, record_id):
     return JsonResponse(row["result"], json_dumps_params={"ensure_ascii": False})
 
 
+@require_local_url_analysis
 @csrf_exempt  # The JSON API does not use cookie-based authentication.
 @require_POST
 def analyze(request):

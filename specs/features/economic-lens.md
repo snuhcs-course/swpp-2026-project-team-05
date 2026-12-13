@@ -117,7 +117,8 @@ each outlet also carry `position` (an object as above, or `null`); an outlet wit
   their amber highlight inside them.
 - An economy article with a view card (server/view_card.py, built like the politics and society cards) shows the
   "이 기사의 시각" card in place of the Economic lens box, with no teal underlines; the other outlets appear in the
-  card's groups. There is no separate table of the other outlets.
+  card's groups. The detailed economic lens is nested inside that disclosure.
+  There is no separate below-body table of the other outlets.
 
 ## Android display
 
@@ -129,7 +130,9 @@ each outlet also carry `position` (an object as above, or `null`); an outlet wit
   other outlets below the body.
 - In Android's shared "이 기사의 시각" card (all three categories), each outlet
   uses a standard icon button with a 48dp touch target around unchanged 24dp
-  artwork. Pressing shows a subtle theme-aware tonal background and Material
-  ripple outside the image. Release opens exactly that article once; a cancelled
-  press restores the idle appearance without navigation. No extra vibration,
-  navigation delay or persistent selected-outlet state is added.
+  artwork. A subtle surface and up-right arrow identify each article action at
+  rest. Buttons wrap with separate touch targets. Pressing shows a theme-aware
+  tonal background and Material ripple outside the image. Release opens exactly
+  that article once. A cancelled press restores the idle appearance without
+  navigation. No extra vibration, navigation delay or persistent selected-outlet
+  state is added.

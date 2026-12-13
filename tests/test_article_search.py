@@ -22,3 +22,13 @@ class ArticleSearchTextTests(SimpleTestCase):
 
     def test_excerpt_is_none_without_a_body_match(self):
         self.assertIsNone(search_excerpt("기사 본문", "없는 검색어"))
+
+    def test_excerpt_omits_only_legacy_caption_wrappers(self):
+        body = "본문 | 앞뒤 비교\r\n| ▲ 12일 현장을 방문했다. |\r\n| ⓒ 사진기자 |"
+        self.assertEqual(search_excerpt(body, "현장"),
+                         "본문 | 앞뒤 비교\r\n▲ 12일 현장을 방문했다.\r\nⓒ 사진기자")
+        long_body = "기사 앞 문맥 " * 30 + "\n| ▲ 현장 사진 |\n" + "기사 뒤 문맥 " * 30
+        excerpt = search_excerpt(long_body, "현장")
+        self.assertIn("▲ 현장 사진", excerpt)
+        self.assertNotIn("|", excerpt)
+        self.assertLessEqual(len(excerpt), MAX_EXCERPT_LENGTH)

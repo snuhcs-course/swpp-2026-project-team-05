@@ -1,15 +1,19 @@
 import json
 from datetime import timedelta
+from unittest.mock import patch
 from uuid import uuid4
 
 from django.contrib.auth.hashers import make_password
-from django.db import IntegrityError, transaction
-from django.db import connection
+from django.core import signing
+from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.test.utils import CaptureQueriesContext
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
+from scripts.smoke_release_api import validate_article
+from server.analysis_history import save_analysis_record
 from server.authentication import create_session
+from server.news_queries import STORY_CURSOR_SALT
 from server.models import (
     AnalysisStatus,
     Article,
@@ -231,6 +235,114 @@ class NewsApiTests(TestCase):
         self.assertEqual(authenticated.status_code, 200)
         self.assertIn("Authorization", authenticated.headers["Vary"])
 
+    def _assert_private_account_response(self, response, status):
+        self.assertEqual(response.status_code, status)
+        self.assertEqual(response.headers["Cache-Control"], "private, no-store")
+        self.assertIn("Authorization", response.headers["Vary"].split(", "))
+
+    def test_account_aware_reads_are_not_cacheable(self):
+        article = f"/api/v1/articles/{self.source.id}"
+        public_paths = (
+            "/api/v1/publishers", "/api/v1/articles?q=정부", "/api/v1/stories",
+            article, f"{article}/analysis", f"{article}/reactions",
+            "/api/v1/trends", "/api/v1/home-highlights",
+        )
+        record_id = save_analysis_record(self.user, self.source.canonical_url, {
+            "analysis_status": {"comparison_status": "no_matches", "execution_status": "success"},
+            "source_analysis": {"title": self.source.title},
+        })
+        self.assertIsNotNone(record_id)
+        protected_paths = (
+            "/api/v1/saved-articles", "/api/v1/articles?scope=FOLLOWING",
+            "/api/v1/stories?scope=FOLLOWING", "/api/analyses", f"/api/analyses/{record_id}",
+        )
+        for path in (*public_paths, *protected_paths):
+            for label, status, auth in (
+                ("guest", 200 if path in public_paths else 401, {}),
+                ("valid", 200, self.auth),
+                ("malformed", 401, {"HTTP_AUTHORIZATION": "Basic invalid"}),
+            ):
+                with self.subTest(path=path, viewer=label):
+                    self._assert_private_account_response(self.client.get(path, **auth), status)
+        self.session.expires_at = timezone.now() - timedelta(seconds=1)
+        self.session.save(update_fields=["expires_at"])
+        self._assert_private_account_response(self.client.get(article, **self.auth), 401)
+
+    def test_account_aware_writes_and_handled_errors_are_not_cacheable(self):
+        saved = f"/api/v1/saved-articles/{self.source.id}"
+        follow = "/api/v1/me/followed-publishers"
+        article = f"/api/v1/articles/{self.source.id}"
+        for method, path, status, auth, data in (
+            ("PUT", follow, 200, self.auth, {"publisher_codes": ["yna"]}),
+            ("PUT", follow, 400, self.auth, {"publisher_codes": ["unknown"]}),
+            ("PUT", saved, 200, self.auth, {}),
+            ("DELETE", saved, 204, self.auth, {}),
+            ("DELETE", saved, 401, {}, {}),
+            ("PUT", f"{article}/reactions", 200, self.auth, {"reaction": "LIKE"}),
+            ("POST", f"{article}/view", 204, self.auth, {}),
+            ("GET", "/api/v1/saved-articles?limit=0", 400, self.auth, {}),
+            ("GET", f"/api/v1/articles/{uuid4()}", 404, self.auth, {}),
+            ("GET", follow, 405, self.auth, {}),
+        ):
+            with self.subTest(method=method, path=path, status=status):
+                response = self.client.generic(method, path, data=json.dumps(data),
+                                               content_type="application/json", **auth)
+                self._assert_private_account_response(response, status)
+
+        with patch("server.api_v1.trend_payload", side_effect=DatabaseError):
+            response = self.client.get("/api/v1/trends", **self.auth)
+        self._assert_private_account_response(response, 503)
+        self.assertEqual(response.headers["Retry-After"], "60")
+
+    def test_saved_and_followed_state_stays_isolated_across_account_switches(self):
+        other = UserAccount.objects.create(
+            email="cache-other@example.com", username="cache_other",
+            password_hash=make_password("safe-password-456"),
+        )
+        other_token, _ = create_session(other)
+        other_auth = {"HTTP_AUTHORIZATION": f"Bearer {other_token}"}
+        seed = ((self.auth, self.source, "yna"), (other_auth, self.target, "mbc"))
+        for auth, saved, publisher in seed:
+            self._assert_private_account_response(
+                self.client.put(f"/api/v1/saved-articles/{saved.id}", **auth), 200,
+            )
+            self._assert_private_account_response(
+                self.client.put("/api/v1/me/followed-publishers",
+                                data={"publisher_codes": [publisher]},
+                                content_type="application/json", **auth), 200,
+            )
+
+        # Keep the same client and URLs during A → B → Guest → A.
+        for auth, saved, publisher in (*seed, ({}, None, None), seed[0]):
+            with self.subTest(viewer=publisher or "guest"):
+                saved_id = str(saved.id) if saved else None
+                listing = self.client.get("/api/v1/saved-articles", **auth)
+                following = self.client.get("/api/v1/stories?scope=FOLLOWING", **auth)
+                for response in (listing, following):
+                    self._assert_private_account_response(response, 200 if saved else 401)
+                if saved:
+                    self.assertEqual([row["id"] for row in listing.json()["items"]], [saved_id])
+                    self.assertEqual(
+                        [row["representative_article"]["id"] for row in following.json()["items"]],
+                        [saved_id],
+                    )
+
+                directory = self.client.get("/api/v1/publishers", **auth)
+                self._assert_private_account_response(directory, 200)
+                followed = [row["code"] for row in directory.json()["items"] if row["is_followed"]]
+                self.assertEqual(followed, [publisher] if publisher else [])
+                for path in ("/api/v1/articles", "/api/v1/articles?q=정부"):
+                    feed = self.client.get(path, **auth)
+                    self._assert_private_account_response(feed, 200)
+                    self.assertEqual(
+                        {row["id"]: row["is_saved"] for row in feed.json()["items"]},
+                        {str(item.id): str(item.id) == saved_id for item in (self.source, self.target)},
+                    )
+                detail = self.client.get(f"/api/v1/articles/{self.source.id}", **auth)
+                self._assert_private_account_response(detail, 200)
+                self.assertEqual(detail.json()["is_saved"], str(self.source.id) == saved_id)
+                self.assertEqual(detail.json()["body"], self.source.body_text)
+
     def test_personalized_news_operations_still_require_authentication(self):
         for path in (
             "/api/v1/saved-articles",
@@ -332,6 +444,46 @@ class NewsApiTests(TestCase):
         )
         self.assertEqual(invalid.status_code, 400)
         self.assertEqual(invalid.json()["error"]["code"], "INVALID_CURSOR")
+
+    def test_story_pages_exclude_newly_ingested_coverage_until_refresh(self):
+        older_cluster = StoryCluster.objects.create(category=NewsCategory.POLITICS)
+        older = self._article(publisher=self.yna, title="이전 주제", body="기존 본문",
+                              published_at=self.source.published_at - timedelta(days=2),
+                              url="https://example.com/previous-topic")
+        Article.objects.filter(pk=older.pk).update(story_cluster=older_cluster)
+        first = self.client.get("/api/v1/stories", {"limit": 1}).json()
+        self.assertEqual(first["items"][0]["story_key"], f"cluster:{self.cluster.id}")
+        params = {"cursor": first["next_cursor"], "limit": 1}
+        old_page = self.client.get("/api/v1/stories", params).json()
+        self.assertEqual(old_page["items"][0]["representative_article"]["id"], str(older.id))
+
+        followup = self._article(publisher=self.mbc, title="새 후속 보도", body="후속 본문",
+                                 published_at=self.source.published_at + timedelta(minutes=5),
+                                 url="https://example.com/new-followup")
+        Article.objects.filter(pk=followup.pk).update(story_cluster=older_cluster)
+        backdated = self._article(publisher=self.mbc, title="나중에 추가한 이전 기사", body="소급 기사 본문",
+                                  published_at=self.source.published_at - timedelta(days=1),
+                                  url="https://example.com/backdated")
+        Article.objects.filter(pk=backdated.pk).update(story_cluster=None)
+
+        self.assertEqual(self.client.get("/api/v1/stories", params).json(), old_page)
+        fresh = self.client.get("/api/v1/stories", {"limit": 3}).json()
+        self.assertEqual([item["story_key"] for item in fresh["items"]],
+                         [f"cluster:{older_cluster.id}", f"cluster:{self.cluster.id}", f"article:{backdated.id}"])
+        self.assertEqual(fresh["items"][0]["publisher_count"], 2)
+
+    def test_legacy_story_cursor_still_resumes(self):
+        singleton = self._article(publisher=self.yna, title="이전 단독 기사", body="본문",
+                                  published_at=self.source.published_at - timedelta(days=2),
+                                  url="https://example.com/legacy-singleton")
+        Article.objects.filter(pk=singleton.pk).update(story_cluster=None)
+        first = self.client.get("/api/v1/stories", {"limit": 1}).json()
+        payload = signing.loads(first["next_cursor"], salt=STORY_CURSOR_SALT)
+        del payload["inserted_by"]
+        legacy_cursor = signing.dumps(payload, salt=STORY_CURSOR_SALT)
+        response = self.client.get("/api/v1/stories", {"cursor": legacy_cursor, "limit": 1})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["items"][0]["story_key"], f"article:{singleton.id}")
 
     def test_story_feed_keeps_unclustered_articles(self):
         article = Article.objects.create(
@@ -947,6 +1099,64 @@ class NewsApiTests(TestCase):
             [str(title_match.id), str(publisher_match.id), str(body_match.id)],
         )
 
+    def test_count_free_search_preserves_tiers_and_cursor(self):
+        now = timezone.now()
+        outlet = Publisher.objects.create(code="ranked", name_ko="달빛뉴스",
+                                          domain="ranked.example.com", display_order=3)
+        fixture = [
+            (outlet, "달빛 새 소식", "본문에도 달빛", now - timedelta(days=2), True),
+            (self.yna, "달빛 다른 소식", "제목에만 일치", now - timedelta(days=2), True),
+            (outlet, "언론사에서만 일치", "제목보다 새 기사", now, True),
+            (self.yna, "본문에만 일치", "본문에 달빛이 있습니다.", now, True),
+            (outlet, "숨겨진 달빛", "노출 금지", now, False),
+        ]
+        rows = [self._article(publisher=pub, title=title, body=body, published_at=when,
+                              url=f"https://example.com/short-search/{i}", feed_visible=visible)
+                for i, (pub, title, body, when, visible) in enumerate(fixture)]
+        expected = [str(row.id) for row in sorted(rows[:2], key=lambda row: row.id, reverse=True)]
+        expected += [str(row.id) for row in rows[2:4]]
+        for query in ("달", "달빛"):
+            for limit in (1, 3):
+                with self.subTest(query=query, limit=limit):
+                    params = {"q": query, "limit": limit, "category": "POLITICS"}
+                    observed = []
+                    for _ in range(len(expected)):
+                        counted = self.client.get("/api/v1/articles", params).json()
+                        with CaptureQueriesContext(connection) as captured:
+                            response = self.client.get("/api/v1/articles", {**params, "include_total": "0"})
+                        self.assertEqual(response.status_code, 200)
+                        page = response.json()
+                        self.assertNotIn("total_count", page)
+                        self.assertFalse(any("COUNT(" in sql["sql"].upper() for sql in captured))
+                        self.assertEqual(counted["total_count"], len(expected))
+                        self.assertEqual(page["items"], counted["items"])
+                        observed.extend(item["id"] for item in page["items"])
+                        if not page["next_cursor"]:
+                            break
+                        params["cursor"] = page["next_cursor"]
+                    self.assertIsNone(page["next_cursor"])
+                    self.assertEqual(observed, expected)
+        for query in ("달빛이", "검색에 없는 단어"):
+            with CaptureQueriesContext(connection) as captured:
+                page = self.client.get("/api/v1/articles", {"q": query, "include_total": "0"}).json()
+            self.assertNotIn("total_count", page)
+            self.assertFalse(any("COUNT(" in sql["sql"].upper() for sql in captured))
+        mixed = self._article(publisher=self.yna, title="달K와 영문 Q",
+                              body="영문 대문자를 포함합니다.", published_at=now,
+                              url="https://example.com/short-search/mixed")
+        for query in ("달k", "q"):
+            response = self.client.get("/api/v1/articles", {"q": query, "include_total": "0"})
+            self.assertEqual([item["id"] for item in response.json()["items"]], [str(mixed.id)])
+        self.assertEqual(self.client.get("/api/v1/articles", {"q": "달", "include_total": "1"}).json()["total_count"],
+                         len(expected) + 1)
+
+    def test_search_rejects_invalid_include_total(self):
+        with CaptureQueriesContext(connection) as captured:
+            response = self.client.get("/api/v1/articles", {"q": "검색", "include_total": "false"})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"]["code"], "VALIDATION_ERROR")
+        self.assertEqual(len(captured), 0)
+
     def test_search_combines_filters_and_excludes_non_feed_articles(self):
         self.target.is_feed_visible = False
         self.target.save(update_fields=["is_feed_visible"])
@@ -1091,6 +1301,38 @@ class NewsApiTests(TestCase):
             analysis.json()["findings"][0]["comparison_articles"][0]["article_id"],
             str(self.target.id),
         )
+
+    @override_settings(IS_PRODUCTION=True, ENABLE_LOCAL_URL_ANALYSIS=True)
+    def test_deployed_reader_keeps_articles_findings_and_comparisons_when_submission_is_disabled(self):
+        self.target.is_feed_visible = False
+        self.target.save(update_fields=["is_feed_visible"])
+        self._comparison(self._finding(), self.target)
+
+        for headers in ({}, self.auth):
+            with self.subTest(signed_in=bool(headers)):
+                feed = self.client.get("/api/v1/articles?category=POLITICS", **headers)
+                self.assertEqual(feed.status_code, 200)
+                self.assertEqual([row["id"] for row in feed.json()["items"]], [str(self.source.id)])
+
+                source_path = f"/api/v1/articles/{self.source.id}"
+                detail = self.client.get(source_path, **headers)
+                analysis = self.client.get(f"{source_path}/analysis", **headers)
+                self.assertEqual((detail.status_code, analysis.status_code), (200, 200))
+                self.assertEqual(detail.json()["body"], self.source.body_text)
+                payload = analysis.json()
+                errors, targets, findings, comparisons = validate_article(detail.json(), payload)
+                self.assertEqual((errors, targets, findings, comparisons), ([], [str(self.target.id)], 1, 1))
+                finding = payload["findings"][0]
+                self.assertEqual(finding["source"]["marker"]["text"], "전격")
+                self.assertEqual(finding["comparison_articles"][0]["evidence"][0]["marker"]["text"], "빠르게")
+
+                target_path = f"/api/v1/articles/{targets[0]}"
+                target = self.client.get(target_path, **headers)
+                target_analysis = self.client.get(f"{target_path}/analysis", **headers)
+                self.assertEqual((target.status_code, target_analysis.status_code), (200, 200))
+                self.assertEqual(target.json()["body"], self.target.body_text)
+                self.assertEqual(target_analysis.json()["state"], "READY")
+                self.assertEqual(target_analysis.json()["source_content_hash"], target.json()["content_hash"])
 
     def test_publishers_exclude_comparison_only_sources(self):
         self.target.is_feed_visible = False

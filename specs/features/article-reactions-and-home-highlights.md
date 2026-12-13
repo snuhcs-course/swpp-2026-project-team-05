@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | Implemented in the shared Django API and Android; remaining verification gaps are tracked in the test specification |
 | Date | 2026-11-25 |
-| Clients | Android Reader and Home; shared Django API |
+| Clients | Android and Web Readers/Home feed surfaces; shared Django API |
 | Database | Existing PostgreSQL, one new reaction table |
 | Related contracts | [Product](../product/news-app-v1.md), [UI](../ui/news-app-v1-ui.md), [trends](realtime-trends.md), [guest/offline](guest-offline-reading.md) |
 
@@ -18,7 +18,8 @@ independent.
 The user selected **topic-level, trailing 24-hour** Issue aggregation and
 authorized implementation on 2026-11-25. Article reactions remain article-specific.
 
-This slice does not add a Web reaction interface, notifications, comments,
+The original Android slice is now also consumed by the merged Web reaction and
+Home surfaces (see `web-news-parity.md`). It adds no notifications, comments,
 public user activity, custom reactions, a recommendation model, or offline
 writes. It does not change findings, A–G classifications, comparison evidence,
 article feed membership, or ordinary feed ordering. Deployment and verification
@@ -83,8 +84,8 @@ appears in internally opened comparison articles. Do not put reaction controls
 in article lists, the annotation dock, the comparison sheet, or a sticky bar.
 The module is outside stored article text and finding-offset calculations.
 
-Use the short heading `이 기사를 어떻게 보셨나요?`, a quiet divider, and five
-equal-width cells. Each cell has an original icon, its label, and a count;
+Use the short heading `이 기사를 어떻게 보셨나요?`, a quiet divider above the
+module, and five equal-width cells. Do not draw a divider beneath the reactions. Each cell has an original icon, its label, and a count;
 confirmed zero counts are visible. Selection uses a restrained outline or inset
 surface without changing cell size. All cells retain at least 48dp touch targets.
 Labels must stay legible on a 360dp phone and with enlarged system text; cells
@@ -97,7 +98,10 @@ the API; abbreviation is presentation only.
 
 Create original SVG sources in the repository and matching native Android vector
 drawables. Use a shared 64-unit grid and restrained linear gradients for a
-cohesive softly dimensional set that remains legible at 36dp. Keep consistent
+cohesive softly dimensional set. The Reader keeps those five assets and places
+each icon beside its count, above the label, with a soft purple selected state.
+Use a stacked cell when the text size or available width prevents a legible row.
+Keep consistent
 proportions and optical weight, readable light/dark colors, and clear selected/pressed states. The reference supplies the five-cell
 interaction, not reusable artwork. Do not copy its emoji images or use platform
 emoji glyphs in place of the requested assets. The generated concept sheet is

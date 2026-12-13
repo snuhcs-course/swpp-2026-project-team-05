@@ -39,6 +39,8 @@ set -a; source .env; set +a
 
 - `POST /api/v1/auth/register`, `POST /api/v1/auth/login`
 - `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`
+- `POST /api/v1/auth/account/delete`: bearer + explicit confirmation + current password or linked-provider CLOSE proof; see [account deletion](../specs/features/account-deletion.md).
+- Operational configuration and private backup rehearsal: [database operations](database-operations.md).
 - `GET /api/v1/publishers`, `PUT /api/v1/me/followed-publishers`
 - `GET /api/v1/articles`
 - `GET /api/v1/stories` (Android의 주제별 피드)
@@ -152,20 +154,21 @@ cache/history는 보존하지만, article과 publisher를 교체하면서 `Saved
 
 ## Legacy URL-analysis path
 
-`POST /api/v1/link-analyses`는 직접 API 호출을 위한 staged 호환 경로입니다.
-유효한 저장 URL은 재사용하고, 신규 URL은 별도 제한 아래 수집·분석·검증한 뒤
-일반 피드/검색에 노출하지 않는 Reader용 데이터를 저장합니다. OpenRouter 설정과
-실행·실패 경계는 [link-analysis 스펙](../specs/features/link-analysis.md)을 따릅니다.
-Android/Web 일반 탐색과 검색 빈 결과 화면에는 URL 입력 UI가 없습니다.
+`/api/analyze`와 `/api/v1/link-analyses`는 운영과 Vercel Preview에서
+`404 ANALYSIS_DISABLED`를 반환합니다. 로컬 개발 서버에서 두 HTTP 경로를 쓸
+때만 `FRAMELESS_ENABLE_LOCAL_URL_ANALYSIS=1`을 설정합니다. 레거시 v1 엔진은
+기존의 별도 로컬 설정도 필요합니다. 모델과 검색 설정은 `.env.example` 및
+[link-analysis 스펙](../specs/features/link-analysis.md)을 따릅니다.
 
-`POST /api/analyze`와 관련 history API는 Iteration 1–2 호환 및 내부 실험을 위해
-남아 있습니다. 일반 사용자 뉴스 UI에서는 이 경로에 접근하지 않습니다. 이
-경로를 로컬에서 실행할 때만 OpenRouter 또는 Gemini key가 필요하며, NAVER
-credentials는 선택적인 검색 경로입니다. 환경변수 목록은 `.env.example`을
-기준으로 합니다.
+`GET /api/health`는 두 경로가 차단된 상태에서도 `status: ok`를 반환하며
+`analysis_ready: false`, `missing_configuration: []`를 표시합니다. 저장 기사,
+하이라이트와 비교 API는 모델 키나 이 옵션과 독립적으로 동작합니다. 기존
+분석 이력 읽기와 CLI 데이터 import도 각각 기존 계약을 따릅니다.
 
-`GET /api/health`의 `analysis_ready=true`는 필요한 key가 설정되었다는 뜻일
-뿐, 모델 접근 권한·잔액·실제 분석 성공을 보장하지 않습니다. 기존 파이프라인의
+새 서버 배포 후 `/api/health`와 두 경로의 비활성 응답을 API 직접 주소 및
+Web 경유 주소에서 확인하고, 아래의 배포 읽기 검증을 실행합니다. 운영과
+Preview에 로컬 활성 옵션을 넣지 않습니다. Vercel 환경 식별은
+[공식 시스템 환경 변수 안내](https://vercel.com/docs/environment-variables/system-environment-variables)를 참고합니다. 기존 파이프라인의
 Iteration 2 구조와 과거 지연 기록은
 [`archive/iteration-2/`](archive/iteration-2/)에 보관합니다.
 
@@ -189,6 +192,18 @@ GitHub `main` 병합에 연결되어 있습니다. CI 성공과 DB 마이그레�
 자동 배포 전에 필요한 migration을 적용합니다. Web의 `/api` 요청은
 `web/vercel.json`을 통해 팀 API로 전달됩니다.
 
+운영에는 `DJANGO_SECRET_KEY`, PostgreSQL `DATABASE_URL`, 서비스 도메인을 담은
+`DJANGO_ALLOWED_HOSTS`를 설정합니다. Vercel 운영·Preview 응답은 Django 환경 라벨과
+관계없이 디버그 화면을 사용하지 않습니다. DB를 연결한 Preview에는 별도 비밀 키와
+별도 DB를 사용합니다. 배포 후 `/api/ready`가 DB의 기사 테이블을 읽고 `200`을
+반환하는지 확인합니다. DB 장애 시 해당 경로는 상세 원인 없이 `503`을 반환합니다.
+`/api/health`는 기존 프로세스 상태 응답을 유지합니다.
+
+[Production API readiness](../.github/workflows/production-readiness.yml)는
+운영 주소를 15분 간격 및 수동 실행으로 확인합니다. 실패는 GitHub Actions에서
+확인할 수 있고 알림 수신은 [GitHub 개인 설정](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs)을
+따릅니다. DB 백업과 복원은 [DB 운영 문서](database-operations.md)를 따릅니다.
+
 아래 명령은 별도 수동 배포가 필요할 때의 운영 경로입니다.
 
 ```sh
@@ -200,6 +215,17 @@ npx vercel deploy --prod
 배포 후 `/api/health`, 인증, feed, article detail, stored analysis를 차례로
 확인합니다. GitHub의 `main` 커밋과 실제 Vercel deployment가 같은 리비전인지
 별도로 확인하며, 연결 상태를 확인하지 않고 자동 배포되었다고 가정하지 않습니다.
+
+### 기사 검색과 목록 인덱스
+
+마이그레이션 `0021_article_feed_indexes`는 PostgreSQL `pg_trgm` 인덱스 두 개와
+공개 기사 정렬 인덱스를 추가합니다. 운영 DB에서는 `pg_trgm`을 설치할 수 있는
+마이그레이션 역할로 실행합니다. 본문 인덱스가 차지할 공간을 확인하고, 짧은
+정렬 인덱스 생성 중에는 수동 기사 입력을 잠시 피합니다.
+
+인덱스는 기사·분석 데이터를 재작성하지 않습니다. 일반 기사 입력으로 인덱스가
+자동 갱신됩니다. 추가 집계 작업은 필요하지 않습니다. 적용 후 기존 기사와 새로
+입력한 기사가 제목·본문 검색과 전체 목록에서 조회되는지 확인합니다.
 
 ### Article body presentation ranges
 

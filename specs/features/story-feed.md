@@ -40,9 +40,9 @@ publisher-specific article list.
 Following is not a separate News tab on Android. The Android UI calls the
 relationship `구독`; existing backend names containing `follow` remain internal
 contract names. Signed-in users see subscribed-publisher coverage in Home and
-manage the set from the publisher directory or MY. Web may keep its implemented
-Following control until its navigation is redesigned, but it uses the same
-account set.
+manage the set from the publisher directory or MY. Web uses the same account
+set and story endpoint with its own explicit `구독` scope control; its route
+shell and publisher directory are specified in `web-news-parity.md`.
 
 The FrameLESS onboarding/tutorial entry appears only in the `전체 뉴스` all-topics
 section, plus the explicit replay action in MY. It is not repeated in category
@@ -133,6 +133,15 @@ binds category, scope, viewer identity, and the sorted followed-publisher set.
 Changing any bound value invalidates the cursor with `INVALID_CURSOR` rather
 than returning a page with gaps or duplicates.
 
+The first page records an article insertion cutoff in the cursor. Later pages
+use the same cutoff for both topic ordering and representative/coverage
+selection. New articles, including backdated imports and follow-up reports on
+previously loaded topics, enter the next fresh feed rather than moving topics
+across an active cursor. Current visibility and publisher availability still
+apply. Editing, hiding, moving, or publishing an already stored row can alter
+the live result set. Previously issued cursors continue with their original
+live-query behavior until the next first page.
+
 The existing `/api/v1/articles` contract remains article-based and gains no
 grouping behavior. Its repeatable `publisher` filter is used for publisher
 pages.
@@ -178,7 +187,10 @@ Home keeps its portal utilities above two independent news sections:
 - query the ordinary article endpoint with the chosen publisher filter. Never
   filter only the already-loaded public page or fetch every outlet eagerly;
 - guest or empty follow set: retain the second section with a compact invitation
-  to manage subscriptions; do not issue an authenticated request;
+  to manage subscriptions, shown as a visible pill button; do not issue an
+  authenticated request. For a guest the button reads `로그인하고 구독하기` and,
+  like the section's `구독 관리` link, opens the subscription sign-in prompt
+  instead of a list whose subscribe buttons would only then ask to log in;
 - the two sections have independent loading, error, and retry states. A
   subscription change invalidates and reloads the subscribed section;
 - offline: retain the existing locally complete Saved fallback; do not pretend

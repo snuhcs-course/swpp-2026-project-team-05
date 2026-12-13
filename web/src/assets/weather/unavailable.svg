@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#FFE6A3"/><stop offset="1" stop-color="#F5B849"/></linearGradient>
+<linearGradient id="cloud" x2="0" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#CDDCEC"/></linearGradient>
+<linearGradient id="back" x2="0" y2="1"><stop stop-color="#9BB1CA"/><stop offset="1" stop-color="#6D89AA"/></linearGradient>
+<linearGradient id="storm" x2="0" y2="1"><stop stop-color="#C4D3E4"/><stop offset="1" stop-color="#819AB8"/></linearGradient>
+</defs>
+<path d="M18,35 H46 M23,43 H41" fill="none" stroke="#A5ADB9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

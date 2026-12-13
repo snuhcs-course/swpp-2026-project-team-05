@@ -1,16 +1,22 @@
-import { ArrowRight } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
-import { Button } from '../components/ui/Button'
-import { Input } from '../components/ui/Input'
-import { api, ApiError, type EmailChallenge } from '../lib/api'
+import { AuthDivider, AuthField, AuthMessage, AuthPrimaryButton, BrandRow, PasswordField } from '../components/AuthForm'
+import { GoogleSignInButton } from '../components/GoogleSignInButton'
+import { api, ApiError, type AuthOptions, type EmailChallenge } from '../lib/api'
 
+type Mode = 'login' | 'register' | 'reset'
+
+const COOLDOWN_MESSAGE = '요청이 많아요. 잠시 후 다시 시도해 주세요.'
+const GENERIC_ERROR = '요청을 처리하지 못했어요. 다시 시도해 주세요.'
+
+/** The app's LoginScreen, RegistrationScreen, PasswordRecoveryScreen and EmailCodeScreen on one route. */
 export function LoginPage() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { session, login, register } = useAuth()
-  const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login')
+  const { session, login, register, socialLogin } = useAuth()
+  const [mode, setMode] = useState<Mode>('login')
   const [identifier, setIdentifier] = useState('')
   const [email, setEmail] = useState('')
   const [username, setUsername] = useState('')
@@ -22,10 +28,19 @@ export function LoginPage() {
   const [now, setNow] = useState(() => Date.now())
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const [fields, setFields] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
+  const [options, setOptions] = useState<AuthOptions | null>(null)
+  const [optionsFailed, setOptionsFailed] = useState(false)
   const activeRequest = useRef(false)
   const [cooldowns, setCooldowns] = useState({ login: 0, register: 0, reset: 0 })
   const coolingDown = cooldowns[mode] !== 0
+
+  const fetchOptions = useCallback(() => {
+    api.authOptions().then((next) => { setOptions(next); setOptionsFailed(false) }, () => setOptionsFailed(true))
+  }, [])
+  useEffect(fetchOptions, [fetchOptions])
+  const loadOptions = () => { setOptionsFailed(false); fetchOptions() }
 
   useEffect(() => {
     const expire = () => setCooldowns((current) => {
@@ -47,11 +62,11 @@ export function LoginPage() {
     return () => window.clearInterval(timer)
   }, [challenge])
 
-  function changeMode(next: 'login' | 'register' | 'reset') {
+  function changeMode(next: Mode) {
     if (activeRequest.current) return
     setMode(next)
     setChallenge(null); setCode(''); setNotice('')
-    setError('')
+    setError(''); setFields({})
   }
 
   const requestedPath = (
@@ -65,15 +80,24 @@ export function LoginPage() {
 
   if (session) return <Navigate to={requestedPath} replace />
 
+  function fail(caught: unknown) {
+    setFields(caught instanceof ApiError ? caught.fields : {})
+    setError(caught instanceof ApiError ? caught.message : GENERIC_ERROR)
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (activeRequest.current || cooldowns[mode] > Date.now()) return
+    if (mode === 'register' && !challenge && password !== confirmation) {
+      setError(''); setFields({ password_confirmation: '비밀번호가 일치하지 않습니다.' })
+      return
+    }
     activeRequest.current = true
-    setError('')
+    setError(''); setFields({}); setNotice('')
     setSubmitting(true)
     try {
       if (mode === 'login') {
-        await login(identifier, password)
+        await login(identifier.trim(), password)
         setPassword('')
         navigate(requestedPath, { replace: true })
       } else if (!challenge) {
@@ -82,12 +106,12 @@ export function LoginPage() {
         setResendUntil(Date.now() + next.retry_after * 1000)
       } else if (mode === 'register') {
         await register(email, username, password, { challenge_id: challenge.challenge_id, verification_code: code })
-        setPassword(''); setCode('')
+        setPassword(''); setConfirmation(''); setCode('')
         navigate(requestedPath, { replace: true })
       } else {
         await api.resetPassword({ challenge_id: challenge.challenge_id, verification_code: code }, password, confirmation)
         setChallenge(null); setCode(''); setPassword(''); setConfirmation(''); setMode('login')
-        setNotice('Password updated. Sign in with your new password.')
+        setNotice('비밀번호를 변경했어요. 새 비밀번호로 로그인해 주세요.')
       }
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 429) {
@@ -95,7 +119,7 @@ export function LoginPage() {
         const until = Date.now() + seconds * 1000
         setCooldowns((current) => ({ ...current, [mode]: until }))
       }
-      setError(caught instanceof ApiError ? caught.message : 'Something went wrong. Please try again.')
+      fail(caught)
     } finally {
       activeRequest.current = false
       setSubmitting(false)
@@ -104,79 +128,205 @@ export function LoginPage() {
 
   async function resend() {
     if (activeRequest.current || Date.now() < resendUntil) return
-    activeRequest.current = true; setSubmitting(true); setError('')
+    activeRequest.current = true; setSubmitting(true); setError(''); setFields({})
     try {
       const next = await api.startEmail(email, mode === 'register' ? 'SIGNUP' : 'RESET')
       setChallenge(next); setCode(''); setResendUntil(Date.now() + next.retry_after * 1000)
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 429)
         setResendUntil(Date.now() + (caught.retryAfterSeconds ?? 60) * 1000)
-      setError(caught instanceof ApiError ? caught.message : 'Please try again.')
+      fail(caught)
     } finally { activeRequest.current = false; setSubmitting(false); setNow(Date.now()) }
   }
+
+  async function social(challengeId: string, idToken: string) {
+    if (activeRequest.current) return
+    activeRequest.current = true
+    setError(''); setFields({}); setNotice('')
+    setSubmitting(true)
+    try {
+      await socialLogin(challengeId, idToken)
+      navigate(requestedPath, { replace: true })
+    } catch (caught) {
+      fail(caught)
+    } finally {
+      activeRequest.current = false
+      setSubmitting(false)
+    }
+  }
+
   const resendSeconds = Math.max(0, Math.ceil((resendUntil - now) / 1000))
+  const fieldSummary = Object.values(fields).join(' ')
+  const shownError = coolingDown ? COOLDOWN_MESSAGE : error
+
+  const providers = mode !== 'reset' && (
+    <>
+      {options?.google_client_id && <>
+        <GoogleSignInButton disabled={submitting} onCredential={social} />
+        <AuthDivider label={mode === 'login' ? '또는 이메일로 로그인' : '또는 이메일로 가입'} />
+      </>}
+      {optionsFailed && (
+        <button type="button" disabled={submitting} onClick={loadOptions}
+          className="mb-3 rounded-lg px-2 py-2 text-xs text-[var(--muted)] hover:bg-[var(--inset)]">
+          다른 로그인 방법 다시 불러오기
+        </button>
+      )}
+    </>
+  )
+
+  if (challenge) {
+    const purpose = mode === 'register' ? 'SIGNUP' : 'RESET'
+    return (
+      <AuthFrame>
+        <Heading title="이메일을 확인해 주세요" description="아래 주소로 보낸 인증번호 6자리를 입력해 주세요."
+          onBack={() => { if (!activeRequest.current) { setChallenge(null); setCode(''); setError(''); setFields({}) } }}
+          disabled={submitting} />
+        <p className="mb-6 break-all text-base font-semibold leading-6">{email}</p>
+        <form onSubmit={submit}>
+          <AuthField label="인증번호" placeholder="6자리 숫자" value={code}
+            onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+            inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus
+            disabled={submitting} className="text-2xl font-medium tracking-[0.3em] placeholder:text-[15px] placeholder:tracking-normal" />
+          <p className="mt-2.5 text-xs leading-[19px] text-[var(--muted)]">인증번호는 10분 동안 사용할 수 있어요.</p>
+          {purpose === 'RESET' && (
+            <div className="mt-[22px] grid gap-3">
+              <PasswordField label="새 비밀번호" value={password} onChange={(event) => setPassword(event.target.value)}
+                autoComplete="new-password" minLength={10} maxLength={128} required disabled={submitting} />
+              <PasswordField label="새 비밀번호 확인" value={confirmation} onChange={(event) => setConfirmation(event.target.value)}
+                autoComplete="new-password" required disabled={submitting} />
+              <p className="text-xs text-[var(--muted)]">10자 이상 · 영문, 숫자, 기호를 조합해 주세요.</p>
+            </div>
+          )}
+          <AuthMessage error={coolingDown ? COOLDOWN_MESSAGE : fieldSummary || error} />
+          <div className="mt-[26px]">
+            <AuthPrimaryButton loading={submitting} disabled={coolingDown}
+              label={submitting ? '확인하는 중…' : purpose === 'SIGNUP' ? '인증하고 가입하기' : '비밀번호 변경'} />
+          </div>
+        </form>
+        <div className="mt-3 flex justify-center">
+          <button type="button" disabled={submitting || resendSeconds > 0} onClick={() => void resend()}
+            className="rounded-lg px-3 py-2.5 text-[13px] font-medium text-[var(--accent)] hover:bg-[var(--inset)] disabled:text-[var(--muted)] disabled:hover:bg-transparent">
+            {resendSeconds > 0 ? `${resendSeconds}초 후 다시 보내기` : '인증번호 다시 보내기'}
+          </button>
+        </div>
+        <p className="text-center text-xs leading-[19px] text-[var(--muted)]">메일이 보이지 않으면 스팸함도 확인해 주세요.</p>
+      </AuthFrame>
+    )
+  }
+
+  if (mode === 'reset') {
+    return (
+      <AuthFrame>
+        <Heading title="비밀번호 재설정" description="이메일 인증을 완료한 계정의 주소를 입력해 주세요."
+          onBack={() => changeMode('login')} disabled={submitting} />
+        <form onSubmit={submit}>
+          <AuthField label="이메일" type="email" value={email} onChange={(event) => setEmail(event.target.value)}
+            autoComplete="email" required disabled={submitting} />
+          <AuthMessage error={shownError} />
+          <div className="mt-6">
+            <AuthPrimaryButton loading={submitting} disabled={coolingDown}
+              label={submitting ? '인증메일 보내는 중…' : '인증번호 받기'} />
+          </div>
+        </form>
+        <p className="mt-5 text-xs leading-5 text-[var(--muted)]">
+          기존 계정은 평소 쓰던 방법으로 계속 로그인할 수 있어요. 이메일 인증은 로그인 후 MY에서 할 수 있어요.
+        </p>
+      </AuthFrame>
+    )
+  }
+
+  if (mode === 'register') {
+    return (
+      <AuthFrame>
+        <Heading title="회원가입" description="FrameLESS의 기사와 저장된 분석을 한 계정에서 이어 보세요."
+          onBack={() => changeMode('login')} disabled={submitting} />
+        {providers}
+        <form onSubmit={submit} className="grid gap-2">
+          <AuthField label="이메일" type="email" value={email} onChange={(event) => setEmail(event.target.value)}
+            autoComplete="email" required disabled={submitting} error={fields.email} />
+          <AuthField label="사용자 이름" value={username} onChange={(event) => setUsername(event.target.value)}
+            autoComplete="username" minLength={3} maxLength={30} required disabled={submitting} error={fields.username} />
+          <PasswordField label="비밀번호" value={password} onChange={(event) => setPassword(event.target.value)}
+            autoComplete="new-password" minLength={10} maxLength={128} required disabled={submitting} error={fields.password} />
+          <PasswordField label="비밀번호 확인" value={confirmation} onChange={(event) => setConfirmation(event.target.value)}
+            autoComplete="new-password" required disabled={submitting} error={fields.password_confirmation} />
+          <p className="mt-1 text-[11px] leading-[17px] text-[var(--muted)]">
+            10자 이상 · 너무 흔한 비밀번호와 숫자로만 된 비밀번호는 사용할 수 없어요.
+          </p>
+          {!fieldSummary && <AuthMessage error={shownError} />}
+          <div className="mt-[18px]">
+            <AuthPrimaryButton loading={submitting} disabled={coolingDown}
+              label={submitting ? '처리하는 중…' : '이메일 인증하기'} />
+          </div>
+        </form>
+        <p className="mt-3 flex items-center justify-center text-[13px] text-[var(--muted)]">
+          이미 계정이 있나요?
+          <button type="button" disabled={submitting} onClick={() => changeMode('login')}
+            className="ml-1 rounded-lg px-2 py-2 font-semibold text-[var(--accent)] hover:bg-[var(--inset)]">로그인</button>
+        </p>
+      </AuthFrame>
+    )
+  }
 
   return (
-    <main className="grid min-h-screen bg-[var(--paper)] lg:grid-cols-[minmax(0,1.2fr)_minmax(420px,0.8fr)]">
-      <section className="relative flex min-h-[40vh] flex-col overflow-hidden border-b border-black p-7 lg:min-h-screen lg:border-r lg:border-b-0 lg:p-12 xl:p-16">
-        <div className="relative z-10">
-          <span className="font-serif text-2xl font-black tracking-[-0.045em]">FrameLESS</span>
+    <AuthFrame>
+      <div className="flex items-center">
+        <Link to="/" aria-label="FrameLESS 홈"><BrandRow /></Link>
+        <Link to={requestedPath} className="ml-auto rounded-lg px-3 py-2 text-[13px] text-[var(--muted)] hover:bg-[var(--inset)]">닫기</Link>
+      </div>
+      <h1 className="mt-[34px] whitespace-pre-line font-serif text-[28px] font-bold leading-[37px]">{'다른 보도를\n함께 읽는 뉴스'}</h1>
+      <p className="mt-2.5 text-[13.5px] leading-[21px] text-[var(--muted)]">관심 언론사의 뉴스와 저장한 기사를 한 계정에서 이어 보세요.</p>
+      <div className="mt-[30px]">{providers}</div>
+      <form onSubmit={submit}>
+        <div className="grid gap-3">
+          <AuthField label="이메일 또는 사용자 이름" value={identifier} onChange={(event) => setIdentifier(event.target.value)}
+            autoComplete="username" required disabled={submitting} />
+          <PasswordField label="비밀번호" value={password} onChange={(event) => setPassword(event.target.value)}
+            autoComplete="current-password" required disabled={submitting} />
         </div>
-        <div className="relative z-10 my-auto max-w-4xl py-14 lg:py-0">
-          <h1 className="font-serif text-[clamp(3rem,7vw,7.5rem)] font-black leading-[0.9] tracking-[-0.065em]">
-            Read beyond<br />the frame.
-          </h1>
-          <p className="mt-7 text-sm font-semibold uppercase tracking-[0.16em] text-zinc-500">One story. More than one frame.</p>
+        <div className="flex justify-end">
+          <button type="button" disabled={submitting} onClick={() => { changeMode('reset'); setPassword(''); setConfirmation('') }}
+            className="mt-1 rounded-lg px-2 py-2 text-xs text-[var(--muted)] hover:bg-[var(--inset)]">비밀번호를 잊었나요?</button>
         </div>
-        <div className="absolute -right-32 top-1/3 size-[520px] rounded-full border border-zinc-300 opacity-60" />
-        <div className="absolute -right-12 top-1/3 size-[320px] rounded-full border border-zinc-300 opacity-60" />
-      </section>
+        <AuthMessage error={shownError} notice={notice} />
+        <div className="mt-5">
+          <AuthPrimaryButton loading={submitting} disabled={coolingDown} label={submitting ? '로그인 중…' : '로그인'} />
+        </div>
+      </form>
+      <p className="mt-3 flex items-center justify-center text-[13px] text-[var(--muted)]">
+        계정이 없나요?
+        <button type="button" disabled={submitting} onClick={() => changeMode('register')}
+          className="ml-1 rounded-lg px-2 py-2 font-semibold text-[var(--accent)] hover:bg-[var(--inset)]">회원가입</button>
+      </p>
+      <div className="flex justify-center">
+        <Link to={requestedPath} className="rounded-lg px-3 py-2 text-[13px] text-[var(--muted)] hover:bg-[var(--inset)]">로그인 없이 둘러보기</Link>
+      </div>
+    </AuthFrame>
+  )
+}
 
-      <section className="flex items-center justify-center px-6 py-14 sm:px-12 lg:px-16">
-        <div className="w-full max-w-md">
-          <div className="mb-8">
-            <h2 className="font-serif text-4xl font-black tracking-[-0.04em]">
-              {challenge ? 'Check your email.' : mode === 'login' ? 'Welcome back.' : mode === 'reset' ? 'Reset password.' : 'Join FrameLESS.'}
-            </h2>
-          </div>
-          <div className="mb-7 grid grid-cols-2 border-b border-zinc-300 text-sm font-bold">
-            <button disabled={submitting} className={mode === 'login' ? 'border-b-2 border-black py-3 text-black' : 'py-3 text-zinc-400'} onClick={() => changeMode('login')}>Sign in</button>
-            <button disabled={submitting} className={mode === 'register' ? 'border-b-2 border-black py-3 text-black' : 'py-3 text-zinc-400'} onClick={() => changeMode('register')}>Create account</button>
-          </div>
-          <form className="space-y-4" onSubmit={submit}>
-            {challenge ? (
-              <>
-                <p className="text-sm leading-6 text-zinc-500">Enter the six-digit code sent to<br /><strong className="font-semibold text-zinc-900">{email}</strong></p>
-                <label className="form-label">Verification code<Input value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus className="text-xl tracking-[0.3em]" /></label>
-                <p className="text-xs text-zinc-500">The code expires in 10 minutes. Check your spam folder too.</p>
-              </>
-            ) : mode === 'login' ? (
-              <label className="form-label">Email or username<Input value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" required /></label>
-            ) : (
-              <>
-                <label className="form-label">Email<Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required /></label>
-                {mode === 'register' && <label className="form-label">Username<Input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" minLength={3} required /></label>}
-              </>
-            )}
-            {(mode === 'login' || (mode === 'register' && !challenge) || (mode === 'reset' && challenge)) && <label className="form-label">Password<Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={mode === 'login' ? undefined : 10} maxLength={mode === 'login' ? undefined : 128} required /></label>}
-            {mode === 'reset' && challenge && <label className="form-label">Confirm password<Input type="password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} autoComplete="new-password" required /></label>}
-            {notice && <p className="text-sm text-zinc-600" role="status">{notice}</p>}
-            {(error || coolingDown) && <p className="border-l-2 border-red-600 pl-3 text-sm text-red-700" role="alert">{coolingDown ? 'Too many attempts. Please try again shortly.' : error}</p>}
-            <Button className="mt-2 w-full" type="submit" disabled={submitting || coolingDown}>
-              {submitting ? 'Checking…' : mode === 'login' ? 'Sign in' : !challenge ? 'Send verification code' : mode === 'register' ? 'Verify and create account' : 'Reset password'} <ArrowRight size={17} />
-            </Button>
-          </form>
-          {challenge && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
-            <button disabled={submitting} className="min-h-12 font-semibold underline underline-offset-4" onClick={() => { setChallenge(null); setCode(''); setError('') }}>Back to details</button>
-            <button disabled={submitting || resendSeconds > 0} className="min-h-12 font-semibold disabled:text-zinc-400" onClick={() => void resend()}>{resendSeconds > 0 ? `Resend in ${resendSeconds}s` : 'Resend code'}</button>
-          </div>}
-          {mode === 'login' && <button className="mt-4 min-h-12 text-sm font-semibold underline underline-offset-4" disabled={submitting} onClick={() => { changeMode('reset'); setPassword(''); setConfirmation('') }}>Forgot password?</button>}
-          {mode === 'reset' && !challenge && <p className="mt-4 text-xs leading-5 text-zinc-500">Use an email you have verified with FrameLESS. Existing accounts can still sign in as before and verify their email in the Android app’s MY page.</p>}
-          <Link to={requestedPath} className="mt-6 block text-center text-sm font-bold underline underline-offset-4">
-            Continue without signing in
-          </Link>
-        </div>
-      </section>
+/** AuthFrame: one centred column on the page background. */
+function AuthFrame({ children }: { children: ReactNode }) {
+  return (
+    <main className="min-h-screen bg-[var(--bg)] text-[var(--ink)]">
+      <div className="mx-auto w-full max-w-[440px] px-6 pb-16 pt-5 sm:pt-12">{children}</div>
     </main>
+  )
+}
+
+/** OwnershipHeading: back on the left, the compact brand on the right, then the serif title. */
+function Heading({ title, description, onBack, disabled }: { title: string; description: string; onBack: () => void; disabled: boolean }) {
+  return (
+    <>
+      <div className="flex items-center">
+        <button type="button" aria-label="뒤로" disabled={disabled} onClick={onBack}
+          className="-ml-2 grid size-10 place-items-center rounded-full hover:bg-[var(--inset)]">
+          <ArrowLeft size={22} aria-hidden />
+        </button>
+        <span className="ml-auto"><BrandRow compact /></span>
+      </div>
+      <h1 className="mt-6 font-serif text-[28px] font-bold leading-[37px]">{title}</h1>
+      <p className="mb-6 mt-2.5 text-sm leading-[22px] text-[var(--muted)]">{description}</p>
+    </>
   )
 }

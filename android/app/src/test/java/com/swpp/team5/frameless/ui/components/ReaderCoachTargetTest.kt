@@ -52,7 +52,7 @@ class ReaderCoachTargetTest {
                 coach = ReaderCoachUi(step = step.value,
                     onFindingOpened = { step.value = ReaderCoachStep.ANNOTATION_DOCK }))
         }
-        compose.onNodeWithText("읽는 위치에 맞춰 바뀌어요").assertExists()
+        compose.onNodeWithText("보라색 글씨를 눌러 보세요").assertExists()
         val node = compose.onNodeWithText(title)
         val layouts = mutableListOf<TextLayoutResult>()
         node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
@@ -97,7 +97,7 @@ class ReaderCoachTargetTest {
                     coach = ReaderCoachUi(step = step.value,
                         onFindingOpened = { step.value = ReaderCoachStep.ANNOTATION_DOCK }))
             }
-            compose.onNodeWithText("읽는 위치에 맞춰 바뀌어요").assertExists()
+            compose.onNodeWithText("보라색 글씨를 눌러 보세요").assertExists()
             compose.onNodeWithText("실제 사진 설명.").assertExists()
             val captionLayouts = mutableListOf<TextLayoutResult>()
             compose.onNodeWithText("실제 사진 설명.").performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(captionLayouts) }

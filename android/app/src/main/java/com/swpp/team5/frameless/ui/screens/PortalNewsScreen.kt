@@ -48,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.swpp.team5.frameless.ui.components.edgeSwipeBack
 import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.ui.components.PublisherLogo
 import com.swpp.team5.frameless.data.AppSession
@@ -76,6 +78,7 @@ import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.ui.theme.Fl
 import com.swpp.team5.frameless.ui.viewmodel.NewsSection
 import com.swpp.team5.frameless.ui.viewmodel.PortalDiscoveryState
+import java.util.Locale
 
 private val PortalCardShape = RoundedCornerShape(15.dp)
 
@@ -103,11 +106,28 @@ internal fun PortalNewsScreen(
     isLoadingPublishers: Boolean = false,
     publisherDirectoryError: String? = null,
     onPublisherDirectoryRetry: () -> Unit = onRetry,
-    showReadingGuide: Boolean = true
+    showReadingGuide: Boolean = true,
+    /** Grows each time the 뉴스 tab is tapped while already open; the visible list then scrolls to the top. */
+    scrollToTopRequest: Int = 0
 ) {
     var publisherFilter by rememberSaveable(session?.user?.id) { mutableStateOf(PublisherListFilter.ALL) }
+    var publisherQuery by rememberSaveable(session?.user?.id) { mutableStateOf("") }
+    val matchingPublisherQuery = publisherQuery.trim()
     val allPublishersState = rememberLazyListState()
     val subscribedPublishersState = rememberLazyListState()
+    LaunchedEffect(matchingPublisherQuery.lowercase(Locale.ROOT)) {
+        allPublishersState.scrollToItem(0)
+        subscribedPublishersState.scrollToItem(0)
+    }
+    LaunchedEffect(scrollToTopRequest) {
+        if (scrollToTopRequest == 0 || state.activePublisher != null) return@LaunchedEffect
+        val visible = when {
+            state.newsSection != NewsSection.PUBLISHERS -> listState
+            publisherFilter == PublisherListFilter.ALL -> allPublishersState
+            else -> subscribedPublishersState
+        }
+        visible.animateScrollToItem(0)
+    }
     state.activePublisher?.let { publisher ->
         PublisherPage(
             publisher = publisher,
@@ -135,6 +155,9 @@ internal fun PortalNewsScreen(
                 publishers = publishers,
                 selectedFilter = publisherFilter,
                 onFilter = { publisherFilter = it },
+                query = publisherQuery,
+                matchingQuery = matchingPublisherQuery,
+                onQuery = { publisherQuery = it },
                 listState = if (publisherFilter == PublisherListFilter.ALL) allPublishersState else subscribedPublishersState,
                 onPublisher = onPublisher,
                 onArticle = onArticle,
@@ -288,7 +311,7 @@ internal fun StoryFeed(
 private fun AnalysisGuideCard(onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
-            .background(Fl.Inset, PortalCardShape).clickable(onClick = onClick)
+            .clip(PortalCardShape).background(Fl.Inset, PortalCardShape).clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -313,6 +336,9 @@ private fun PublisherDirectory(
     publishers: List<PublisherItem>,
     selectedFilter: PublisherListFilter,
     onFilter: (PublisherListFilter) -> Unit,
+    query: String,
+    matchingQuery: String,
+    onQuery: (String) -> Unit,
     listState: LazyListState,
     onPublisher: (PublisherItem) -> Unit,
     onArticle: (String) -> Unit,
@@ -324,8 +350,14 @@ private fun PublisherDirectory(
     onRetry: () -> Unit
 ) {
     val visible = remember(publishers, selectedFilter) { publishers.orderedPublishers(selectedFilter) }
+    val matches = remember(visible, matchingQuery) {
+        visible.filter { it.name.contains(matchingQuery, ignoreCase = true) }
+    }
     Column(Modifier.fillMaxSize()) {
         PublisherListControls(selectedFilter, onFilter)
+        Box(Modifier.background(Fl.Card)) {
+            PublisherNameSearch(query, "publisher-directory-query", onQuery)
+        }
         LazyColumn(Modifier.weight(1f).testTag("publisher-directory-results"), state = listState,
             contentPadding = PaddingValues(bottom = 20.dp)) {
             item { Spacer(Modifier.height(10.dp).background(Fl.Inset).fillMaxWidth()) }
@@ -337,8 +369,10 @@ private fun PublisherDirectory(
                 }
             } else if (visible.isEmpty()) {
                 item { EmptyPublisherSubscriptions { onFilter(PublisherListFilter.ALL) } }
+            } else if (matches.isEmpty()) {
+                item { PortalEmpty("일치하는 언론사가 없어요", "언론사 이름을 다시 확인해 주세요.") }
             } else {
-                items(visible, key = PublisherItem::code) { publisher ->
+                items(matches, key = PublisherItem::code) { publisher ->
                     PublisherBlock(publisher, onPublisher, onArticle, onSubscription,
                         publisher.code in pendingSubscriptionCodes, subscriptionErrors[publisher.code])
                 }
@@ -410,7 +444,7 @@ private fun PublisherBlock(
                 modifier = Modifier.padding(top = 5.dp, bottom = 5.dp)
             )
         } else {
-            PublisherArticleGroup(previews.map { it.teaser() }, onArticle)
+            PublisherArticleGroup(previews.map { it.teaser() }, onArticle = onArticle)
         }
     }
     Spacer(Modifier.fillMaxWidth().height(10.dp).background(Fl.Inset))
@@ -456,7 +490,7 @@ private fun PublisherPage(
     isSavingSubscription: Boolean,
     subscriptionError: String?
 ) {
-    LazyColumn(Modifier.fillMaxSize().background(Fl.Bg)) {
+    LazyColumn(Modifier.fillMaxSize().edgeSwipeBack(onBack = onBack).background(Fl.Bg)) {
         item {
             Row(
                 Modifier.fillMaxWidth().background(Fl.Card).padding(horizontal = 10.dp, vertical = 9.dp),

@@ -162,7 +162,7 @@ class StoredClusterTests(TestCase):
         self.assertFalse(Article.objects.exists())
 
 
-@override_settings(ROOT_URLCONF="server.urls")
+@override_settings(ROOT_URLCONF="server.urls", ENABLE_LOCAL_URL_ANALYSIS=True)
 class LinkAnalysesEndpointTests(TestCase):
     def setUp(self):
         self.client = Client()

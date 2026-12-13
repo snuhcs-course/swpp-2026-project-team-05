@@ -1,6 +1,11 @@
 # FrameLESS News App v1 UI and Wireframe Specification
 
-Status: Android portal shell and Reader baseline implemented
+Status: Android portal shell and Reader baseline implemented; Web parity reconciled 2026-12-13.
+
+Current presentation references: [Android editorial Reader](../features/reader-editorial-ui.md)
+and [Web news/Reader](../features/web-news-parity.md). The Web extension records
+merged #185–#188/#193–#194 behavior; Android-only gestures, guest sheets and
+image placement are not automatically shared requirements.
 
 Home weather and market cards use the public
 [utility resources](../features/home-briefing-data.md): Open-Meteo Seoul weather
@@ -52,7 +57,7 @@ Visual rules:
 
 - Android UI icons use the shared Lucide SVG/vector family: one 24-unit grid,
   rounded strokes, theme-aware tint, and consistent optical sizes. Search,
-  save, back/close, expansion, source links and comparison navigation use
+  save, back/close, expansion and comparison navigation use
   drawable assets instead of text arrows or individually drawn Canvas glyphs.
   Keep operable controls accessible and preserve their existing destinations.
 - The Home trend heading has no decorative `i` badge without an information
@@ -239,12 +244,24 @@ Functional requirements:
 Root-shell and discovery behavior:
 
 - Root navigation is `홈 | 뉴스 | 저장 | MY`. Each destination owns its
-  scroll state. The bottom bar is hidden on Reader, authentication, tutorial,
+  scroll state. Tapping the tab that is already open scrolls its visible list
+  back to the top without reloading; on a nested MY settings page it first
+  returns to MY.
+- Every screen with a back arrow also accepts a left-edge swipe back (Reader,
+  Saved, sign-in screens, 구독 관리, 화면 설정, a publisher page, search, and the
+  Reader's loading and error states). A drag that starts away from the edge
+  never counts as back. The bottom bar is hidden on Reader, authentication, tutorial,
   and nested settings surfaces.
 - Home uses a compact portal rhythm: one search entry, restrained weather and
   market utility blocks, `주요 뉴스` (ALL), then `구독한 언론사`.
+  The home header has no separate profile button; MY is reached from the bottom
+  bar. At rest the utility blocks align with the 18dp page margins: two blocks
+  fill the width and horizontal scrolling snaps block by block.
+  Tapping a live weather block opens a larger view of the same values (place,
+  current temperature and condition, today's high and low, observation time)
+  with the Open-Meteo source; nothing is forecast or estimated.
   A horizontal row of rounded-square publisher logos selects the articles below it;
-  a semibold foreground name with a short subtle underline identifies the selected outlet,
+  a semibold name with a short purple underline identifies the selected outlet,
   together with selected semantics. Other logos have no extra frame, and switching
   adds no text, badge, or layout shift. The first subscription
   is the default, and switching outlets never opens another page or moves the
@@ -306,16 +323,15 @@ Root-shell and discovery behavior:
   photo cards followed by text-only headlines. Keep original order within each
   partition and retain completed groups when appending pages. Use quiet spacing
   rather than photo/text section labels; titles use natural one/two-line height.
-- The earlier article-feed evaluation rule moves six reviewed examples already
-  present in a loaded Latest page to the front. It remains in Web's article feed
-  and Android's legacy feed helper; current Android Home/News story lists use
-  the server's topic ordering within their photo/text groups. No extra page is fetched to find an example.
+- The former six-example client promotion is retired from Web discovery.
+  Android's legacy helper remains separately tested; current story lists use
+  topic order within their photo/text groups.
 - Group repeated coverage before pagination according to
   [`../features/story-feed.md`](../features/story-feed.md).
-- On Web, search is part of the feed content, Latest/Following is an inline
-  segmented control, Saved is global navigation, and source management opens a
-  dialog. This existing Web navigation may remain while Android uses the portal
-  shell; both clients share account subscription data and article contracts.
+- Web uses mixed/category story tabs, `구독` scope, publisher browsing and
+  article search, with `뉴스`, `저장`, `MY` navigation. Source management retains
+  its explicit draft/Save dialog. See the Web extension for route differences.
+
 - Tapping a topic row opens its representative article in the Reader. Tapping
   an article row opens that exact article.
 - On Android, pulling down from the top of the normal feed refreshes the first
@@ -448,8 +464,8 @@ are restored when search closes.
 │──────────────────────────────────────│
 │  [전체]   [정치]   [사회]   [경제]      │
 │──────────────────────────────────────│
-│  연합뉴스                             │
 │  정치 분야 검색 결과                  │
+│  연합뉴스 · 정치                      │
 │  …검색어가 있는 본문 일부…             │
 │  [기사 더 보기]                       │
 └──────────────────────────────────────┘
@@ -475,7 +491,9 @@ are restored when search closes.
 - On Android, tapping ordinary content outside a focused search, authentication,
   or URL field dismisses the keyboard without consuming the tapped control's
   action.
-- The existing compact article row and optional plain-text excerpt are reused.
+- Each result shows its headline first, then a muted publisher and category,
+  followed by its optional plain-text excerpt. The search field and selected
+  tab supply the query context.
   Do not add result cards, relevance scores, analysis badges, or unregistered
   thumbnails. The article-image extension also covers discovery images;
   search thumbnails remain outside this scope. Search scope, counts, filters and destinations
@@ -494,7 +512,6 @@ are restored when search closes.
 │  언론사 · 발행 시각 · 정치            │
 │                                      │
 │  기사 제목                            │
-│  원문 보기                            │
 │──────────────────────────────────────│
 │                                      │
 │  기사 전문이 일반 뉴스 기사처럼        │
@@ -515,7 +532,6 @@ are restored when search closes.
 │  언론사 · 발행 시각 · 정치            │
 │                                      │
 │  기사 [제목 표현]                     │
-│  원문 보기                            │
 │──────────────────────────────────────│
 │  일반 본문 내용...                    │
 │                                      │
@@ -531,8 +547,8 @@ Reader behavior:
 - Article detail loads independently from analysis.
 - Android analysis off removes all marker styling without changing text or
   scroll position; analysis on marks exact title and body phrases.
-- Web has no analysis toggle in the implemented baseline. It marks available
-  title/body findings and keeps the analysis rail in section 6.5 visible.
+- Web has a Reader analysis toggle and a browser-local default in MY. Desktop
+  comparisons use the rail in section 6.5; narrow screens use a closable sheet.
 - A marker with multiple categories is one tap target.
 - Overlapping markers render as one target and open one finding.
 - On Android, tapping a marker selects it in the dock and immediately opens its
@@ -540,9 +556,10 @@ Reader behavior:
   regardless of prior selection. Source-only markers select the dock without an
   empty sheet. During a user scroll, a different finding reaching its scheduled
   position replaces only the dock annotation; scrolling never opens a sheet.
-  Web marker taps continue to select the finding in the persistent analysis rail.
+  Web marker taps select the finding and, on narrow screens, open its comparison sheet.
 - Updating the dock or opening and closing the comparison sheet preserves source Reader position.
-- `원문 보기` opens the canonical source externally.
+- Android has no external-original button in Reader or comparison surfaces.
+  Canonical URLs remain stored for provenance; in-app reading and attribution remain.
 
 Confirmed source summaries and captions use compact secondary typography, with
 source text and analysis markers preserved; see
@@ -583,8 +600,8 @@ Do not describe the article as neutral.
 - The dock always contains one finding. It initially uses the first title
   finding, otherwise the first body finding, and retains the current annotation
   through gaps between analyzed sentences.
-- During a real user scroll, a 30 dp low-contrast accent tick at the right edge
-  marks the 55% anchor. Do not draw a full-width reading line.
+- The 55% automatic-selection anchor is internal. Do not draw an anchor tick
+  or reading line; removing its decoration does not change selection geometry.
 - A direct marker tap updates the dock immediately. Automatic selection is
   Android-only and follows the eligibility and user-scroll rules
   in [`../features/scroll-synced-analysis-peek.md`](../features/scroll-synced-analysis-peek.md).
@@ -602,10 +619,12 @@ Do not describe the article as neutral.
   system click, including fling inertia and its final settling frame (subject to
   the phone's haptic setting). Initial layout, programmatic/tutorial movement
   and direct marker taps stay silent. There is no dwell or interval limit.
-- In `이 기사의 시각`, outlet artwork stays 24dp inside a standard 48dp icon
-  button. A pressed tonal surround and Material ripple make the touched outlet
-  visible in either theme. Release opens its article once; cancellation clears
-  feedback without navigation, delay or an added vibration.
+- In `이 기사의 시각`, keep the 24dp outlet artwork inside a 48dp icon button.
+  A quiet filled surround and small up-right arrow identify the article action
+  at rest in both themes. Buttons are separate and wrap when needed. A pressed
+  tonal surround and Material ripple show which outlet is touched. Release
+  opens its article once. Cancellation clears feedback without navigation,
+  delay or an added vibration.
 - A comparison-backed dock shows `다른 보도 N곳 ›`; tapping it opens the
   existing comparison sheet directly. A source-only dock has no comparison
   action and never opens an empty sheet.
@@ -622,60 +641,29 @@ surface. The Reader already supplies its source context, so repeating the
 expression and sentence in a full-height sheet would add navigation without
 adding information.
 
-### 6.3 Comparison publisher pages
+### 6.3 Android comparison sheet
 
-```text
-┌──────────────────────────────────────┐
-│  같은 내용을 다른 기사에서는      [×] │
-│  ┌────────────────────────────────┐  │
-│  │ 언론사별 표현 차이를 한 번에 설명 │  │
-│  └────────────────────────────────┘  │
-│──────────────────────────────────────│
-│  연합뉴스 · 발행 시각                 │
-│  비교 기사 제목                       │
-│  [이 기사 읽기]             원문 보기 │
-│                  ┌───────────┐ │
-│                  │  ‹  1 / 2  ›  │ │
-│                  └───────────┘ │
-└──────────────────────────────────────┘
-```
+The current presentation contract is
+[`reader-editorial-ui.md`](../features/reader-editorial-ui.md), verified by
+[`reader-editorial-ui.spec.md`](../testing/reader-editorial-ui.spec.md).
 
-Comparison behavior:
-
-- When comparisons exist, the expanded sheet begins directly with `같은 내용을
-  다른 기사에서는`. It does not repeat the dock's categories or explanation.
-  Each publisher page includes the paired expression card defined in
-  [`reader-expression-pair.md`](../features/reader-expression-pair.md): the
-  current and compared markers appear together for direct comparison. Paging
-  changes the compared side while retaining the current article's side.
-- Keep an explicit `×` close action in the fixed heading. Do not render gesture
-  instructions such as swipe or pull-to-close copy; the pager, handle, and
-  controls communicate those interactions directly.
-- Show the proposition-level comparison overview once between the fixed heading
-  and pageable evidence. It remains visible while publisher pages change and
-  must not be duplicated inside those pages.
-- Return at most three publisher-diverse pages.
-- One publisher occupies one horizontal page.
-- Multiple supporting sentences from one publisher remain in that page.
-- Show publisher, publication time, exact target marker, a filled primary
-  `이 기사 읽기`/`Read full article` action, and a visually quieter original
-  link. The article title comes before these actions so the destination is
-  clear before navigation.
-- The primary action opens the existing article Reader for that comparison
-  target. It does not create a second comparison-only article view.
-- Show a speaker label such as `교육부 표현` only when a specific attributed
-  speaker is stored. Omit the generic `기자 표현` label.
-- The sheet opens without an intermediate anchor and fits its comparison
-  content up to the available screen height. The full compared article and its
-  auto-scroll area are omitted; full-text reading uses `이 기사 읽기`. Keep the
-  paired expressions and context previews above the article controls. Long
-  comparison pages scroll vertically, and horizontal swiping changes publishers.
-- With multiple pages, a compact floating `‹  n / N  ›` pill overlays the
-  bottom edge and mirrors horizontal swiping without reserving article height.
-  Its surface is lightly translucent but keeps accessible contrast. Boundary
-  actions are disabled, and bottom article padding keeps the last line reachable.
-- Each page keeps its own vertical position while paging.
-- If a target article becomes unavailable, remove its page rather than showing broken content.
+- `다른 보도와 비교` has a fixed close action and a full-height content area
+  with one vertical scroll region. All other-article details start collapsed.
+- Only the current article has a static grey reference containing its publisher,
+  selected expression and full original dock explanation. It is not expandable.
+- Group equal classifications together. Every compared article has its own peer
+  row with its own logo, publisher and evidence marker, even for shared wording.
+  Keep stored message groups intact; expose the message headline within detail.
+- Only classification boundaries receive horizontal rules. A row toggles its
+  own excerpt, pair explanation, destination title and `이 기사 읽기` action.
+- A stored base appears as `다른 표현`, without a neutrality/correctness claim
+  or privileged background. Do not cap the list at three publishers or invent
+  a representative publisher, nested selectors, paired card or numeric pager.
+- Show the shared overview once only when all pair summaries are blank.
+  Full article reading belongs to ordinary Reader. Only the Web Reader retains
+  an external source action; Android retains attribution and provenance only.
+- Horizontal swipes select other articles in visible row order. Selection does
+  not resize the sheet; long text scrolls within it.
 
 ### 6.4 Navigation and gesture ownership
 
@@ -687,22 +675,24 @@ Comparison behavior:
 - The stored target marker is shown with a restrained comparison-context style
   and scrolled into view. It is not presented as an A–G finding and does not
   alter the article string.
-- The target Reader shows one compact comparison-context notice inside the
-  article scroll area, so it leaves the screen naturally while reading. It
-  must not occupy persistent top chrome. When that target has no standalone
-  findings, say so explicitly without implying that the comparison marker is
-  missing or invalid.
+- Android does not add a comparison-navigation notice above the article.
+  The target marker's context styling and initial scroll focus remain. When
+  that target has no standalone findings, say so explicitly without implying
+  that the comparison marker is missing or invalid. Web retains its compact
+  comparison-context notice inside article scrolling.
 - Saving from the target Reader uses the ordinary saved-article control. A
   comparison-support article stays absent from feed and search unless
   `is_feed_visible` is separately enabled.
-- There is no middle sheet anchor and no expand/collapse transition.
+- There is no middle sheet anchor or sheet-height transition; peer details can
+  expand/collapse inside the fixed-height sheet.
 - Back, outside tap, or downward dismissal returns to the same Reader position
   and the same persistent annotation. Automatic replacement resumes only when
   another user scroll brings a different marker into the eligible band.
 - The fixed-heading close action follows the same dismissal path.
 - Back with only the dock visible leaves Reader normally.
 - The dock itself has no swipe or drag gesture. Inside the expanded sheet,
-  vertical gestures scroll overflowing comparison content and horizontal gestures page publishers.
+  vertical gestures scroll overflowing content and horizontal gestures select
+  peer article rows.
 - Downward drag dismisses from the top handle, the fixed comparison heading, or
   the comparison metadata/evidence area when it is at the top.
 - Comparison content scrolls normally; once that content is already at its top,
@@ -710,25 +700,21 @@ Comparison behavior:
   the Material hide animation; Material whole-sheet dragging stays disabled so
   these regions never fight the comparison scroll and wobble.
 
-### 6.5 Desktop web analysis rail
+### 6.5 Web analysis rail and narrow-screen sheet
 
-The desktop Reader keeps the same finding and comparison content in a persistent
-right rail. Its two navigation levels must use different controls:
-
-- Move between findings with `Finding n of m` and previous/next actions. Do not
-  render a row of anonymous numbered boxes; selecting a marker in the article
-  remains the direct way to open its finding.
-- Move between comparison articles with publisher-named tabs such as
-  `연합뉴스`, `MBC`, and `뉴스1`. Do not use a second numeric pager.
-- Show the number of comparison sources as supporting metadata, not as a control.
-- Product copy shows natural-language finding labels and publisher names. Raw
-  A–G codes and evaluation-only article IDs such as `S`, `A1`, or `A2` never
-  appear in the Reader.
-- Each active publisher page presents the destination title before its actions,
-  exposes `Read full article` as a comfortably sized primary destination, and
-  keeps `Original` as an external secondary destination. Browser back returns
-  to the source Reader. Refreshing the target URL keeps the article available
-  but may clear the transient comparison marker.
+- Desktop retains a right rail; narrow-screen phrase taps open a closable sheet.
+- `표현 n / m` and previous/next actions navigate findings. Publisher-labelled
+  peer rows independently expand their own evidence and explanation; there is
+  no second numeric pager or publisher-tab selector.
+- Keep the current source separate from other publishers. Changing findings
+  resets the peer detail. Render natural-language labels rather than raw A–G IDs.
+- `이 기사 읽기` opens the target Reader with transient evidence context and a
+  return path. The ordinary Web Reader retains a canonical-source action;
+  Android has removed that action. Refresh can clear transient focus.
+- The article perspective/economic/frame block remains above the body. Do not
+  restore the removed below-body issue/economic tables.
+- Exact regression identifiers and coverage gaps are maintained in
+  [web-news-parity.spec.md](../testing/web-news-parity.spec.md).
 
 ## 7. MY and account settings
 
@@ -751,9 +737,10 @@ height, with external spacing and room to grow for larger text. See
 │  [프로필] 사용자 이름                 │
 │           이메일 주소                │
 │──────────────────────────────────────│
-│  구독한 언론사 관리                  │
-│  기본 분석 표시                       │
-│  화면 설정 · 기기/라이트/다크          │
+│  구독한 언론사 관리             3곳 › │
+│  기본 분석 표시                  켜짐 │
+│  하이라이트 진동                 켜짐 │
+│  화면 설정                기기 설정 › │
 │  튜토리얼 다시 보기                    │
 │  로그아웃                              │
 └──────────────────────────────────────┘
@@ -762,13 +749,24 @@ height, with external spacing and room to grow for larger text. See
 - The identity area is an ordinary open row on the MY page background, aligned
   with the settings' 18dp outer gutter. Use a quiet circular avatar and a
   weighted name/email column; do not wrap it in a second inset card. Long names
-  and email addresses truncate within the available width. Guest guidance may
-  use two lines; its contextual login action remains a separate row.
+  and email addresses truncate within the available width. Guest guidance is
+  shown only when there is no active session; its login action remains a
+  separate row. For a signed-in social account whose server-generated username
+  starts with `reader_`, show `내 계정` instead of the internal username. Show
+  the email as secondary text when available; if it is unavailable, omit the
+  secondary text. Guest sign-in guidance appears only when there is no active
+  session.
+  Guest and generated-name accounts use the existing neutral profile icon in
+  the avatar; do not derive an initial from `내 계정`. Only a chosen username
+  supplies an avatar initial. The icon uses theme colors in both appearances.
 - Logout clears the local token and personalized state, then continues in the
   public Home or current public Reader. Saved becomes its guest sign-in state;
   subscription state is removed from the active UI.
-- Android remembers the last analysis-toggle value locally; Web has no separate
-  toggle or default setting in the implemented baseline.
+- In Android MY, the whole `기본 분석 표시` row directly toggles the current
+  setting, using the same state styling and switch semantics as
+  `하이라이트 진동`. Its caption describes what the default controls.
+  Android remembers the last analysis-toggle value locally. Web has its own
+  browser-local analysis default and Reader toggle, independent of Android.
 - Appearance is device-local and account-independent. The initial value is
   `기기 설정 사용`; changing it updates the whole app immediately and survives
   process restart without a backend request.
@@ -926,14 +924,14 @@ NewsFeedViewModel + ArticleReaderViewModel ─> normal product routes
 - One marker with multiple labels remains one target
 - READY with zero findings
 - Source-only finding has no empty comparison section
-- At most three publisher pages
+- All eligible publisher pages, including more than three
 - Same-publisher evidence stays on one page
 - Attribution and publication time appear
 - Manual marker selection and scheduled finding changes update the dock immediately
 - Initial/restored/programmatic positions never auto-replace the dock
 - Scroll restart keeps the current dock content without moving the article
-- Detail sheet fits the comparison content without an empty full-article region
-- Horizontal publisher paging and overflowing comparison scrolling remain stable
+- Android detail sheet keeps its fixed height with peer details collapsed or open
+- Peer selection/swiping and overflowing comparison scrolling remain stable
 
 ## 12. UI definition of done
 
@@ -962,6 +960,7 @@ The UI is complete when:
 - valid compared publishers page horizontally while their articles scroll vertically;
 - the fixed annotation dock can follow the reading position without
   covering the article, resizing, interrupting fast scrolling, or requiring dragging;
-- original links, publisher, publication time, and attribution remain visible;
+- publisher, publication time, and attribution remain visible; Android has no
+  external-original action, while stored canonical URLs and Web behavior remain unchanged;
 - ordinary users never encounter URL input or internal diagnostics;
 - required Compose, accessibility, and end-to-end UI tests pass.

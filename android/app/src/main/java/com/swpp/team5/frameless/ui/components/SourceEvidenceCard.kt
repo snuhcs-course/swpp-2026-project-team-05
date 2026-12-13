@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -42,7 +41,6 @@ import com.swpp.team5.frameless.ui.state.kindOf
 import com.swpp.team5.frameless.ui.state.two
 import com.swpp.team5.frameless.ui.theme.Caption
 import com.swpp.team5.frameless.ui.theme.Fl
-import com.swpp.team5.frameless.ui.theme.SourceLink
 import com.swpp.team5.frameless.ui.theme.TagPill
 
 /**
@@ -52,7 +50,6 @@ import com.swpp.team5.frameless.ui.theme.TagPill
  */
 @Composable
 internal fun SourceEvidenceCard(number: Int, clip: Clip) {
-    val uriHandler = LocalUriHandler.current
     val kind = kindOf(clip.relationRaw)
     val tint = when (kind) {
         MatchKind.SAME -> Fl.TintSame
@@ -78,9 +75,6 @@ internal fun SourceEvidenceCard(number: Int, clip: Clip) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            val url = clip.article.url
-            if (url != null) SourceLink(onClick = { uriHandler.openUri(url) })
-            else Caption("링크 없음")
         }
         when (kind) {
             MatchKind.DIFF -> TagPill(Relation.from(clip.relationRaw).label, Fl.TintDiff, Fl.InkDiff)
@@ -213,7 +207,6 @@ internal object RubricLabels {
 /** 카드 머리: 기사 제목 + 원문 링크 */
 @Composable
 private fun ArticleLine(article: ArticleRef?, fallbackTitle: String) {
-    val uriHandler = LocalUriHandler.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = article?.title ?: fallbackTitle,
@@ -225,7 +218,6 @@ private fun ArticleLine(article: ArticleRef?, fallbackTitle: String) {
             modifier = Modifier.weight(1f)
         )
         val url = article?.url
-        if (url != null) SourceLink(onClick = { uriHandler.openUri(url) }) else Caption("링크 없음")
     }
 }
 
@@ -265,7 +257,6 @@ private fun RubricCardBox(content: @Composable () -> Unit) {
 @Composable
 internal fun ExpressionEvidenceCard(item: ExpressionItem, baselineArticle: ArticleRef?) {
     val e = item.e
-    val uriHandler = LocalUriHandler.current
     RubricCardBox {
         TagPill(RubricLabels.expressionTitle(item), Fl.TintDiff, Fl.InkDiff)
         ArticleLine(item.article, "기사 ${e.articleIndex}")
@@ -278,7 +269,6 @@ internal fun ExpressionEvidenceCard(item: ExpressionItem, baselineArticle: Artic
         if (e.baselineText.isNotBlank()) {
             val from = "비교 기사" + (baselineArticle?.title?.let { " · $it" } ?: "")
             Text("비교 기준 “${e.baselineText}” ($from)", fontSize = 12.sp, color = Fl.Ink2)
-            baselineArticle?.url?.let { url -> SourceLink(onClick = { uriHandler.openUri(url) }) }
         }
         e.target?.let { Caption("대상: $it") }
         if (e.held) Caption("비교 근거 또는 의미 판정을 더 확인해야 해 유표성을 보류했어요.")

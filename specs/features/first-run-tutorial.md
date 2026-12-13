@@ -5,7 +5,7 @@
 | Status | Implemented |
 | Owner | Reader / onboarding feature owner |
 | Related behavior | [`Publisher subscriptions`](news-app-features.md#11-publisher-subscriptions); [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §§4–6 |
-| Last reviewed | 2026-12-01 |
+| Last reviewed | 2026-12-07 |
 
 ## 0. Product decision
 
@@ -29,20 +29,22 @@ was worded differently.
   the reader coach is completed or skipped. It shows the intro again and
   re-arms the reader coach marks for the next article with findings. It is not
   repeated in `정치`, `사회`, `경제`, or `언론사`. MY also exposes
-  `튜토리얼 다시 보기`. On a replay while signed in, `로그인하러 가기` is
-  hidden.
-- Three pages in a horizontal pager:
-  1. *같은 사건, 다른 표현* — two example sentences with the differing phrase
-     highlighted, and the stance sentence above.
-  2. *이렇게 읽어요* — three steps (choose an article, follow the explanation as
-     you scroll, tap a purple phrase or the dock to compare) and a note that
-     signing in enables saving.
-  3. *7가지 표현 차이* — the A–G chip labels, each with a one-line summary.
-- `건너뛰기`, `시작하기`, and `로그인하러 가기` all mark onboarding as seen.
-  `로그인하러 가기` then opens the existing login screen.
-- System Back goes to the previous onboarding page. On the first page it closes
-  the intro through the same completion callback and returns to the preserved
-  origin, including MY when replay started there.
+  `튜토리얼 다시 보기`.
+- The single intro screen reveals the `조세일보` and `경기일보` examples in that
+  order. After each card finishes appearing, there is the same brief pause.
+  A short comparison labeled `비교 포인트:` then appears between the cards
+  with a subtle tinted background.
+  The group holds at the center of the reading area for about one and a half
+  seconds after the comparison appears, then moves upward together and stays
+  visible. The FrameLESS introduction enters below it, one sentence
+  at a time, followed by the footer actions. With system animations disabled,
+  the final content and actions appear immediately. Content can scroll at
+  larger font sizes.
+- `시작하기` with a trailing right-arrow icon, `건너뛰기`, and system Back complete the intro and
+  return to the preserved origin, including MY on replay. On first launch
+  they lead to the home feed.
+- Signed-out readers can also choose `로그인하러 가기`. This completes the
+  intro and opens the existing login screen, which can return to the origin.
 
 ## 3. Reader coach marks (first analyzed article)
 
@@ -55,7 +57,7 @@ start or consume the coach.
 | --- | --- | --- |
 | 1 / 3 | First finding (title first, otherwise body; the body scrolls it into view). Copy explains automatic scroll selection and direct phrase comparison. | `하단 설명 보기` selects the dock for step 2. Tapping the spotlight opens a valid comparison directly at step 3; a source-only finding goes to step 2. |
 | 2 / 3 | The fixed annotation dock. Copy explains its classification and opening comparison details. | `다음` opens the comparison sheet. If the finding has no comparisons the label reads `완료` (2 / 2) and ends the coach. |
-| 3 / 3 | Inline callout at the top of the comparison sheet: compare the two expressions and their context previews; `이 기사 읽기` = read the full article in the app; `원 기사 바로가기` = open the publisher site. | `완료` ends the coach. |
+| 3 / 3 | Fixed callout below the comparison heading, above scrolling evidence: retain the current expression/explanation and open a peer row for its context; `이 기사 읽기` = read the full article in the app. | `완료` ends the coach. |
 
 - Outside the spotlight, touches are blocked while a coach mark is visible.
 - Spotlight holes follow the actual marked glyph ranges on each rendered line,
@@ -70,11 +72,13 @@ start or consume the coach.
 
 ## 4. Classification continuity
 
-- The dock and expanded comparison sheet use the same natural-language category
-  labels for the selected finding. The sheet shows every applicable category and
-  identifies the current article's publisher while another outlet is paged.
-- The removed question-mark label-guide action stays removed. The intro's third
-  page still introduces the existing seven categories; the rubric is unchanged.
+- The dock shows the existing natural-language A–G feature labels. The current
+  reference carries its selected expression and original explanation into the
+  comparison sheet without requiring another tap.
+- The sheet's stance/message classifications are different metadata from A–G
+  expression categories; do not imply the sheet repeats every dock category.
+- The current peer-row presentation follows `reader-editorial-ui.md`; the
+  restored intro animation and three-step Reader coach remain unchanged.
 
 ## 5. Persistence
 
@@ -83,6 +87,7 @@ Device-local `SharedPreferences` (`frameless_tutorial`): `intro_seen`,
 
 ## 6. Non-goals
 
-- Web onboarding; server-side tutorial state.
+- Android/Web tutorial-state synchronization or server-side tutorial state.
+  Web has a separate browser-local onboarding/coach under `web-news-parity.md`.
 - Changing finding, comparison, or analysis behavior.
 - Coach marks on the feed, search, saved list, or Following controls.

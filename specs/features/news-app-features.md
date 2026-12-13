@@ -44,7 +44,9 @@ Search is server-side. Android and Web send the query and filters to Django, and
 Django searches PostgreSQL before returning one bounded page.
 
 Client-side filtering of the currently loaded 20 stories is not a valid search
-implementation.
+implementation. Before the first nonblank query, the Android search prompt
+states that it covers the articles carried by FrameLESS and can match title,
+publisher, or body text.
 
 ### 2.2 Searchable corpus
 
@@ -106,6 +108,10 @@ a title- or publisher-only match returns `null`. The excerpt:
 - contains no HTML;
 - is `null` when no useful body excerpt exists.
 
+Legacy photo-caption and credit lines retain their readable words while the
+wrapper pipes are omitted from excerpts. Matching and ranking still use the
+stored body. The Reader's source text and annotations keep their original offsets.
+
 Clients render the excerpt as secondary text. They must not inject markup from
 the API. Query highlighting, if added later, is performed safely from plain text.
 
@@ -128,9 +134,10 @@ Parameters:
 | `publisher` | No | Existing repeatable publisher-code filter |
 | `limit` | No | Existing range of 1 to 50; clients use 20 |
 | `cursor` | No | Opaque continuation cursor issued for the same search context |
+| `include_total` | No | `1` (default) retains the exact search count. `0` omits it. |
 
 The response keeps the existing article-page shape. While `q` is active, the
-page also carries the exact `total_count` for the same filters before cursor
+page by default carries the exact `total_count` for the same filters before cursor
 application, and article summaries include the nullable field below:
 
 ```json
@@ -151,10 +158,28 @@ application, and article summaries include the nullable field below:
 }
 ```
 
-`total_count` is present only while `q` is active. It counts the exact searchable
+`total_count` is present when `q` is active and `include_total` is omitted or
+`1`. It counts the exact searchable
 corpus after visibility, category, publisher, and scope filters and before the
 cursor, so it remains stable across pages of one search context. Ordinary feed
 responses do not add this search-only field.
+
+Current Android and Web clients set `include_total=0` during search because the
+screen needs only the page and continuation cursor. The flag changes only count
+projection. Total-free short searches visit title, publisher, and body tiers in
+rank order and stop after filling the page plus its continuation probe. Every
+tier still covers the complete eligible corpus. Same-tier order and excerpts
+are identical to the counted mode. Android derives its existing telemetry
+bucket from first-page size and continuation when the count is omitted.
+Short queries consisting only of Hangul syllables can search the title and
+body directly because those syllables have no letter case. Other queries keep
+case folding.
+
+PostgreSQL indexes visible article ordering and uppercase title and body
+substrings. Database writes maintain indexes automatically, including articles
+manually added, corrected, or made visible. A sparse short body search may
+still scan eligible text. Query results remain correct before the index
+migration is applied.
 
 ### 3.1 Cursor integrity
 
@@ -171,6 +196,7 @@ Changing the query or any filter always resets pagination on the client.
 | --- | --- |
 | Missing session with `scope=ALL` | Public guest search with `is_saved=false` |
 | Missing session with `scope=FOLLOWING` | Existing `401 AUTH_REQUIRED` |
+| `include_total` outside `0` or `1` | `400 VALIDATION_ERROR` |
 | Supplied invalid or expired session | Existing `401 AUTH_REQUIRED` |
 | Unsupported category or publisher | Existing `400 VALIDATION_ERROR` |
 | Query longer than 100 characters | `400 VALIDATION_ERROR` with `q` field detail |
@@ -614,15 +640,15 @@ Catalog ordering does not change article, story, or analysis ordering.
 
 `scope=FOLLOWING` remains a server query capability. Android Home now selects
 one subscribed publisher through rounded-square logos and uses its exact article
-filter, rather than exposing a feed-scope selector. Web may retain its
-implemented Following control until its own navigation is redesigned.
+filter, rather than exposing a feed-scope selector. Web uses the same story
+API and an explicit `구독` scope control under `web-news-parity.md`.
 
 ### 11.3 Android interaction
 
 - News → `언론사` and MY → `구독 관리` share a compact, theme-aware
   `전체` / `구독` segmented control above the list. `전체` starts selected
   and uses name order; `구독` shows only followed outlets in subscription order.
-  Search in management filters within the selected mode, locally, without
+  Publisher name search filters within the selected mode, locally, without
   another network request. Each mode has its own scroll position, retained
   when opening a publisher and returning. No subscriptions has its own calm
   empty state with `전체 언론사 보기`; selecting a filter never forces login.
@@ -644,7 +670,7 @@ implemented Following control until its own navigation is redesigned.
   its current-state semantics and at least 48dp interaction target. The row
   itself is not a duplicate switch or action. Do not repeat the subscription
   status as a second line under the publisher name.
-- Subscription management keeps a local `언론사 검색` field above its scrolling
+- Both publisher screens keep a local `언론사 검색` field above the scrolling
   list. Match publisher names by trimmed, case-insensitive substring from one
   character; retain directory order. Blank input shows all publishers. Typing
   does not request the server, autofocus the keyboard, or mutate subscriptions.
@@ -682,8 +708,8 @@ implemented Following control until its own navigation is redesigned.
 Follow state is account-specific. Android clears personalized rows on logout or
 account switch and reloads publishers after authentication. Publisher-list
 loading/failure, save progress/failure, and an empty selectable list are
-distinct states. Checkboxes or switches expose publisher names and checked
-state to accessibility services.
+distinct states. Subscription actions expose publisher names and confirmed state to
+accessibility services; Android uses the text buttons specified above.
 
 Changing follows invalidates any old followed-story cursor. The client reloads
 Home from the first page and never splices results from two follow sets.

@@ -1,11 +1,18 @@
 # Reader analysis hierarchy test specification
 
+> Android presentation updated by the user-approved 2026-12-07 design. See
+> [editorial feature](../features/reader-editorial-ui.md) and
+> [current verification](../testing/reader-editorial-ui.spec.md). The layout-specific
+> descriptions below are historical unless explicitly updated. The current
+> Android comparison contract is exclusively the linked editorial specification;
+> Web and grounded-data/navigation assertions below remain applicable.
+
 | Field | Value |
 | --- | --- |
 | Status | Implemented; intent reviewed from HE feedback |
 | Owner | Reader feature owner |
 | Source requirements | [`../ui/news-app-v1-ui.md`](../ui/news-app-v1-ui.md) §§6.1–6.5 |
-| Last reviewed | 2026-12-01 |
+| Last reviewed | 2026-12-07 |
 
 ## Scope
 
@@ -30,22 +37,24 @@ precedes an expanded comparison sheet, while direct marker taps remain available
 
 ### Reader hierarchy
 
-- [Component] The active finding is identified as `Finding n of m`; previous and
-  next actions change findings without a row of numeric finding buttons.\
-  Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage analysis rail > separates finding navigation from named comparison sources`
+- [Component] The active finding uses `표현 n / m` and previous/next actions;
+  publisher evidence uses inline peer rows, independently of finding navigation.
+  Tested by: `web/src/pages/ArticlePage.test.tsx > lists the other outlets' wordings, opens one in place and steps through the findings`.
+
 - [Component] A comparison publisher page opens its first-class target article
   in the ordinary Reader with the exact evidence marker as transient context;
-  back returns to the source Reader at its preserved scroll position and the
-  original external link remains available.\
+  back returns to the source Reader. The ordinary Web Reader retains its
+  external link; Android keeps in-app reading only. Exact Android position
+  preservation is covered by the ViewModel regression; Web scroll geometry
+  still needs browser verification.\
   Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage comparison navigation > opens a comparison target in Reader context and returns to its source`,
   `com.swpp.team5.frameless.ui.viewmodel.NewsViewModelTest.comparisonReaderNavigationPreservesSourceBackStackAndFocus`
-- [Component] The internal full-article action is visually primary and named as
-  a Reader destination, while the publisher original remains secondary. The
-  target Reader keeps one transient context notice inside article scrolling;
-  an article with no standalone findings describes that state without treating
+- [Component] Android's comparison sheet offers in-app article reading, with
+  no external-original link on the ordinary Reader. Its target
+  Reader has no extra comparison-navigation notice, while keeping the exact
+  context marker styled and initially scrolled into view. An article with no standalone findings describes that state without treating
   the comparison marker as a finding or an error.\
-  Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage comparison navigation > opens a comparison target in Reader context and returns to its source`,
-  `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > comparisonTargetExplainsTransientContextWithoutClaimingAStandaloneFinding`,
+  Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > comparisonTargetKeepsMarkedContextWithoutExtraNavigationNotice`,
   `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > comparisonTargetWaitsForLayoutBeforeScrollingToFocusedPassage`,
   `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
 
@@ -71,6 +80,13 @@ precedes an expanded comparison sheet, while direct marker taps remain available
   instructional content or move the article text; status notices remain reserved
   for loading, partial, unavailable, failed, and empty-result states.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > analysisToggleAddsMarkersWithoutMovingArticleContent`
+- [Regression] At the bottom of a long article with a populated annotation dock,
+  turning analysis off hides the dock without changing the scroll offset or
+  maximum scroll range; turning it back on restores the dock at the same reading
+  position. An article without displayable findings has no compensation area.
+  Tested by: `NewsScreensInstrumentedTest.analysisToggleAtArticleBottomKeepsScrollRangeAndOffsetWhenDockHides`.
+  Tip: add an explicit empty-findings scroll-range comparison; the existing
+  zero-finding cases verify dock absence only.
 - [Component] An analyzed article keeps one fixed-height annotation dock;
   tapping an in-article marker updates it and opens the existing comparison
   sheet when grounded comparison evidence exists. Source-only markers keep the
@@ -83,10 +99,14 @@ precedes an expanded comparison sheet, while direct marker taps remain available
   not depend on instructional gesture copy; closing it returns to the same
   persistent dock while preserving the Reader.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
-- [Component] The shared comparison overview appears once above the publisher
-  pager and remains unchanged while pages move. Publisher pages do not repeat
-  that prose, and generic reporter attribution is omitted.\
-  Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
+- [Component] The source explanation remains in the static current reference;
+  other-article explanations appear only when that peer opens. Generic reporter
+  attribution and numeric paging controls are omitted.\
+  Tested by: `ReaderEditorialInstrumentedTest.currentArticleAppearsOnceWithoutNeutralityVerdict`,
+  `NewsScreensInstrumentedTest.readerAnnotationOpensFullComparisonDetail`.
+- [Boundary] The shared overview is a single fallback only when all pair
+  summaries are blank; source and pair explanations remain independent.
+  Tested by: `ReaderEditorialInstrumentedTest.overviewIsOnlyAFallbackWhenEveryPairSummaryIsBlank`.
 - [Component] A source-only finding shows its explanation and labels in the dock
   and exposes no comparison-detail action or empty surface.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > sourceOnlyFindingStaysInDockWithoutDetailAction`
@@ -106,20 +126,23 @@ precedes an expanded comparison sheet, while direct marker taps remain available
   restoring a transient overlay; the persistent dock remains selected.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`,
   `android/app/src/test/java/com/swpp/team5/frameless/ui/screens/NewsReaderInteractionTest.kt > detailSheetDismissesOnlyAfterDeliberateDownwardDrag`
-- [Component] Multiple Android comparison pages expose synchronized horizontal
-  swipe and a compact floating previous/page/next navigator with disabled
-  boundary actions. The navigator does not reserve article height.\
-  Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
+- [Component] Android peers use equal publisher-labelled rows and no floating
+  numeric pager; details start collapsed. Tested by:
+  `ReaderEditorialInstrumentedTest.sameWordingPublishersRemainIndividuallyReadable`,
+  `ReaderEditorialInstrumentedTest.initiallyCollapsedSheetKeepsHeightWhenPeerOpensAndCloses`.
+- [Gesture] Horizontal swipes select peers in visible classification order and
+  exclude the static current source. Tip: add dedicated boundary swipe coverage;
+  row-click regressions do not establish this gesture.
 - [Component] Android comparison detail exposes an internal article action;
   selecting it sends the target article and its first exact evidence range to
   Reader navigation rather than opening the publisher URL.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
-- [Component] Comparison navigation uses publisher names and exposes the active
-  publisher as a tab; it does not add a second `n / m` numeric pager.\
-  Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage analysis rail > separates finding navigation from named comparison sources`
-- [Component] Desktop shows the proposition overview once above publisher tabs
-  and does not repeat pair prose after paging.\
-  Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage analysis rail > separates finding navigation from named comparison sources`
+- [Component] Web keeps a current reference and publisher-labelled peer rows
+  instead of the former tab/pager presentation. Changing findings closes the
+  previously opened peer detail.
+  Tested by: `web/src/pages/ArticlePage.test.tsx > lists the other outlets' wordings, opens one in place and steps through the findings`.
+
+
 
 ### Reader language
 
@@ -134,14 +157,15 @@ precedes an expanded comparison sheet, while direct marker taps remain available
 
 ## Undefined behavior
 
-- Web publisher tabs may scroll horizontally when their combined labels exceed
-  the rail width; v1 does not abbreviate publisher names.
-- Android publisher pages follow stored order. Swipe and button navigation share
-  one pager state; the detail sheet has no middle anchor or height transition.
+- Web uses inline peer rows in a desktop rail and a closable narrow-screen
+  sheet; its current presentation is specified in `web-news-parity.spec.md`.
+- Android peer order follows the reviewed classification/message presentation
+  in `reader-editorial-ui.md`; rows and swipes share one selection. No middle
+  sheet anchor or height transition is introduced.
 - Navigation focus lasts only for the in-app transition. Reloading or reopening
   the same article normally does not create a comparison-context marker.
-- Finding order and comparison-source order continue to follow the stored
-  display order.
+- Finding order follows stored display order; Android comparison ordering may
+  coalesce equal classifications while preserving article/message membership.
 
 ## Korean wrapping regression
 

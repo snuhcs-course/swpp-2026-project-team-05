@@ -170,9 +170,18 @@ Registration, login, and idempotent logout keep their existing contracts.
   session and retry that same idempotent GET once without credentials.
 - A protected read or mutation is never retried as a guest operation.
 
-Responses whose personalized flags vary by credentials include
-`Vary: Authorization` and are not stored in a shared cache that could leak one
-user's state to another.
+Account-aware news routes send `Cache-Control: private, no-store` and
+`Vary: Authorization` on successes, guest responses, and handled errors. This
+covers publishers and subscription changes, article and story lists (including
+search and Following), article detail and stored analysis, Saved, reactions,
+trends, Home highlights, and view recording. The protected legacy analysis
+history reads follow the same policy.
+
+The guest and signed-in variants share URLs. Keeping both out of HTTP caches
+prevents a cached guest response from masking the signed-in variant or a
+credential error. Account-independent weather and market responses retain
+their public cache policies. App-managed caches keep their
+[viewer-scoped loading rules](news-loading-cache.md).
 
 ### 4.4 Article and analysis identity
 

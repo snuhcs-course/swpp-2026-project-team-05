@@ -28,8 +28,8 @@ in the reader analysis with the other outlets' views, and its display on the Web
   Tested by: `tests.test_news_api.EconomicLensApiTests.test_economy_feed_lists_only_economy_articles`
 - [Integration] An unknown category is rejected and the field message names the three sections.\
   Tested by: `tests.test_news_api.EconomicLensApiTests.test_unknown_category_names_all_three_fields`
-- [Component] The Web header links to the economy section and the feed asks for `ECONOMY` articles.\
-  Tested by: `web/src/pages/FeedPage.test.tsx › opens the economy section from the header and asks for economy articles`
+- [Component] The Web feed exposes economy alongside mixed and other section tabs.\
+  Tested by: `web/src/pages/FeedPage.test.tsx › offers 전체 뉴스 and each section as tabs, and asks for every section when none is chosen`
 
 ### Import
 
@@ -56,18 +56,25 @@ in the reader analysis with the other outlets' views, and its display on the Web
 ### Web reader
 
 - [Component] The reader shows the event and this article's views (phrase and how it sees the event), marks the view
-  sentence and its phrase, and lists the other outlets with their views, without their titles.\
-  Tested by: `web/src/pages/ArticlePage.test.tsx › shows the event, this article's view in its own words, and how the other outlets see it`
+  sentence and its phrase, without a below-body table of other outlets.\
+  Tested by: `web/src/pages/ArticlePage.test.tsx › shows the event and this article's view in its own words, without a table of the other outlets`
 - [Component] An article without a lens shows neither economic section.\
   Tested by: `web/src/pages/ArticlePage.test.tsx › shows no economic lens for an article without one`
 
 ### Android reader
 
-- [Component] The view card is laid out like the comparison glance: the article's view in a top box, then a vertical
-  line with one stop per side. The outlets carrying a label sit under it as a row of 24dp logos, not overlapping and
-  only a few dp apart (as the user asked on 2026-12-06); each logo is labeled `<publisher> 기사 열기` and opens
-  exactly its own article.\
-  Tested by: `PackedLogosInstrumentedTest.eachPackedLogoOpensOnlyItsOwnArticle`,
+- [Component] Keep the outlet article actions under each view-card label. With
+  two outlets and the light and dark themes, each 48dp button shows its 24dp
+  logo, a visible neutral surround and a small up-right arrow at rest. Each
+  accessible name is `<publisher> 기사 열기`. A held touch changes the surround,
+  release opens the intended article once, and cancellation returns to idle
+  without navigation.\
+  Tested by: `ViewCardPublisherButtonInstrumentedTest.pressFeedbackIsVisibleAndCancelledPressDoesNotNavigate`,
+  `ViewCardPublisherButtonInstrumentedTest.releasingEachLogoOpensOnlyItsOwnArticle`.
+- [Component] When the view-card row is too narrow, all outlets wrap with their
+  own touch targets. Compact logos in the comparison glance still represent a
+  group, and the overflow counter represents the logos outside its limit.\
+  Tested by: `ViewCardPublisherButtonInstrumentedTest.narrowRowsWrapWithoutDroppingOutlets`,
   `PackedLogosInstrumentedTest.logosPastTheLimitAreCounted`.
 - [Unit] The analysis decodes the event, this article's views with their title or body ranges (code points mapped to
   UTF-16; a view that no longer matches has none) and the other outlets' views.\
