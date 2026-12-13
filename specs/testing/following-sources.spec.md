@@ -42,7 +42,7 @@ independent of follows.
   and publisher and cascades relationships after hard deletion of either parent.\
   Tested by: `tests.test_news_api.NewsApiTests.test_follow_relationship_is_unique_and_cascades_with_either_parent`
 - [Integration] `GET /api/v1/publishers` returns active, selectable publishers
-  in stable editorial order with the authenticated user's `is_followed` value.\
+  in normalized Korean-first name order with the authenticated user's `is_followed` value and nullable `follow_order`.\
   Tested by: `tests.test_news_api.NewsApiTests.test_publishers_are_ordered_active_and_follow_aware`
 - [Integration] `PUT /api/v1/me/followed-publishers` atomically replaces the
   user's selectable set, accepts an empty array, normalizes duplicates, and is
@@ -93,9 +93,9 @@ independent of follows.
 
 ### Web client
 
-- [Component] A fresh authenticated entry starts in Latest even when follows
-  exist; Following is entered only through an explicit scope control.\
-  Tested by: `web/src/pages/FeedPage.test.tsx > keeps Latest complete and requests Following only when selected`
+- [Component] The Web `구독` scope requests followed stories only after
+  explicit selection and preserves its scope in section links.\
+  Tested by: `web/src/pages/FeedPage.test.tsx > requests the followed outlets only when 구독 is selected`
 - [Component] The source editor separates draft from persisted follows; Cancel
   discards the draft, Save applies one full-set request, and a failed Save keeps
   the editor open with the previous server set.\
@@ -103,7 +103,7 @@ independent of follows.
   `web/src/pages/FeedPage.test.tsx > discards a cancelled draft and keeps the editor open after a failed save`
 - [Component] Zero follows and no matching article in the active category render
   different empty states and actions.\
-  Tested by: `web/src/pages/FeedPage.test.tsx > distinguishes an empty follow set from a followed category with no stories`
+  Tested by: `web/src/pages/FeedPage.test.tsx > distinguishes an empty follow set from a followed section with no stories`
 - [Component] Global search uses the complete corpus and closing it restores the
   previous scope, loaded rows, and scroll context. Reader back does the same.\
   Tip: extend feed navigation tests for Following → search → back and Following

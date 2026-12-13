@@ -36,10 +36,11 @@ article text or run a model during the repair. Preserve all existing rows.
   `tests.test_comparison_repair.ComparisonRepairTests.test_classified_pair_enables_existing_focus_only_return_link`.
 - Preserve marker uniqueness and the comparison sentence unique key. Do not
   insert a new finding over an existing marker. Preserve existing publisher
-  pages and the API's three-page limit; do not add an unreachable fourth page.
+  pages; every eligible publisher may receive its own page. The former
+  three-publisher cap was removed by #155 and is not a current repair limit.
   Tested by:
   `tests.test_comparison_repair.ComparisonRepairTests.test_conflicting_markers_and_sentence_keys_are_preserved`,
-  `tests.test_comparison_repair.ComparisonRepairTests.test_existing_pages_and_three_publisher_limit_are_preserved`.
+  `tests.test_comparison_repair.ComparisonRepairTests.test_existing_pages_are_preserved_and_every_publisher_gets_a_page`.
 - Hidden, inactive, unclustered, stale, self-targeted or ungrounded relations are
   not repair evidence. New propositions belong to the destination's current
   cluster, even if earlier imports moved an article. Tested by:
@@ -89,7 +90,8 @@ Public Reader API checks confirmed both directions of:
   `3ae360ec-1774-48e9-bd2d-d518fac951c2`.
 
 Ambiguous classification, unknown/conflicting ownership, overlapping markers
-and publisher-page capacity remain explicit exclusions. They were not filled
+remain explicit exclusions. Publisher-page capacity was a limit of the original
+repair run, not the current uncapped projection. They were not filled
 with invented analysis. No Reader, API, schema or ingestion behavior changed;
 future imports are not automatically repaired by request handling.
 

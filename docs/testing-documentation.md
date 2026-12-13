@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Status | Living team document |
-| Current revision | 2026-11-29 |
+| Current revision | 2026-12-13 (contract/index reconciliation; dated measurements remain unchanged) |
 | Historical baseline | [`archive/iteration-2/testing-documentation-iter2.md`](archive/iteration-2/testing-documentation-iter2.md) |
 
 This page is the maintainable entry point for the testing plan and measured
@@ -49,7 +49,7 @@ backend and Android coverage gates and uploads reports for 14 days.
 | Following sources v1 | [`specs/testing/following-sources.spec.md`](../specs/testing/following-sources.spec.md) | Implemented with explicit remaining navigation/concurrency gaps |
 | Reader analysis hierarchy | [`specs/testing/reader-analysis-ui.spec.md`](../specs/testing/reader-analysis-ui.spec.md) | Implemented from reviewed HE feedback; remaining device back-navigation gap is explicit |
 | Retired URL-analysis preview | [`specs/testing/url-analysis-mock.spec.md`](../specs/testing/url-analysis-mock.spec.md) | Removed from ordinary Web/Android navigation; regression oracles prevent its return |
-| Evaluation feed opening order | [`specs/testing/feed-opening-order.spec.md`](../specs/testing/feed-opening-order.spec.md) | Retained on Web and in the legacy Android helper; current Android discovery uses topic ordering |
+| Evaluation feed opening order | [`specs/testing/feed-opening-order.spec.md`](../specs/testing/feed-opening-order.spec.md) | Historical rule; only the legacy Android helper retains it. Current Android/Web discovery uses stories |
 | News app acceptance | [`specs/testing/acceptance-v1.spec.md`](../specs/testing/acceptance-v1.spec.md) | Six stories frozen for Iteration 3 against `ab8d9bf` |
 | Guest and offline reading | [`specs/testing/guest-offline-reading.spec.md`](../specs/testing/guest-offline-reading.spec.md) | Implemented public reads and bounded Android Saved cache; app-shell/Web return gaps remain explicit |
 | Staged link analysis | [`specs/testing/link-analysis.spec.md`](../specs/testing/link-analysis.spec.md) | Deterministic endpoint boundaries implemented; live model quality remains separate evaluation evidence |
@@ -311,3 +311,14 @@ regression also asserts its smaller typography while retaining actual finding
 tap coordinates. Live provider availability and installed-device appearance
 remain separate from these deterministic results; no editorial-accuracy or
 guaranteed market-latency result is claimed.
+
+
+## Repository contract reconciliation — 2026-12-13
+
+The current Reader, Web parity, publisher search/order, account deletion,
+release-signing and production-readiness contracts are indexed in
+[the repository review](spec-test-sync-20261213.md). That review reconciles
+merged behavior and test identifiers; it is not a new UAT, deployment approval
+or model-quality run. Earlier measured results above retain their original
+revision, dates, environments and limitations. Wiki publication and repository
+versioning are separate; this change does not import Wiki result records.

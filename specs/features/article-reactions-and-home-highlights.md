@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | Implemented in the shared Django API and Android; remaining verification gaps are tracked in the test specification |
 | Date | 2026-11-25 |
-| Clients | Android Reader and Home; shared Django API |
+| Clients | Android and Web Readers/Home feed surfaces; shared Django API |
 | Database | Existing PostgreSQL, one new reaction table |
 | Related contracts | [Product](../product/news-app-v1.md), [UI](../ui/news-app-v1-ui.md), [trends](realtime-trends.md), [guest/offline](guest-offline-reading.md) |
 
@@ -18,7 +18,8 @@ independent.
 The user selected **topic-level, trailing 24-hour** Issue aggregation and
 authorized implementation on 2026-11-25. Article reactions remain article-specific.
 
-This slice does not add a Web reaction interface, notifications, comments,
+The original Android slice is now also consumed by the merged Web reaction and
+Home surfaces (see `web-news-parity.md`). It adds no notifications, comments,
 public user activity, custom reactions, a recommendation model, or offline
 writes. It does not change findings, A–G classifications, comparison evidence,
 article feed membership, or ordinary feed ordering. Deployment and verification

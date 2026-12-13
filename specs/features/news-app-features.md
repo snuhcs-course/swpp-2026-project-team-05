@@ -640,8 +640,8 @@ Catalog ordering does not change article, story, or analysis ordering.
 
 `scope=FOLLOWING` remains a server query capability. Android Home now selects
 one subscribed publisher through rounded-square logos and uses its exact article
-filter, rather than exposing a feed-scope selector. Web may retain its
-implemented Following control until its own navigation is redesigned.
+filter, rather than exposing a feed-scope selector. Web uses the same story
+API and an explicit `구독` scope control under `web-news-parity.md`.
 
 ### 11.3 Android interaction
 
@@ -708,8 +708,8 @@ implemented Following control until its own navigation is redesigned.
 Follow state is account-specific. Android clears personalized rows on logout or
 account switch and reloads publishers after authentication. Publisher-list
 loading/failure, save progress/failure, and an empty selectable list are
-distinct states. Checkboxes or switches expose publisher names and checked
-state to accessibility services.
+distinct states. Subscription actions expose publisher names and confirmed state to
+accessibility services; Android uses the text buttons specified above.
 
 Changing follows invalidates any old followed-story cursor. The client reloads
 Home from the first page and never splices results from two follow sets.

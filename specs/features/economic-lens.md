@@ -117,7 +117,8 @@ each outlet also carry `position` (an object as above, or `null`); an outlet wit
   their amber highlight inside them.
 - An economy article with a view card (server/view_card.py, built like the politics and society cards) shows the
   "이 기사의 시각" card in place of the Economic lens box, with no teal underlines; the other outlets appear in the
-  card's groups. There is no separate table of the other outlets.
+  card's groups. The detailed economic lens is nested inside that disclosure.
+  There is no separate below-body table of the other outlets.
 
 ## Android display
 

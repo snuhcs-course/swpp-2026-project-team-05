@@ -21,7 +21,8 @@ analysis dataset format or source text. Summary thumbnails are derived from the
 first registered image as specified in §10.
 
 Current scope includes Android Reader body images and the Android discovery
-previews in §10. Web remains a compatible text client.
+previews in §10. Web also derives discovery thumbnails from the additive image
+URL; this does not establish positioned inline Reader images on Web.
 No automatic image discovery, live backfill, upload screen, gallery, zoom viewer,
 image proxy, download queue, new AWS service, or general media/asset system is
 part of the application. Source collection and registration are separate operator
@@ -366,7 +367,7 @@ python manage.py set_article_images /absolute/path/restore-before-images.json --
 Roll out the additive DB migration before the new backend, then distribute the
 Android build. Apply only reviewed migrations, never image registration as a
 side effect of deployment. Selected/recent-article source collection, upload and registration remain
-separate operator steps with their own backup and protected-data check. Web stays text-only, and
+separate operator steps with their own backup and protected-data check. Web list thumbnails use the same summary metadata, and
 thumbnail rendering follows §10.
 
 ## 10. Discovery thumbnails and publisher previews
@@ -425,7 +426,7 @@ With none, retain up to three plain headlines. A photo failure removes its image
 the headline and Reader destination. Publisher identity/subscription actions and
 Home's selected-logo behavior remain unchanged.
 
-Search, trends and Web may decode/ignore the additive URL but their
+Search and trends may decode/ignore the additive URL; Web discovery consumes it. Their
 current UI does not gain thumbnails in this scope. Older responses without the
 field remain text-only. In-memory list caches carry the optional URL; complete
 offline Saved summaries may derive it from their existing cached detail images.

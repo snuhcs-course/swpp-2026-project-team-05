@@ -17,9 +17,9 @@ tests.
 
 ### Web
 
-- [Component] A completed zero-result search shows a plain recovery message and
-  no URL-analysis action.\
-  Tested by: `web/src/pages/FeedPage.test.tsx > shows a plain recovery message after a zero-result search`
+- [Component] A completed zero-result search shows a plain recovery message
+  while retaining the query. Explicit URL-action absence is a separate gap.\
+  Tested by: `web/src/pages/FeedPage.test.tsx > resets the search filter when the query changes and shows a plain message for no results`
 
 ### Android
 
@@ -43,3 +43,6 @@ tests.
 No ordinary-client test may expect URL input, an analysis request, a generated
 article, or a fake analysis result from this retired mock.
 
+
+Tip: restore an explicit Web assertion that a zero-result search exposes no
+URL-analysis control; the current empty-state test does not prove that absence.

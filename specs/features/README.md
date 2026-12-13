@@ -19,7 +19,8 @@ guest server identity, backend migration, or general synchronization system.
 
 `first-run-tutorial.md` defines the implemented Android first-launch onboarding,
 first-article coach marks, and label-guide dialog. It remains separate from the
-Following-sources feature and has no Web or server-side tutorial state.
+Following-sources feature and has no server-side tutorial state. Web now has
+its own local onboarding/coach under `web-news-parity.md`.
 
 `scroll-synced-analysis-peek.md` defines the Android-only reading aid that
 selects a finding immediately as the reading position changes. It preserves the
@@ -35,7 +36,8 @@ article, with ordered child metadata, positions tied to unchanged body text,
 Supabase Storage delivery and Android Reader geometry/cache support.
 The image-only command, detail API and preserving Room/Reader implementation
 follow that contract. Section 10 adds derived discovery thumbnails and publisher
-text/photo previews without duplicate cover metadata. Web image UI is deferred;
+text/photo previews without duplicate cover metadata. Web now has list thumbnails;
+Android Reader placement remains a separate client capability;
 selected recent-article collection/registration is separate operator work.
 
 `realtime-trends.md` defines Home's recent-read top-five topics: one
@@ -55,7 +57,8 @@ and motion pause rules.
 
 `reader-comparison-summary.md` records removal of the former top comparison
 preview. The annotation dock remains in `scroll-synced-analysis-peek.md`;
-`reader-expression-pair.md` defines the paired markers inside comparison pages.
+`reader-editorial-ui.md` owns current comparison presentation.
+`reader-expression-pair.md` retains only compatibility evidence-helper behavior.
 `economic-lens.md` and `event-issue-view.md` own the reviewed analysis-context
 contracts. `telemetry.md` records Firebase's conditional setup, event vocabulary,
 and current portal coverage limits.
@@ -68,6 +71,12 @@ Web query cache's Saved/hash consistency. It adds no server cache service.
 backend-only database access, no-store authentication responses and Android
 secure-storage/backup recovery. It adds one short-lived throttle table while
 preserving bearer sessions. Stage 2 browser cookie/CSRF transport is deferred
-and unimplemented; mail-based verification/recovery is
-separate follow-up work. The linked test specification distinguishes local
+and unimplemented. Email ownership/recovery and Google/Kakao identity exchange
+are implemented under `verified-social-auth.md`; real provider/mail availability
+remains configuration-dependent. The linked test specification distinguishes local
 executable evidence from deployment and device checks still pending.
+
+Current release boundaries also have dedicated specs: `account-deletion.md`,
+`release-signing-hardening.md`, `article-footer-integrity.md` and the production
+runtime tests in `../testing/production-runtime.spec.md`. The merged Web surface
+and its explicit differences from Android are indexed in `web-news-parity.md`.
