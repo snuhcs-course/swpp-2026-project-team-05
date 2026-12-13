@@ -32,7 +32,7 @@ supported with a deterministic name-order fallback.
    `PublisherOrderingTest.catalogAndSubscriptionsUseTheirOwnStableOrders`,
    `NewsViewModelTest.confirmedSubscriptionOrderControlsHomeSelection`.
 4. Both publisher screens expose selected `전체` / `구독` controls with 48dp
-   touch targets. Filtering and management search are local, account changes
+   touch targets. Filtering and publisher name search are local, account changes
    reset transient directory state, and each mode retains its scroll position
    through publisher detail/back. Tested by:
    `PublisherDirectoryTest.directoryFiltersAndReturnsFromPublisherDetail`,
@@ -47,6 +47,13 @@ supported with a deterministic name-order fallback.
    and dark themes. Tested by: `PublisherDirectoryTest.directoryControlsFitBothThemes`.
    Tip: inspect both screens on the connected phone at enlarged font size;
    automated semantics and host renderings do not establish every device layout.
+
+7. In News → `언론사`, entering a trimmed, case-insensitive name fragment
+   filters within the selected mode from one character. Entering an unmatched
+   query gives the search-empty state, and clearing restores the directory.
+   A publisher detail round trip retains the query. The separate article search
+   and subscription callbacks are unchanged.
+   Tested by: `PublisherDirectoryTest.directorySearchCombinesWithFilterAndPersistsThroughPublisherDetail`.
 
 ## Edge cases and undefined behavior
 

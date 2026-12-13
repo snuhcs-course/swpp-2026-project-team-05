@@ -81,6 +81,11 @@ NONE, tone FACT or base membership with each other or with correctness.
   intact. Tip: retain the dedicated Reader/coach regressions and a device
   dismissal check; this file does not claim new gesture execution evidence.
 
+- Step 3 keeps its coach card and actions fixed while comparison evidence
+  scrolls. Completing the step hides the card, and the previous-step action
+  still invokes the existing callback. The ordinary sheet has no coach card.
+  Tested by: `ReaderEditorialInstrumentedTest.comparisonCoachStaysFixedWhileEvidenceScrolls`.
+
 ## Execution record
 
 This review updates obsolete assertions that expected nested outlet selectors,

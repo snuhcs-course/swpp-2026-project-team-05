@@ -62,6 +62,35 @@ class PublisherDirectoryTest {
         assertEquals(allTop, compose.onNodeWithTag("publisher-block-donga").fetchSemanticsNode().boundsInRoot.top, 1f)
     }
 
+    @Test fun directorySearchCombinesWithFilterAndPersistsThroughPublisherDetail() {
+        val state = mutableStateOf(PortalDiscoveryState(newsSection = NewsSection.PUBLISHERS))
+        var articleSearchClicks = 0
+        compose.setContent { FrameLESSTheme {
+            PortalNewsScreen(state.value, publishers, null, rememberLazyListState(),
+                onSection = {}, onSearch = { articleSearchClicks++ }, onTutorial = {}, onRefresh = {},
+                onRetry = {}, onLoadMore = {}, onArticle = {},
+                onPublisher = { state.value = state.value.copy(activePublisher = it) },
+                onPublisherBack = { state.value = state.value.copy(activePublisher = null) },
+                onPublisherRetry = {}, onPublisherLoadMore = {}, onSubscription = { _, _ -> })
+        } }
+        val search = compose.onNodeWithTag("publisher-directory-query")
+        search.assertHeightIsAtLeast(48.dp).assertIsNotFocused().performTextReplacement(" m ")
+        compose.onNodeWithTag("publisher-block-mbc").assertIsDisplayed()
+        compose.onNodeWithTag("publisher-block-yna").assertDoesNotExist()
+        compose.onNodeWithTag("publisher-filter-SUBSCRIBED").performClick()
+        search.performTextReplacement("동")
+        compose.onNodeWithText("일치하는 언론사가 없어요").assertIsDisplayed()
+        compose.onNodeWithTag("publisher-filter-ALL").performClick()
+        compose.onNodeWithContentDescription("동아일보 기사 보기").performClick()
+        compose.onNodeWithContentDescription("언론사 목록으로 돌아가기").performClick()
+        search.assertTextContains("동")
+        compose.onNodeWithTag("publisher-block-mbc").assertDoesNotExist()
+        compose.onNodeWithContentDescription("언론사 검색어 지우기").performClick()
+        compose.onNodeWithTag("publisher-block-mbc").assertExists()
+        compose.onNodeWithContentDescription("기사 검색").performClick()
+        compose.runOnIdle { assertEquals(1, articleSearchClicks) }
+    }
+
     @Test fun directoryControlsFitBothThemes() {
         val dark = mutableStateOf(false)
         lateinit var root: android.view.View
