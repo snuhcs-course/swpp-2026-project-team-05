@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.ui.components.BrandRow
 import com.swpp.team5.frameless.ui.theme.Fl
+import com.swpp.team5.frameless.ui.theme.UiCopyStyle
 import com.swpp.team5.frameless.ui.theme.OutlinedPill
 import kotlin.math.roundToInt
 
@@ -110,6 +111,7 @@ internal fun OnboardingScreen(
                     Text(
                         "FrameLESS는 같은 사건을 전한 기사들의 표현을 나란히 보여줘요.",
                         modifier = Modifier.introEntrance(IntroCopyStartMillis, IntroCopyStartMillis + 700, elapsedMillis),
+                        style = UiCopyStyle,
                         fontSize = 16.sp,
                         lineHeight = 24.sp,
                         color = Fl.Ink2
@@ -119,6 +121,7 @@ internal fun OnboardingScreen(
                         modifier = Modifier.introEntrance(
                             IntroSecondLineStartMillis, IntroSecondLineStartMillis + 680, elapsedMillis
                         ),
+                        style = UiCopyStyle,
                         fontSize = 16.sp,
                         lineHeight = 24.sp,
                         color = Fl.Ink2
@@ -176,6 +179,7 @@ private fun ComparisonExamples(elapsedMillis: () -> Float) {
             )
                 .background(Fl.TintDiff, RoundedCornerShape(14.dp))
                 .padding(horizontal = 16.dp, vertical = 8.dp),
+            style = UiCopyStyle,
             fontSize = 14.sp,
             lineHeight = 22.sp,
             color = Fl.InkDiff

@@ -77,6 +77,7 @@ import com.swpp.team5.frameless.ui.components.ArticleBookmarkIcon
 import com.swpp.team5.frameless.ui.components.dismissKeyboardOnTap
 import com.swpp.team5.frameless.ui.theme.Caption
 import com.swpp.team5.frameless.ui.theme.Fl
+import com.swpp.team5.frameless.ui.theme.UiCopyStyle
 import com.swpp.team5.frameless.ui.theme.OutlinedPill
 import com.swpp.team5.frameless.ui.viewmodel.NewsFeedState
 import com.swpp.team5.frameless.ui.viewmodel.SearchFilter
@@ -724,10 +725,16 @@ internal fun LoadingFeed() {
 
 /** Search with an empty field: no article list, only the prompt. */
 @Composable
-private fun SearchPrompt() {
+internal fun SearchPrompt() {
     Box(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp), contentAlignment = Alignment.Center) {
-        Text("FrameLESS에 수록된 기사의 제목·언론사·본문을 검색해요.",
-            fontSize = 14.sp, lineHeight = 22.sp, color = Fl.Muted, textAlign = TextAlign.Center)
+        Text(
+            "FrameLESS에 수록된 기사만 검색해요.\n제목, 언론사, 본문으로 찾아보세요.",
+            style = UiCopyStyle,
+            fontSize = 14.sp,
+            lineHeight = 22.sp,
+            color = Fl.Muted,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -736,7 +743,7 @@ internal fun FeedMessage(title: String, detail: String, action: String, onAction
     Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(title, fontWeight = FontWeight.SemiBold, color = Fl.Ink)
-        Text(detail, fontSize = 13.sp, lineHeight = 20.sp, color = Fl.Muted)
+        Text(detail, style = UiCopyStyle, fontSize = 13.sp, lineHeight = 20.sp, color = Fl.Muted)
         OutlinedPill(action, onAction)
     }
 }

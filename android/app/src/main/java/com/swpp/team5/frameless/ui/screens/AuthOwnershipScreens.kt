@@ -27,10 +27,11 @@ import com.swpp.team5.frameless.R
 import com.swpp.team5.frameless.data.AuthMethods
 import com.swpp.team5.frameless.ui.components.BrandRow
 import com.swpp.team5.frameless.ui.theme.Fl
+import com.swpp.team5.frameless.ui.theme.UiCopyStyle
 
 @Composable
-internal fun AuthDivider(label: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 22.dp), verticalAlignment = Alignment.CenterVertically,
+internal fun AuthDivider(label: String, compact: Boolean = false) {
+    Row(Modifier.fillMaxWidth().padding(vertical = if (compact) 14.dp else 22.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         HorizontalDivider(Modifier.weight(1f), color = Fl.Line)
         Text(label, fontSize = 11.sp, color = Fl.Muted)
@@ -40,10 +41,12 @@ internal fun AuthDivider(label: String) {
 
 @Composable
 internal fun AuthProviderSection(providers: List<String>, loading: Boolean, onSocial: (String) -> Unit,
-                                 emailLabel: String, onReloadProviders: (() -> Unit)? = null) {
+                                 label: String, onReloadProviders: (() -> Unit)? = null,
+                                 afterEmail: Boolean = false) {
     if (providers.isNotEmpty()) {
+        if (afterEmail) AuthDivider(label, compact = true)
         SocialAuthButtons(providers, loading, onSocial)
-        AuthDivider(emailLabel)
+        if (!afterEmail) AuthDivider(label)
     }
     if (onReloadProviders != null) TextButton(onClick = onReloadProviders, enabled = !loading,
         modifier = Modifier.testTag("auth-provider-retry")) {
@@ -93,7 +96,7 @@ private fun OwnershipHeading(title: String, description: String, onBack: () -> U
     Spacer(Modifier.height(30.dp))
     Text(title, fontFamily = Fl.Serif, fontSize = 28.sp, lineHeight = 37.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)
     Spacer(Modifier.height(10.dp))
-    Text(description, fontSize = 14.sp, lineHeight = 22.sp, color = Fl.Muted)
+    Text(description, style = UiCopyStyle, fontSize = 14.sp, lineHeight = 22.sp, color = Fl.Muted)
     Spacer(Modifier.height(28.dp))
 }
 
@@ -109,9 +112,13 @@ internal fun EmailCodeScreen(email: String, code: String, purpose: String, loadi
                              resendSeconds: Long, onCode: (String) -> Unit, onSubmit: () -> Unit,
                              onResend: () -> Unit, onBack: () -> Unit, password: String = "",
                              confirmation: String = "", onPassword: (String) -> Unit = {},
-                             onConfirmation: (String) -> Unit = {}) {
-    AuthFrame(onBack = { if (!loading) onBack() }) {
-        OwnershipHeading("이메일을 확인해 주세요", "아래 주소로 보낸 인증번호 6자리를 입력해 주세요.", onBack, loading)
+                             onConfirmation: (String) -> Unit = {}, fromProfile: Boolean = false) {
+    AuthFrame(onBack = { if (!loading) onBack() },
+        profileTitle = "이메일 인증".takeIf { fromProfile }, backEnabled = !loading) {
+        val instructions = "아래 주소로 보낸 인증번호 6자리를 입력해 주세요."
+        if (fromProfile) Text(instructions, style = UiCopyStyle, fontSize = 14.sp, lineHeight = 22.sp,
+            color = Fl.Muted, modifier = Modifier.padding(bottom = 8.dp))
+        else OwnershipHeading("이메일을 확인해 주세요", instructions, onBack, loading)
         Text(email, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, color = Fl.Ink,
             modifier = Modifier.padding(bottom = 24.dp))
         OutlinedTextField(code, { onCode(it.filter { char -> char in '0'..'9' }.take(6)) },
@@ -147,9 +154,14 @@ internal fun EmailCodeScreen(email: String, code: String, purpose: String, loadi
 
 @Composable
 internal fun PasswordRecoveryScreen(email: String, loading: Boolean, error: String?, coolingDown: Boolean,
-                                    onEmail: (String) -> Unit, onSubmit: () -> Unit, onBack: () -> Unit) {
-    AuthFrame(onBack = { if (!loading) onBack() }) {
-        OwnershipHeading("비밀번호 재설정", "이메일 인증을 완료한 계정의 주소를 입력해 주세요.", onBack, loading)
+                                    onEmail: (String) -> Unit, onSubmit: () -> Unit, onBack: () -> Unit,
+                                    fromProfile: Boolean = false) {
+    AuthFrame(onBack = { if (!loading) onBack() },
+        profileTitle = "비밀번호 재설정".takeIf { fromProfile }, backEnabled = !loading) {
+        val instructions = "이메일 인증을 완료한 계정의 주소를 입력해 주세요."
+        if (fromProfile) Text(instructions, style = UiCopyStyle, fontSize = 14.sp, lineHeight = 22.sp,
+            color = Fl.Muted, modifier = Modifier.padding(bottom = 14.dp))
+        else OwnershipHeading("비밀번호 재설정", instructions, onBack, loading)
         OutlinedTextField(email, onEmail, modifier = Modifier.fillMaxWidth(), label = { Text("이메일") },
             enabled = !loading, singleLine = true, shape = RoundedCornerShape(13.dp), colors = authFieldColors(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),

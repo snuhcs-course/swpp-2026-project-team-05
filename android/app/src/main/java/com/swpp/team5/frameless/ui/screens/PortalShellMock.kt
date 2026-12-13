@@ -64,6 +64,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
@@ -94,6 +95,7 @@ import com.swpp.team5.frameless.data.AppearanceMode
 import com.swpp.team5.frameless.data.ArticleSummary
 import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.data.StorySummary
+import com.swpp.team5.frameless.ui.theme.UiCopyStyle
 import com.swpp.team5.frameless.ui.theme.Fl
 import com.swpp.team5.frameless.ui.theme.OutlinedPill
 
@@ -840,7 +842,7 @@ private fun ProfileToggle(
         Column(Modifier.weight(1f)) {
             Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Fl.Ink)
             if (detail != null) {
-                Text(detail, fontSize = 11.sp, lineHeight = 16.sp, color = Fl.Muted,
+                Text(detail, style = UiCopyStyle, fontSize = 11.sp, lineHeight = 16.sp, color = Fl.Muted,
                     modifier = Modifier.padding(top = 3.dp))
             }
         }
@@ -862,22 +864,31 @@ private fun ProfileToggle(
 }
 
 @Composable
-private fun ProfileDetailHeader(title: String, subtitle: String, onBack: () -> Unit) {
+internal fun ProfileDetailHeader(
+    title: String,
+    subtitle: String? = null,
+    onBack: () -> Unit,
+    backLabel: String = "MY로 돌아가기",
+    backEnabled: Boolean = true
+) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.material3.IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_portal_arrow_back),
-                    contentDescription = "MY로 돌아가기", tint = Fl.Ink)
+            IconButton(onClick = onBack, enabled = backEnabled) {
+                Icon(painterResource(R.drawable.ic_portal_arrow_back), contentDescription = backLabel, tint = Fl.Ink)
             }
-            Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)
+            Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Fl.Ink,
+                modifier = Modifier.semantics { heading() })
         }
-        Text(
-            subtitle,
-            fontSize = 12.sp,
-            lineHeight = 18.sp,
-            color = Fl.Muted,
-            modifier = Modifier.padding(start = 6.dp, top = 5.dp, bottom = 8.dp)
-        )
+        if (subtitle != null) {
+            Text(
+                subtitle,
+                style = UiCopyStyle,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                color = Fl.Muted,
+                modifier = Modifier.padding(start = 6.dp, top = 5.dp, bottom = 8.dp)
+            )
+        }
     }
 }
 

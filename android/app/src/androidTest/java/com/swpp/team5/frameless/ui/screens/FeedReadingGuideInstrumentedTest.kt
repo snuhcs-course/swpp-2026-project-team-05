@@ -1,6 +1,16 @@
 package com.swpp.team5.frameless.ui.screens
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -38,6 +48,8 @@ class FeedReadingGuideInstrumentedTest {
         "row-2", yna, "두 번째 기사 제목", NewsCategory.ECONOMY,
         "2026-10-31T11:00:00+09:00", StoredAnalysisState.READY
     )
+
+    private val scopePrompt = "FrameLESS에 수록된 기사만 검색해요.\n제목, 언론사, 본문으로 찾아보세요."
 
     private var tutorialOpens = 0
     private var articleOpens = 0
@@ -100,7 +112,6 @@ class FeedReadingGuideInstrumentedTest {
     @Test
     fun singleCharacterSearchUsesNormalResultsAndEmptyStateWithoutResetAction() {
         val result = lead.copy(searchExcerpt = "정책 변경이 시작됐다.")
-        val scopePrompt = "FrameLESS에 수록된 기사의 제목·언론사·본문을 검색해요."
         val state = mutableStateOf(NewsFeedState(isSearchOpen = true))
         render { state.value }
         compose.onNodeWithText(scopePrompt).assertIsDisplayed()
@@ -130,6 +141,27 @@ class FeedReadingGuideInstrumentedTest {
         compose.onNodeWithContentDescription("기사 검색어").assertIsDisplayed()
         compose.onNodeWithContentDescription("검색어 지우기").assertIsDisplayed()
         compose.onAllNodesWithText("다시 입력", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun searchPromptWrapsOnWordBoundariesAtLargeFontSize() {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.5f)) {
+                Box(Modifier.width(300.dp)) { SearchPrompt() }
+            }
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(scopePrompt).assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        assertTrue(layout.lineCount > 2)
+        assertTrue(!layout.hasVisualOverflow)
+        val renderedWords = (0 until layout.lineCount).flatMap { line ->
+            scopePrompt.substring(layout.getLineStart(line), layout.getLineEnd(line, visibleEnd = true))
+                .trim().split(Regex("\\s+"))
+        }
+        assertEquals(scopePrompt.split(Regex("\\s+")), renderedWords)
     }
 
     @Test

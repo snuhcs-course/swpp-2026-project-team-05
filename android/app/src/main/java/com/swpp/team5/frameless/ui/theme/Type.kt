@@ -17,6 +17,13 @@ internal val NewsLineBreak = LineBreak(LineBreak.Strategy.Simple,
     LineBreak.Strictness.Loose, LineBreak.WordBreak.Default)
 internal val NewsTextLocales = LocaleList(Locale("und"))
 
+// Short app guidance is easier to scan when Hangul wraps at word boundaries.
+internal val UiCopyStyle = TextStyle(
+    lineBreak = LineBreak.Heading.copy(wordBreak = LineBreak.WordBreak.Phrase),
+    localeList = LocaleList(Locale("ko")),
+    hyphens = Hyphens.None
+)
+
 val Typography = Typography(
     bodyLarge = TextStyle(
         fontFamily = FontFamily.Default,

@@ -195,3 +195,12 @@ omits the outer pipes on complete caption/credit lines and keeps the readable
 words, inline pipes and the length limit. Ordinary article detail, its content
 hash and evidence offsets do not change.
 Tested by: `tests.test_article_search.ArticleSearchTextTests.test_excerpt_omits_only_legacy_caption_wrappers`.
+
+## Search prompt wrapping
+
+- An empty search field shows two short lines explaining corpus scope and
+  searchable fields. At narrow widths or enlarged type, short Korean words
+  that fit on a line wrap as units. Tested by:
+  `FeedReadingGuideInstrumentedTest.searchPromptWrapsOnWordBoundariesAtLargeFontSize`.
+- Search inputs and article typography retain their existing wrap policies.
+  Tip: exercise a narrow article and active search input on Android.
