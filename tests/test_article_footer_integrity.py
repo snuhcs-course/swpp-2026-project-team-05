@@ -79,6 +79,18 @@ class FooterRecognitionTests(UnitTestCase):
         self.assertEqual(clean_article_footer(credit + tail + "\n후속 보도", "https://www.knnews.co.kr/article"),
                          credit + tail + "\n후속 보도")
 
+    def test_thefact_naver_tip_requires_correct_outlet_and_terminal_block(self):
+        story = "첫 문단입니다.\n\n  사진 설명은 남아야 합니다."
+        tip = ("\n발로 뛰는 더팩트는 24시간 여러분의 제보를 기다립니다."
+               "\n▶카카오톡: '더팩트제보' 검색"
+               "\n▶이메일: jebo@tf.co.kr"
+               "\n▶뉴스 홈페이지: http://talk.tf.co.kr/bbs/report/write")
+        url = "https://n.news.naver.com/mnews/article/629/123456"
+        self.assertEqual(clean_article_footer(story + tip, url), story)
+        self.assertEqual(clean_article_footer(story + tip, url.replace("/629/", "/630/")), story + tip)
+        self.assertEqual(clean_article_footer(story + tip + "\n후속 보도", url), story + tip + "\n후속 보도")
+        self.assertEqual(clean_article_footer(tip, url), tip)
+
     def test_ambiguous_or_nonterminal_text_is_preserved(self):
         for body, url in [
             ("본문에서 Copyright 관련 논의를 다룹니다.\n닫기", URL),

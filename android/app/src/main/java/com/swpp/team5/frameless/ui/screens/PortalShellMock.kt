@@ -300,15 +300,19 @@ internal fun PortalHomeScreen(
         item(key = "major-news-divider") { Box(Modifier.fillMaxWidth().height(7.dp).background(Fl.Bg)) }
         item(key = "major-news-header") { PortalSectionHeader(if (isOffline) "저장한 기사" else "주요 뉴스") }
         if (error != null && latest.isNotEmpty()) {
-            item { Text(error, color = Fl.Muted, fontSize = 12.sp,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) }
+            item {
+                Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+                    Text(error, color = Fl.Muted, fontSize = 12.sp)
+                    if (!isRefreshing) androidx.compose.material3.TextButton(onClick = onRetry) { Text("다시 시도") }
+                }
+            }
         }
         if (latest.isEmpty()) {
             item { EmptyPortalSection(when {
                 isLoading -> "뉴스를 불러오는 중이에요"
                 error != null -> error
                 else -> "표시할 최신 기사가 없어요"
-            }) }
+            }, onRetry = onRetry.takeIf { error != null && !isRefreshing }) }
         } else {
             discoveryFeedItems(latestBlocks, "major", onArticle)
         }
@@ -525,15 +529,16 @@ private fun BreakingNewsRow(label: String?, article: ArticleSummary, onClick: ()
 }
 
 @Composable
-private fun EmptyPortalSection(message: String) {
-    Box(
+private fun EmptyPortalSection(message: String, onRetry: (() -> Unit)? = null) {
+    Column(
         Modifier.fillMaxWidth().padding(horizontal = 18.dp)
             .background(PortalSurface, RoundedCornerShape(16.dp))
             .border(1.dp, PortalLine, RoundedCornerShape(16.dp))
-            .padding(vertical = 28.dp),
-        contentAlignment = Alignment.Center
+            .padding(vertical = 28.dp, horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(message, color = Fl.Muted, fontSize = 13.sp)
+        onRetry?.let { androidx.compose.material3.TextButton(onClick = it) { Text("다시 시도") } }
     }
 }
 

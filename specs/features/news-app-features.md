@@ -106,6 +106,10 @@ a title- or publisher-only match returns `null`. The excerpt:
 - contains no HTML;
 - is `null` when no useful body excerpt exists.
 
+Legacy photo-caption and credit lines retain their readable words while the
+wrapper pipes are omitted from excerpts. Matching and ranking still use the
+stored body. The Reader's source text and annotations keep their original offsets.
+
 Clients render the excerpt as secondary text. They must not inject markup from
 the API. Query highlighting, if added later, is performed safely from plain text.
 

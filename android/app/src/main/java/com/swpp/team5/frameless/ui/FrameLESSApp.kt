@@ -33,6 +33,7 @@ import com.swpp.team5.frameless.telemetry.TelemetryEvent
 import com.swpp.team5.frameless.ui.screens.LoginScreen
 import com.swpp.team5.frameless.ui.components.ReadingPresence
 import com.swpp.team5.frameless.ui.components.HomePresence
+import com.swpp.team5.frameless.ui.components.HomeNetworkRecovery
 import com.swpp.team5.frameless.ui.screens.ContextualAuthSheet
 import com.swpp.team5.frameless.ui.screens.GuestSavedScreen
 import com.swpp.team5.frameless.ui.screens.NewsFeedScreen
@@ -394,6 +395,7 @@ internal fun FrameLESSApp(
                         when (selectedTab) {
                             PortalTab.HOME -> {
                                 HomePresence(news::ensureHomeLoaded)
+                                HomeNetworkRecovery(news::refreshHomeAfterReconnect)
                                 PortalHomeScreen(
                                 stories = news.discovery.homeStories,
                                 subscribedPublishers = news.feed.publishers.orderedPublishers(PublisherListFilter.SUBSCRIBED),

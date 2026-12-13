@@ -17,6 +17,9 @@ Unknown layouts are intentionally left for review.
 - Inline copyright discussion, isolated controls, similar hosts, unknown trailing
   text and empty remaining articles are preserved. Tested by:
   `tests.test_article_footer_integrity.FooterRecognitionTests.test_ambiguous_or_nonterminal_text_is_preserved`.
+- The Fact's terminal tip block also matches Naver article code `629`.
+  The same text under another outlet, or preceding real story text, is preserved.
+  Tested by: `tests.test_article_footer_integrity.FooterRecognitionTests.test_thefact_naver_tip_requires_correct_outlet_and_terminal_block`.
 - Specialized, generic fallback and standalone CLI extraction share the rule before analysis.
   Tested by: `tests.test_article_footer_integrity.FooterRecognitionTests.test_both_extraction_paths_clean_before_analysis`.
 - New contaminated manual imports fail atomically with guidance; identical legacy
@@ -66,3 +69,13 @@ backend suite on the latest main ran 570 tests (556 passed, 14 PostgreSQL-only s
 All existing backend coverage gates passed. The three new implementation files
 have 91% combined branch-aware coverage. PostgreSQL and client release checks run
 in the required Verify workflow; these are distinct from the live checks above.
+
+
+## The Fact Naver footer follow-up — 2026-12-13
+
+The reported article `03d26f7d-f5ca-4b9a-b8f8-b86adb30d660` had a confirmed
+terminal tip block. A private copy containing the article and its evidence
+dependencies passed application, validation and exact rollback. The targeted
+production transaction removed only the final 119 source characters and retained
+a private rollback journal. Public detail and analysis returned matching
+content hashes, READY analysis and its original grounded finding.

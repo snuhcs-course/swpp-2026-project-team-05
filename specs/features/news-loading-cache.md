@@ -73,6 +73,12 @@ finding, topic, cursor and authenticated mutation contracts.
   Offline discovery hides cached live-trend/Breaking/Issue links and labels the
   fallback section as Saved articles; those ranking caches are retained for the
   next online visit, not reset as if their data were malformed.
+- While Home is visible in the foreground and showing an offline fallback,
+  validation of the default network triggers one Home refresh. Concurrent
+  recovery attempts share the in-flight Home request. Once live Home articles
+  load, retry trends immediately, even inside the previous offline failure
+  backoff. A failed recovery keeps the appropriate error state and offers a
+  visible retry. No background polling or Saved changes are introduced.
 - Web retains TanStack Query as its cache owner, includes search in Saved-state
   invalidation, and only renders analysis whose source hash matches the article.
 

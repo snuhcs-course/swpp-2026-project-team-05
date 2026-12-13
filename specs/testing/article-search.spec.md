@@ -180,3 +180,13 @@ restoration of the ordinary feed.
 - [x] Current executable tests are mapped without claiming uncovered UI behavior.
 - [ ] Add the explicit same-tier, HTML-like excerpt, stale-response, and component
   tests recorded above.
+
+
+## Legacy captions in search previews
+
+With a stored body containing a legacy pipe-wrapped caption or photo credit,
+search still ranks and matches the original stored text. The returned excerpt
+omits the outer pipes on complete caption/credit lines and keeps the readable
+words, inline pipes and the length limit. Ordinary article detail, its content
+hash and evidence offsets do not change.
+Tested by: `tests.test_article_search.ArticleSearchTextTests.test_excerpt_omits_only_legacy_caption_wrappers`.

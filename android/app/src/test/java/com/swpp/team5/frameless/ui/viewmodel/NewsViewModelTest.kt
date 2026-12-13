@@ -110,6 +110,66 @@ class NewsViewModelTest {
     }
 
     @Test
+    fun homeReconnectRefreshesStoriesAndTrendsOnceDespiteOfflineBackoff() {
+        val offline = NewsApiException("NETWORK_ERROR", "offline")
+        val repository = FakeNewsDataSource().apply {
+            storyHandler = { throw offline }
+            trendFailure = offline
+        }
+        val vm = NewsViewModel(repository)
+        vm.ensureHomeLoaded()
+        mainLooper.idle()
+        assertTrue(vm.discovery.isHomeOffline)
+        assertEquals(1, repository.trendCalls)
+
+        val live = CompletableDeferred<StoryPage>()
+        repository.storyHandler = { live.await() }
+        repository.trendResult = repository.trendResult.copy(calculatedAt = java.time.Instant.now().toString())
+        repository.trendFailure = null
+        vm.refreshHomeAfterReconnect()
+        vm.refreshHomeAfterReconnect()
+        mainLooper.idle()
+        assertEquals(2, repository.storyScopes.size)
+        assertEquals(1, repository.trendCalls)
+        live.complete(StoryPage(listOf(story("live")), null))
+        mainLooper.idle()
+
+        assertFalse(vm.discovery.isHomeOffline)
+        assertEquals("live", vm.discovery.homeStories.single().representativeArticle.id)
+        assertEquals(2, repository.trendCalls)
+        assertEquals(null, vm.trends.state.error)
+        vm.refreshHomeAfterReconnect()
+        mainLooper.idle()
+        assertEquals(2, repository.storyScopes.size)
+        assertEquals(2, repository.trendCalls)
+    }
+
+    @Test
+    fun homeReconnectFailureKeepsOfflineFallbackAndManualRetryRecovers() {
+        val offline = NewsApiException("NETWORK_ERROR", "offline")
+        val repository = FakeNewsDataSource().apply {
+            storyHandler = { throw offline }
+            trendFailure = offline
+        }
+        val vm = NewsViewModel(repository)
+        vm.ensureHomeLoaded()
+        mainLooper.idle()
+        vm.refreshHomeAfterReconnect()
+        mainLooper.idle()
+        assertTrue(vm.discovery.isHomeOffline)
+        assertFalse(vm.discovery.isHomeRefreshing)
+        assertTrue(vm.discovery.homeError!!.contains("저장된 기사가 없어요"))
+        assertEquals(1, repository.trendCalls)
+
+        repository.storyHandler = { StoryPage(listOf(story("live")), null) }
+        repository.trendFailure = null
+        vm.refreshHome()
+        mainLooper.idle()
+        assertFalse(vm.discovery.isHomeOffline)
+        assertEquals(2, repository.trendCalls)
+    }
+
+    @Test
     fun newsSectionRoundTripKeepsPagesUntilExplicitRefresh() {
         val first = StoryPage(listOf(story("a")), "next")
         val repository = FakeNewsDataSource().apply {
