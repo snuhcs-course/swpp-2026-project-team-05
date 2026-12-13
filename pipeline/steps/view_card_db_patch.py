@@ -35,8 +35,10 @@ django.setup()
 from django.db import connection, transaction  # noqa: E402
 
 E = EVAL / "econ_events"
-BATCHES = [next(p for p in (E / "event_issue_db" / name, E / name) if p.exists()) for name in
-           ["event_issue_dataset_aligned.json"] + [f"event_issue_dataset_batch{n}_aligned.json" for n in (2, 3, 4, 5)]]
+def rehearse_batches() -> list:
+    """The imported datasets a rehearsal loads into its fresh test database (only `rehearse` needs them)."""
+    return [next(p for p in (E / "event_issue_db" / name, E / name) if p.exists()) for name in
+            ["event_issue_dataset_aligned.json"] + [f"event_issue_dataset_batch{n}_aligned.json" for n in (2, 3, 4, 5)]]
 
 
 def norm(url: str) -> str:
@@ -113,7 +115,7 @@ def payloads(ids):
 if MODE == "rehearse":
     connection.creation.create_test_db(verbosity=0)
     from server.news_import import dataset_digest, import_dataset
-    for path in BATCHES:
+    for path in rehearse_batches():
         ds = json.loads(path.read_text(encoding="utf-8"))
         import_dataset(ds, dataset_hash=dataset_digest(ds))
 
