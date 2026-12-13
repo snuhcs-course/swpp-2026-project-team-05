@@ -164,7 +164,7 @@ internal fun CoachMarkOverlay(
     }
 }
 
-/** 코치마크 말풍선. 비교 시트 안의 인라인 안내에도 같은 모양을 쓴다. */
+/** 코치마크 말풍선. 비교 시트의 안내에도 같은 모양을 쓴다. */
 @Composable
 internal fun CoachTooltip(
     stepLabel: String,

@@ -219,6 +219,16 @@ internal fun EditorialFindingSheet(
                     Icon(painterResource(R.drawable.ic_portal_close), null, tint = Fl.Muted, modifier = Modifier.size(19.dp))
                 }
             }
+            if (coachVisible) {
+                CoachTooltip(
+                    stepLabel = "3 / 3", title = "다른 언론사는 이렇게 썼어요",
+                    body = "표현을 누르면 앞뒤 문장과 설명을 함께 볼 수 있어요.",
+                    primaryLabel = "완료", onPrimary = onCoachDone, secondaryLabel = null, onSecondary = {},
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                        .padding(start = 22.dp, end = 22.dp, bottom = 14.dp).testTag("comparison-coach"),
+                    backLabel = "이전", onBack = onCoachBack
+                )
+            }
             Column(Modifier.fillMaxWidth().weight(1f)
                 .nestedScroll(rememberPullDownDismissConnection(scroll, dismiss))
                 .pointerInput(ordered, selected) {
@@ -247,11 +257,6 @@ internal fun EditorialFindingSheet(
                     }
                     Spacer(Modifier.height(22.dp))
                 }
-                if (coachVisible) CoachTooltip(stepLabel = "3 / 3", title = "다른 언론사는 이렇게 썼어요",
-                    body = "표현을 누르면 앞뒤 문장과 설명을 함께 볼 수 있어요.", primaryLabel = "완료",
-                    onPrimary = onCoachDone, secondaryLabel = null, onSecondary = {},
-                    modifier = Modifier.padding(bottom = 16.dp),
-                    backLabel = "이전", onBack = onCoachBack)
                 if (ordered.comparisons.all { editorialPairDescription(it).isBlank() } && ordered.comparisonOverview.isNotBlank()) {
                     Text(ordered.comparisonOverview, fontSize = 12.sp, lineHeight = 20.sp, color = Fl.Muted,
                         modifier = Modifier.padding(bottom = 18.dp))

@@ -27,9 +27,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -63,9 +60,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -75,7 +69,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -786,7 +779,7 @@ internal fun PortalFollowedPublishersScreen(
             onBack = onBack
         )
         PublisherListControls(selectedFilter) { selectedFilter = it }
-        PublisherManagementSearch(query) { query = it }
+        PublisherNameSearch(query, "publisher-management-query") { query = it }
         LazyColumn(Modifier.weight(1f).testTag("subscription-management-results"),
             state = resultsState, contentPadding = PaddingValues(bottom = 24.dp)) {
             if (publishers.isEmpty()) {
@@ -824,37 +817,6 @@ internal fun PortalFollowedPublishersScreen(
             }
         }
     }
-}
-
-@Composable
-private fun PublisherManagementSearch(query: String, onQuery: (String) -> Unit) {
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focus = LocalFocusManager.current
-    BasicTextField(
-        value = query, onValueChange = onQuery, singleLine = true,
-        textStyle = androidx.compose.ui.text.TextStyle(color = Fl.Ink, fontSize = 14.sp),
-        cursorBrush = SolidColor(Fl.Ink),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); focus.clearFocus() }),
-        modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 12.dp)
-            .heightIn(min = 48.dp).background(Fl.Inset, RoundedCornerShape(14.dp))
-            .testTag("publisher-management-query").semantics { contentDescription = "언론사 검색" },
-        decorationBox = { input ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 14.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_portal_search), contentDescription = null,
-                    tint = Fl.Muted, modifier = Modifier.size(18.dp))
-                Box(Modifier.padding(start = 10.dp).weight(1f)) {
-                    if (query.isEmpty()) Text("언론사 검색", fontSize = 14.sp, color = Fl.Muted)
-                    input()
-                }
-                if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) {
-                    Icon(painterResource(R.drawable.ic_portal_close), contentDescription = "언론사 검색어 지우기",
-                        tint = Fl.Muted, modifier = Modifier.size(18.dp))
-                } else Spacer(Modifier.size(48.dp))
-            }
-        }
-    )
 }
 
 @Composable

@@ -646,7 +646,7 @@ implemented Following control until its own navigation is redesigned.
 - News → `언론사` and MY → `구독 관리` share a compact, theme-aware
   `전체` / `구독` segmented control above the list. `전체` starts selected
   and uses name order; `구독` shows only followed outlets in subscription order.
-  Search in management filters within the selected mode, locally, without
+  Publisher name search filters within the selected mode, locally, without
   another network request. Each mode has its own scroll position, retained
   when opening a publisher and returning. No subscriptions has its own calm
   empty state with `전체 언론사 보기`; selecting a filter never forces login.
@@ -668,7 +668,7 @@ implemented Following control until its own navigation is redesigned.
   its current-state semantics and at least 48dp interaction target. The row
   itself is not a duplicate switch or action. Do not repeat the subscription
   status as a second line under the publisher name.
-- Subscription management keeps a local `언론사 검색` field above its scrolling
+- Both publisher screens keep a local `언론사 검색` field above the scrolling
   list. Match publisher names by trimmed, case-insensitive substring from one
   character; retain directory order. Blank input shows all publishers. Typing
   does not request the server, autofocus the keyboard, or mutate subscriptions.

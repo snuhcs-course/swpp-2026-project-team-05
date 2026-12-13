@@ -78,6 +78,7 @@ import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.ui.theme.Fl
 import com.swpp.team5.frameless.ui.viewmodel.NewsSection
 import com.swpp.team5.frameless.ui.viewmodel.PortalDiscoveryState
+import java.util.Locale
 
 private val PortalCardShape = RoundedCornerShape(15.dp)
 
@@ -110,8 +111,14 @@ internal fun PortalNewsScreen(
     scrollToTopRequest: Int = 0
 ) {
     var publisherFilter by rememberSaveable(session?.user?.id) { mutableStateOf(PublisherListFilter.ALL) }
+    var publisherQuery by rememberSaveable(session?.user?.id) { mutableStateOf("") }
+    val matchingPublisherQuery = publisherQuery.trim()
     val allPublishersState = rememberLazyListState()
     val subscribedPublishersState = rememberLazyListState()
+    LaunchedEffect(matchingPublisherQuery.lowercase(Locale.ROOT)) {
+        allPublishersState.scrollToItem(0)
+        subscribedPublishersState.scrollToItem(0)
+    }
     LaunchedEffect(scrollToTopRequest) {
         if (scrollToTopRequest == 0 || state.activePublisher != null) return@LaunchedEffect
         val visible = when {
@@ -148,6 +155,9 @@ internal fun PortalNewsScreen(
                 publishers = publishers,
                 selectedFilter = publisherFilter,
                 onFilter = { publisherFilter = it },
+                query = publisherQuery,
+                matchingQuery = matchingPublisherQuery,
+                onQuery = { publisherQuery = it },
                 listState = if (publisherFilter == PublisherListFilter.ALL) allPublishersState else subscribedPublishersState,
                 onPublisher = onPublisher,
                 onArticle = onArticle,
@@ -326,6 +336,9 @@ private fun PublisherDirectory(
     publishers: List<PublisherItem>,
     selectedFilter: PublisherListFilter,
     onFilter: (PublisherListFilter) -> Unit,
+    query: String,
+    matchingQuery: String,
+    onQuery: (String) -> Unit,
     listState: LazyListState,
     onPublisher: (PublisherItem) -> Unit,
     onArticle: (String) -> Unit,
@@ -337,8 +350,14 @@ private fun PublisherDirectory(
     onRetry: () -> Unit
 ) {
     val visible = remember(publishers, selectedFilter) { publishers.orderedPublishers(selectedFilter) }
+    val matches = remember(visible, matchingQuery) {
+        visible.filter { it.name.contains(matchingQuery, ignoreCase = true) }
+    }
     Column(Modifier.fillMaxSize()) {
         PublisherListControls(selectedFilter, onFilter)
+        Box(Modifier.background(Fl.Card)) {
+            PublisherNameSearch(query, "publisher-directory-query", onQuery)
+        }
         LazyColumn(Modifier.weight(1f).testTag("publisher-directory-results"), state = listState,
             contentPadding = PaddingValues(bottom = 20.dp)) {
             item { Spacer(Modifier.height(10.dp).background(Fl.Inset).fillMaxWidth()) }
@@ -350,8 +369,10 @@ private fun PublisherDirectory(
                 }
             } else if (visible.isEmpty()) {
                 item { EmptyPublisherSubscriptions { onFilter(PublisherListFilter.ALL) } }
+            } else if (matches.isEmpty()) {
+                item { PortalEmpty("일치하는 언론사가 없어요", "언론사 이름을 다시 확인해 주세요.") }
             } else {
-                items(visible, key = PublisherItem::code) { publisher ->
+                items(matches, key = PublisherItem::code) { publisher ->
                     PublisherBlock(publisher, onPublisher, onArticle, onSubscription,
                         publisher.code in pendingSubscriptionCodes, subscriptionErrors[publisher.code])
                 }

@@ -82,5 +82,8 @@ No DB, API, generated-analysis, scroll-highlight or Web presentation changes.
   and selected annotation. Pulling down in content dismisses only at its top;
   vertical scrolling otherwise owns the gesture. Existing coach completion,
   comparison telemetry and Reader back-stack behavior remain intact.
+- During Reader coach step 3, place the tooltip below the fixed comparison
+  heading and above the scrolling evidence. The evidence can scroll while
+  the same coach card and its `이전` / `완료` actions stay visible.
 - Preserve light/dark theme tokens. Long content and large text wrap/scroll;
   do not hide publishers, source explanation or article actions.

@@ -27,6 +27,30 @@ class ReaderEditorialInstrumentedTest {
         groups = WordingGroupsUi("전기차", listOf("source"),
             listOf(WordingGroupUi("판매 변화를 전함", "NONE", listOf(listOf("newsis", "mbc"))))))
 
+    @Test fun comparisonCoachStaysFixedWhileEvidenceScrolls() {
+        val coachVisible = mutableStateOf(true)
+        var previousCalls = 0
+        val pages = (1..12).map { page("outlet-$it", "언론사 $it", "비교 표현 $it", "설명 $it") }
+        compose.setContent { FrameLESSTheme {
+            FindingDetailSheet(finding.copy(comparisons = pages, groups = null), {},
+                coachVisible = coachVisible.value, onCoachDone = { coachVisible.value = false },
+                sourcePublisher = "서울경제", onCoachBack = { previousCalls++ })
+        } }
+        val coach = compose.onNodeWithTag("comparison-coach")
+        val evidence = compose.onNodeWithTag("comparison-glance")
+        val initialTop = coach.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+        val scrollRange = evidence.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange]
+        val startOffset = scrollRange.value()
+        evidence.performTouchInput { swipeUp() }
+        compose.runOnIdle { assertTrue(scrollRange.value() > startOffset) }
+        assertEquals(initialTop, coach.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top, 1f)
+        compose.onNodeWithText("이전").performClick()
+        compose.runOnIdle { assertEquals(1, previousCalls) }
+        compose.onNodeWithText("완료").performClick()
+        coach.assertDoesNotExist()
+        evidence.assertIsDisplayed()
+    }
+
     @Test fun viewCardDisclosesActualGroupsWithoutEmptySections() {
         var opened = ""
         val article = ViewCardArticleUi("target", one.publisher)
