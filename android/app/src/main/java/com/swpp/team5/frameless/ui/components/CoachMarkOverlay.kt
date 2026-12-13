@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.swpp.team5.frameless.ui.theme.FilledPill
 import com.swpp.team5.frameless.ui.theme.Fl
 
-private val CoachScrim = Color(0xA80E111C)
+internal val CoachScrim = Color(0xA80E111C)
 
 /** 강조 영역 중심이 화면 위쪽 절반에 있으면 말풍선을 그 아래에 둔다. */
 internal fun coachTooltipGoesBelow(spotlightCenterY: Float, containerHeight: Float): Boolean =
@@ -72,7 +72,7 @@ internal fun CoachMarkOverlay(
     body: String,
     primaryLabel: String,
     onPrimary: () -> Unit,
-    secondaryLabel: String,
+    secondaryLabel: String?,
     onSecondary: () -> Unit,
     modifier: Modifier = Modifier,
     spotlightClipInRoot: Rect? = null,
