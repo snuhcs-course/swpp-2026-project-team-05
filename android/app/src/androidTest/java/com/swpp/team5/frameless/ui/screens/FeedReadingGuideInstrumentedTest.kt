@@ -100,12 +100,20 @@ class FeedReadingGuideInstrumentedTest {
     @Test
     fun singleCharacterSearchUsesNormalResultsAndEmptyStateWithoutResetAction() {
         val result = lead.copy(searchExcerpt = "정책 변경이 시작됐다.")
-        val state = mutableStateOf(NewsFeedState(
-            isSearchOpen = true, searchInput = "정", activeSearchQuery = "정",
-            searchSections = mapOf(SearchFilter.ALL to SearchSectionState(
-                SearchFilter.ALL, listOf(result), totalCount = 1))
-        ))
+        val scopePrompt = "FrameLESS에 수록된 기사의 제목·언론사·본문을 검색해요."
+        val state = mutableStateOf(NewsFeedState(isSearchOpen = true))
         render { state.value }
+        compose.onNodeWithText(scopePrompt).assertIsDisplayed()
+        compose.onNodeWithContentDescription("전체 검색 필터").assertDoesNotExist()
+
+        compose.runOnIdle {
+            state.value = state.value.copy(
+                searchInput = "정", activeSearchQuery = "정",
+                searchSections = mapOf(SearchFilter.ALL to SearchSectionState(
+                    SearchFilter.ALL, listOf(result), totalCount = 1))
+            )
+        }
+        compose.onNodeWithText(scopePrompt).assertDoesNotExist()
         compose.onNodeWithText(lead.title).assertIsDisplayed()
         val title = compose.onNodeWithText(lead.title, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val byline = compose.onNodeWithText("연합뉴스 · 사회", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

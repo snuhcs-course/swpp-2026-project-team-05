@@ -545,11 +545,12 @@ private fun NewsReaderContent(
                 )
                 economic?.takeIf { viewCard == null }?.let {
                     Spacer(Modifier.height(12.dp))
-                    EconomicLensCard(it)
+                    EconomicLensCard(it, article.publisher)
                 }
                 viewCard?.let {
                     Spacer(Modifier.height(20.dp))
-                    ViewCard(it, onOpenArticle = { id -> onOpenRelatedArticle(id, scroll.value, selected?.id) }, economic = economic)
+                    ViewCard(it, currentPublisher = article.publisher, economic = economic,
+                        onOpenArticle = { id -> onOpenRelatedArticle(id, scroll.value, selected?.id) })
                 }
                 if (viewCard == null) {
                     Spacer(Modifier.height(12.dp))
@@ -1090,9 +1091,11 @@ private fun EconomicViewRow(view: EconomicViewUi) {
 }
 
 @Composable
-private fun ViewCard(card: ViewCardUi, onOpenArticle: (String) -> Unit, economic: EconomicLensUi?) {
-    if (economic == null) EditorialViewCard(card, onOpenArticle)
-    else EditorialViewCard(card, onOpenArticle, supportingContent = {
+private fun ViewCard(
+    card: ViewCardUi, currentPublisher: PublisherItem, economic: EconomicLensUi?, onOpenArticle: (String) -> Unit
+) {
+    if (economic == null) EditorialViewCard(card, onOpenArticle, currentPublisher)
+    else EditorialViewCard(card, onOpenArticle, currentPublisher, supportingContent = {
         Spacer(Modifier.height(12.dp))
         EconomicLensCard(economic)
     })
@@ -1100,13 +1103,18 @@ private fun ViewCard(card: ViewCardUi, onOpenArticle: (String) -> Unit, economic
 
 /** The event and this article's view of it (specs/features/economic-lens.md). */
 @Composable
-private fun EconomicLensCard(lens: EconomicLensUi) {
+private fun EconomicLensCard(lens: EconomicLensUi, currentPublisher: PublisherItem? = null) {
     Column(
         Modifier.fillMaxWidth().background(EconomicTint, RoundedCornerShape(8.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp)
             .semantics { contentDescription = "경제 관점" }
     ) {
-        Text("경제 관점", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EconomicInk)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text("경제 관점", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = EconomicInk,
+                modifier = Modifier.weight(1f))
+            ReaderCurrentPublisher(currentPublisher, Modifier.weight(1f, fill = false))
+        }
         Spacer(Modifier.height(6.dp))
         Text("사건", fontSize = 11.sp, color = Fl.Muted)
         Text(lens.event, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)

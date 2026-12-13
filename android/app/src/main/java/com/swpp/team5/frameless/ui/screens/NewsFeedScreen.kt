@@ -726,7 +726,8 @@ internal fun LoadingFeed() {
 @Composable
 private fun SearchPrompt() {
     Box(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 48.dp), contentAlignment = Alignment.Center) {
-        Text("검색어를 입력하세요", fontSize = 15.sp, color = Fl.Muted)
+        Text("FrameLESS에 수록된 기사의 제목·언론사·본문을 검색해요.",
+            fontSize = 14.sp, lineHeight = 22.sp, color = Fl.Muted, textAlign = TextAlign.Center)
     }
 }
 
