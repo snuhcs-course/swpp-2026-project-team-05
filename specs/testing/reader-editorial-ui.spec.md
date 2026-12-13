@@ -121,3 +121,22 @@ Android device UI execution must not be inferred from compilation or JVM results
 This UI does not reclassify generated analysis or judge the correctness of a
 stored base. Unknown data retains its fallback route; no publisher is promoted
 to an objective reference. Classification/model quality evaluation is separate.
+
+## Reader back gesture preview
+
+- Preconditions: the Reader is topmost and its modal sheet and coach are closed.
+- Partial edge drag exposes the destination before Back; cancelling hides it
+  without dispatching Back. Tested by:
+  `BackSwipePreviewInstrumentedTest.platformSwipePreviewsBeforeBackAndCanBeCancelled`.
+- A committed swipe invokes one Back action. The previous reader's snapshot
+  can be read without popping it, and Back then restores the same article,
+  position and disclosure. Tested by:
+  `BackSwipePreviewInstrumentedTest.appEdgeSwipeRevealsPreviousContentBeforePopping`,
+  `NewsViewModelTest.relatedReaderBackRestoresEachPerspectiveDisclosure`.
+- The originating list does not change tab or reset its scroll while the Reader
+  is visible. Tested by:
+  `AuthEntryInstrumentedTest.readerBackKeepsTheNewsListAtItsOriginalPosition`.
+  Tip: exercise the same return from Search and Saved on Android.
+- Existing Reader sheet/coach Back rules remain in force. Tip: exercise the
+  topmost sheet and coach with Back on Android.
+- The in-app and platform gesture thresholds are implementation details.

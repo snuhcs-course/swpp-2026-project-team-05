@@ -1,5 +1,7 @@
 package com.swpp.team5.frameless.ui.components
 
+import androidx.activity.BackEventCompat
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -7,9 +9,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -22,6 +27,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 private val BackEdgeWidth = 28.dp
 private val BackCommitDistance = 72.dp
@@ -29,6 +37,14 @@ private val BackMinimumFlingDistance = 24.dp
 private val BackMinimumFlingVelocity = 900.dp
 private const val BackHorizontalDominance = 1.25f
 private const val BackExitDurationMillis = 180
+
+/** Owned by the navigation host so it can reveal the actual destination during a drag. */
+internal class BackSwipePreview {
+    var appOffset by mutableFloatStateOf(0f)
+    var systemOffset by mutableStateOf<Float?>(null)
+    val offset: Float get() = systemOffset ?: appOffset
+    val isVisible by derivedStateOf { offset != 0f }
+}
 
 /**
  * Adds an app-level fallback for Android's system back gesture.
@@ -40,6 +56,7 @@ private const val BackExitDurationMillis = 180
  */
 internal fun Modifier.edgeSwipeBack(
     enabled: Boolean = true,
+    preview: BackSwipePreview? = null,
     onBack: () -> Unit
 ): Modifier = composed {
     val density = LocalDensity.current
@@ -48,18 +65,53 @@ internal fun Modifier.edgeSwipeBack(
     val minimumFlingDistancePx = with(density) { BackMinimumFlingDistance.toPx() }
     val minimumFlingVelocityPx = with(density) { BackMinimumFlingVelocity.toPx() }
     val currentOnBack by rememberUpdatedState(onBack)
-    var translation by remember { mutableFloatStateOf(0f) }
+    val swipe = preview ?: remember { BackSwipePreview() }
     var widthPx by remember { mutableFloatStateOf(1f) }
     val shadowPx = with(density) { 10.dp.toPx() }
 
     LaunchedEffect(enabled) {
-        if (!enabled) translation = 0f
+        if (!enabled) swipe.appOffset = 0f
+    }
+
+    if (preview != null) {
+        val scope = rememberCoroutineScope()
+        var rollback by remember { mutableStateOf<Job?>(null) }
+        LaunchedEffect(enabled) {
+            if (!enabled) {
+                rollback?.cancel()
+                swipe.systemOffset = null
+            }
+        }
+        PredictiveBackHandler(enabled = enabled) { progress ->
+            rollback?.cancel()
+            swipe.systemOffset = 0f
+            try {
+                progress.collect { event ->
+                    val direction = if (event.swipeEdge == BackEventCompat.EDGE_RIGHT) -1 else 1
+                    swipe.systemOffset = direction * event.progress.coerceIn(0f, 1f) * widthPx
+                }
+                currentOnBack()
+                swipe.systemOffset = null
+            } catch (cancelled: CancellationException) {
+                // The platform cancels the flow, so use the screen scope to settle the layer.
+                val offset = swipe.systemOffset ?: 0f
+                rollback = scope.launch {
+                    Animatable(offset).animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(BackExitDurationMillis, easing = FastOutSlowInEasing)
+                    ) { swipe.systemOffset = value }
+                    swipe.systemOffset = null
+                }
+                throw cancelled
+            }
+        }
     }
 
     this
         .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
         .pointerInput(
             enabled,
+            swipe,
             edgeWidthPx,
             commitDistancePx,
             minimumFlingDistancePx,
@@ -72,7 +124,7 @@ internal fun Modifier.edgeSwipeBack(
                         requireUnconsumed = false,
                         pass = PointerEventPass.Initial
                     )
-                    if (down.position.x > edgeWidthPx) return@awaitPointerEventScope null
+                    if (down.position.x > edgeWidthPx || swipe.systemOffset != null) return@awaitPointerEventScope null
 
                     val start = down.position
                     val velocity = VelocityTracker().apply {
@@ -102,8 +154,12 @@ internal fun Modifier.edgeSwipeBack(
                             horizontalDrag = true
                         }
 
+                        if (change.isConsumed || swipe.systemOffset != null) {
+                            swipe.appOffset = 0f
+                            return@awaitPointerEventScope null
+                        }
                         change.consume()
-                        translation = edgeBackVisualOffset(lastDeltaX, widthPx)
+                        swipe.appOffset = edgeBackVisualOffset(lastDeltaX, widthPx)
                         if (!change.pressed) break
                     }
 
@@ -123,7 +179,7 @@ internal fun Modifier.edgeSwipeBack(
                     minimumFlingDistancePx = minimumFlingDistancePx,
                     minimumFlingVelocityPx = minimumFlingVelocityPx
                 )
-                val settle = Animatable(translation)
+                val settle = Animatable(swipe.appOffset)
                 if (completes) {
                     settle.animateTo(
                         targetValue = widthPx,
@@ -131,9 +187,9 @@ internal fun Modifier.edgeSwipeBack(
                             durationMillis = BackExitDurationMillis,
                             easing = FastOutSlowInEasing
                         )
-                    ) { translation = value }
+                    ) { swipe.appOffset = value }
                     currentOnBack()
-                    translation = 0f
+                    swipe.appOffset = 0f
                 } else {
                     settle.animateTo(
                         targetValue = 0f,
@@ -141,13 +197,13 @@ internal fun Modifier.edgeSwipeBack(
                             dampingRatio = Spring.DampingRatioNoBouncy,
                             stiffness = Spring.StiffnessMediumLow
                         )
-                    ) { translation = value }
+                    ) { swipe.appOffset = value }
                 }
             }
         }
         .graphicsLayer {
-            translationX = translation
-            shadowElevation = if (translation > 0f) shadowPx else 0f
+            translationX = swipe.offset
+            shadowElevation = if (swipe.offset != 0f) shadowPx else 0f
         }
 }
 

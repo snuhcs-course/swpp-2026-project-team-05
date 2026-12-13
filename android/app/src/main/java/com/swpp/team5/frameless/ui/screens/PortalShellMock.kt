@@ -182,7 +182,8 @@ internal fun PortalHomeScreen(
     highlights: com.swpp.team5.frameless.ui.viewmodel.HomeHighlightsState = com.swpp.team5.frameless.ui.viewmodel.HomeHighlightsState(),
     isOffline: Boolean = false,
     weather: com.swpp.team5.frameless.ui.viewmodel.HomeUtilityState<com.swpp.team5.frameless.data.WeatherSnapshot> = com.swpp.team5.frameless.ui.viewmodel.HomeUtilityState(),
-    markets: com.swpp.team5.frameless.ui.viewmodel.HomeUtilityState<List<com.swpp.team5.frameless.data.MarketQuote>> = com.swpp.team5.frameless.ui.viewmodel.HomeUtilityState()
+    markets: com.swpp.team5.frameless.ui.viewmodel.HomeUtilityState<List<com.swpp.team5.frameless.data.MarketQuote>> = com.swpp.team5.frameless.ui.viewmodel.HomeUtilityState(),
+    isForeground: Boolean = true
 ) {
     val breaking = highlights.page?.breaking?.takeUnless { isOffline }
     val issues = highlights.page?.issues.orEmpty().takeUnless { isOffline }.orEmpty()
@@ -192,7 +193,7 @@ internal fun PortalHomeScreen(
     var touching by remember { mutableStateOf(false) }
     val visibleKeys by remember(listState) { derivedStateOf { listState.layoutInfo.visibleItemsInfo.map { it.key }.toSet() } }
     val scrolling by remember(listState) { derivedStateOf { listState.isScrollInProgress } }
-    val canRoll = motionAllowed && !touching && !scrolling && !isRefreshing
+    val canRoll = isForeground && motionAllowed && !touching && !scrolling && !isRefreshing
     val latest = stories.take(7)
     val latestBlocks = remember(latest) { discoveryFeedBlocks(latest) }
     PullToRefreshBox(isRefreshing = isRefreshing, onRefresh = onRetry,

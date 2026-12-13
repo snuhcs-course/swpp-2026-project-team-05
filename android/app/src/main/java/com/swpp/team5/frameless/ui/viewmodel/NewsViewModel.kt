@@ -1659,6 +1659,11 @@ internal class NewsViewModel(
 
     fun retryReader() = loadReader(reader.articleId, reader.comparisonFocus, isNewVisit = false, refresh = true)
 
+    // Read the same destination Back will use without popping history or starting a visit.
+    val previousReader: ArticleReaderState?
+        get() = readerHistory.lastOrNull()?.snapshot?.copy(analysisEnabled = reader.analysisEnabled)
+    val readerOriginRoute: NewsRoute get() = readerOrigin
+
     fun closeReader() {
         reading.update(null, false, null)
         readerJob?.cancel()

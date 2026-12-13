@@ -1052,6 +1052,15 @@ class NewsViewModelTest {
         assertEquals("related", viewModel.reader.articleId)
         assertFalse(viewModel.reader.isPerspectiveExpanded)
 
+        val preview = requireNotNull(viewModel.previousReader)
+        assertEquals("source", preview.articleId)
+        assertTrue(preview.isPerspectiveExpanded)
+        assertEquals(420, preview.initialScrollOffset)
+        assertEquals("finding", preview.initialSelectedFindingId)
+        assertEquals(NewsRoute.FEED, viewModel.readerOriginRoute)
+        assertEquals("related", viewModel.reader.articleId)
+        assertEquals(preview, viewModel.previousReader)
+
         viewModel.closeReader()
         assertEquals("source", viewModel.reader.articleId)
         assertTrue(viewModel.reader.isPerspectiveExpanded)

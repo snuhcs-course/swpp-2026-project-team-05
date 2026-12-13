@@ -108,7 +108,8 @@ internal fun PortalNewsScreen(
     onPublisherDirectoryRetry: () -> Unit = onRetry,
     showReadingGuide: Boolean = true,
     /** Grows each time the 뉴스 tab is tapped while already open; the visible list then scrolls to the top. */
-    scrollToTopRequest: Int = 0
+    scrollToTopRequest: Int = 0,
+    autoLoadMore: Boolean = true
 ) {
     var publisherFilter by rememberSaveable(session?.user?.id) { mutableStateOf(PublisherListFilter.ALL) }
     var publisherQuery by rememberSaveable(session?.user?.id) { mutableStateOf("") }
@@ -174,6 +175,7 @@ internal fun PortalNewsScreen(
                 onRefresh = onRefresh,
                 onRetry = onRetry,
                 onLoadMore = onLoadMore,
+                autoLoadMore = autoLoadMore,
                 onArticle = onArticle,
                 onTutorial = if (state.newsSection == NewsSection.NEWS && showReadingGuide) onTutorial else null
             )
@@ -246,7 +248,8 @@ internal fun StoryFeed(
     onRetry: () -> Unit,
     onLoadMore: () -> Unit,
     onArticle: (String) -> Unit,
-    onTutorial: (() -> Unit)? = null
+    onTutorial: (() -> Unit)? = null,
+    autoLoadMore: Boolean = true
 ) {
     val pullState = rememberPullToRefreshState()
     val blocks = remember(state.newsStories, state.newsPageEnds) {
@@ -258,8 +261,8 @@ internal fun StoryFeed(
         derivedStateOf { listState.layoutInfo.visibleItemsInfo.any { it.key in tailKeys } }
     }
     LaunchedEffect(tailVisible, state.newsNextCursor, state.isLoadingMore, state.nextPageError,
-        state.isNewsLoading, state.isNewsRefreshing) {
-        if (tailVisible && state.newsNextCursor != null && !state.isLoadingMore &&
+        state.isNewsLoading, state.isNewsRefreshing, autoLoadMore) {
+        if (autoLoadMore && tailVisible && state.newsNextCursor != null && !state.isLoadingMore &&
             !state.isNewsLoading && !state.isNewsRefreshing && state.nextPageError == null) {
             onLoadMore()
         }

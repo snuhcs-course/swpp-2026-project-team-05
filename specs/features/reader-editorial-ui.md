@@ -101,3 +101,15 @@ No DB, API, generated-analysis, scroll-highlight or Web presentation changes.
   readable and scrollable while the `이전` / `완료` actions stay visible.
 - Preserve light/dark theme tokens. Long content and large text wrap/scroll;
   do not hide publishers, source explanation or article actions.
+
+## Reader back gesture preview
+
+When the full-screen Reader can navigate back, an accepted horizontal edge drag
+reveals the immediate destination underneath. The destination is the article the
+reader came from, or the originating list when there is no earlier article.
+Android's predictive gesture and the in-app fallback use the same destination.
+Continue reading at the destination's existing position on completion. A
+cancelled gesture returns the current article to its original position.
+The background is visual only during the gesture. Comparison sheets and
+tutorial overlays keep their own back behavior. The app does not prescribe the
+system's gesture threshold or animation curve.

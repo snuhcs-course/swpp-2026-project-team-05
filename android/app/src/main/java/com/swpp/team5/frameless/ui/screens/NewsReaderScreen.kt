@@ -40,6 +40,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -104,6 +105,7 @@ import com.swpp.team5.frameless.data.StoredAnalysisState
 import com.swpp.team5.frameless.telemetry.TelemetryEvent
 import com.swpp.team5.frameless.ui.theme.Caption
 import com.swpp.team5.frameless.ui.components.ArticleBookmarkIcon
+import com.swpp.team5.frameless.ui.components.BackSwipePreview
 import com.swpp.team5.frameless.ui.components.edgeSwipeBack
 import com.swpp.team5.frameless.ui.components.CoachMarkOverlay
 import com.swpp.team5.frameless.ui.components.readerScrollbar
@@ -166,23 +168,35 @@ internal fun NewsReaderScreen(
     onReadingAnchor: (ReaderTextAnchor?) -> Unit = {},
     onPerspectiveExpandedChange: (Boolean) -> Unit = {},
     scrollHapticsEnabled: Boolean = true,
-    onScrollHaptic: ((Int) -> Unit)? = null
+    onScrollHaptic: ((Int) -> Unit)? = null,
+    backSwipePreview: BackSwipePreview? = null,
+    navigationEnabled: Boolean = true
 ) {
-    when {
-        state.isArticleLoading -> {
-            BackHandler(onBack = onBack)
-            ReaderLoading(onBack)
+    val detailOpen = remember(state.articleId) { mutableStateOf(false) }
+    val contentReady = !state.isArticleLoading && state.articleError == null && state.article != null
+    val coachActive = contentReady && coach.step != null
+    val canSwipeBack = navigationEnabled && !detailOpen.value && !coachActive
+    BackHandler(
+        enabled = navigationEnabled && !detailOpen.value && (backSwipePreview == null || coachActive),
+        onBack = onBack
+    )
+    BackHandler(enabled = navigationEnabled && coachActive && coach.step != ReaderCoachStep.COMPARISON) {
+        coach.onFinish()
+    }
+    Box(Modifier.fillMaxSize().edgeSwipeBack(canSwipeBack, backSwipePreview, onBack)) {
+        when {
+            state.isArticleLoading -> ReaderLoading(onBack)
+            state.articleError != null || state.article == null ->
+                ReaderError(state.articleError ?: "기사를 불러오지 못했어요.", onBack, onRetry)
+            else -> NewsReaderContent(state.article, state.analysis, state.analysisEnabled,
+                state.isAnalysisLoading, state.analysisError, state.isOffline, onBack, onAnalysisEnabled,
+                onToggleSaved, savedPending, saveError, state.comparisonFocus,
+                state.initialScrollOffset, state.initialSelectedFindingId,
+                state.isPerspectiveExpanded, onPerspectiveExpandedChange,
+                onOpenComparisonArticle, onOpenRelatedArticle, coach, reactionState, onReaction, onReactionRetry,
+                onComparisonShown, onReaderEvent, state.readingAnchor, onReadingAnchor,
+                scrollHapticsEnabled, onScrollHaptic, detailOpen)
         }
-        state.articleError != null || state.article == null -> {
-            BackHandler(onBack = onBack)
-            ReaderError(state.articleError ?: "기사를 불러오지 못했어요.", onBack, onRetry)
-        }
-        else -> NewsReaderContent(state.article, state.analysis, state.analysisEnabled,
-            state.isAnalysisLoading, state.analysisError, state.isOffline, onBack, onAnalysisEnabled,
-            onToggleSaved, savedPending, saveError, state.comparisonFocus,
-            state.initialScrollOffset, state.initialSelectedFindingId,
-            state.isPerspectiveExpanded, onPerspectiveExpandedChange,
-            onOpenComparisonArticle, onOpenRelatedArticle, coach, reactionState, onReaction, onReactionRetry, onComparisonShown, onReaderEvent, state.readingAnchor, onReadingAnchor, scrollHapticsEnabled, onScrollHaptic)
     }
 }
 
@@ -215,7 +229,8 @@ private fun NewsReaderContent(
     initialReadingAnchor: ReaderTextAnchor?,
     onReadingAnchor: (ReaderTextAnchor?) -> Unit,
     scrollHapticsEnabled: Boolean,
-    onScrollHaptic: ((Int) -> Unit)?
+    onScrollHaptic: ((Int) -> Unit)?,
+    detailOpenState: MutableState<Boolean>
 ) {
     val displayableFindings = remember(analysis) {
         analysis?.findings.orEmpty().nonOverlappingByScope()
@@ -235,7 +250,7 @@ private fun NewsReaderContent(
     var initialSelectionApplied by remember(article.id, initialSelectedFindingId) {
         mutableStateOf(false)
     }
-    var detailOpen by remember(article.id) { mutableStateOf(false) }
+    var detailOpen by detailOpenState
     // Keep the scroll range stable when a populated dock is hidden.
     val reserveHiddenAnnotationDockSpace = displayableFindings.isNotEmpty() && selected == null
     // Telemetry (specs/features/telemetry.md): one event each time the comparison sheet opens for a finding.
@@ -435,14 +450,8 @@ private fun NewsReaderContent(
         }
     }
 
-    BackHandler(enabled = !detailOpen, onBack = onBack)
-    BackHandler(enabled = coach.step != null && coach.step != ReaderCoachStep.COMPARISON) {
-        coach.onFinish()
-    }
-
     Box(
         Modifier.fillMaxSize()
-            .edgeSwipeBack(enabled = !detailOpen && coach.step == null, onBack = onBack)
             .background(Fl.Card)
             .testTag("reader-screen")
             .onGloballyPositioned { readerRootTopPx = it.boundsInRoot().top }
@@ -1153,7 +1162,7 @@ internal fun categoryLabel(code: String): String = when (code) {
 
 @Composable
 private fun ReaderLoading(onBack: () -> Unit) {
-    Column(Modifier.fillMaxSize().edgeSwipeBack(onBack = onBack).background(Fl.Card)) {
+    Column(Modifier.fillMaxSize().background(Fl.Card)) {
         IconButton(onClick = onBack, modifier = Modifier.padding(start = 16.dp, top = 10.dp)
             .semantics { contentDescription = "기사 목록으로 돌아가기" }) {
             Icon(painterResource(R.drawable.ic_portal_arrow_back), contentDescription = null,
@@ -1167,7 +1176,7 @@ private fun ReaderLoading(onBack: () -> Unit) {
 
 @Composable
 private fun ReaderError(message: String, onBack: () -> Unit, onRetry: () -> Unit) {
-    Column(Modifier.fillMaxSize().edgeSwipeBack(onBack = onBack).background(Fl.Card).padding(22.dp),
+    Column(Modifier.fillMaxSize().background(Fl.Card).padding(22.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text("기사를 불러오지 못했어요", fontWeight = FontWeight.Bold, color = Fl.Ink)
         Spacer(Modifier.height(8.dp))

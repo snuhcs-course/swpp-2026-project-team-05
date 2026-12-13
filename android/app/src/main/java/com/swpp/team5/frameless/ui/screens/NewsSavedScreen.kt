@@ -55,12 +55,13 @@ internal fun NewsSavedScreen(
     onRetry: () -> Unit,
     onLoadMore: () -> Unit,
     onArticle: (String) -> Unit,
-    rootShell: Boolean = false
+    rootShell: Boolean = false,
+    autoLoadMore: Boolean = true
 ) {
     BackHandler(enabled = !rootShell, onBack = onBack)
     val pullRefreshState = rememberPullToRefreshState()
-    LaunchedEffect(listState.firstVisibleItemIndex, state.items.size, state.nextCursor) {
-        if (state.items.isNotEmpty() && listState.firstVisibleItemIndex >= state.items.lastIndex - 3) {
+    LaunchedEffect(listState.firstVisibleItemIndex, state.items.size, state.nextCursor, autoLoadMore) {
+        if (autoLoadMore && state.items.isNotEmpty() && listState.firstVisibleItemIndex >= state.items.lastIndex - 3) {
             onLoadMore()
         }
     }

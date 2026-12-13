@@ -25,12 +25,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
 import com.swpp.team5.frameless.BuildConfig
 import com.swpp.team5.frameless.telemetry.TelemetryEvent
 import com.swpp.team5.frameless.ui.screens.LoginScreen
+import com.swpp.team5.frameless.ui.components.BackSwipePreview
 import com.swpp.team5.frameless.ui.components.ReadingPresence
 import com.swpp.team5.frameless.ui.components.HomePresence
 import com.swpp.team5.frameless.ui.components.HomeNetworkRecovery
@@ -255,68 +263,15 @@ internal fun FrameLESSApp(
                     }
                 }
                 LaunchedEffect(news.route) { news.recordScreen(news.route) }
-                if (news.route == NewsRoute.READER) {
-                    val reactionArticle = news.reader.article?.id?.takeUnless { news.reader.isOffline || news.reader.isArticleLoading }
-                    LaunchedEffect(reactionArticle, session?.token) { reactionArticle?.let { news.reactions.load(it) } }
-                    HomePresence { reactionArticle?.let { news.reactions.load(it) } }
-                    ReadingPresence(news.reading,
-                        news.reader.article?.id?.takeIf { !news.reader.isOffline && !news.reader.isArticleLoading },
-                        session?.user?.id)
-                    NewsReaderScreen(
-                        state = news.reader,
-                        onBack = news::closeReader,
-                        onRetry = news::retryReader,
-                        onAnalysisEnabled = news::setAnalysisEnabled,
-                        onOpenComparisonArticle = news::openComparisonArticle,
-                        onOpenRelatedArticle = news::openRelatedArticle,
-                        onPerspectiveExpandedChange = news::setReaderPerspectiveExpanded,
-                        onComparisonShown = news::recordComparisonShown,
-                        onReaderEvent = news::recordReaderEvent,
-                        onReadingAnchor = news::updateReaderAnchor,
-                        scrollHapticsEnabled = news.scrollHapticsEnabled,
-                        onToggleSaved = { articleId, saved ->
-                            if (session == null) authPrompt = AuthPrompt.BOOKMARK
-                            else news.toggleSaved(articleId, saved)
-                        },
-                        savedPending = news.reader.articleId in news.savedMutationArticleIds,
-                        saveError = news.saveErrors[news.reader.articleId],
-                        reactionState = news.reactions.state(news.reader.articleId),
-                        onReaction = { kind ->
-                            if (session == null) authPrompt = AuthPrompt.REACTION
-                            else news.reactions.select(news.reader.articleId, kind)
-                        },
-                        onReactionRetry = { news.reactions.retry(news.reader.articleId) },
-                        coach = ReaderCoachUi(
-                            step = tutorial.readerStep,
-                            onEligible = tutorial::onReaderEligible,
-                            onFindingOpened = tutorial::onFindingOpened,
-                            onAnnotationNext = tutorial::onAnnotationNext,
-                            onPrevious = tutorial::previousReaderStep,
-                            onFinish = tutorial::finishReaderCoach
-                        )
-                    )
-                    authPrompt?.let { prompt ->
-                        ContextualAuthSheet(
-                            title = prompt.title,
-                            detail = prompt.detail,
-                            onDismiss = {
-                                authPrompt = null
-                                pendingSubscriptionCode = null
-                            },
-                            onLogin = {
-                                authPrompt = null
-                                auth.openLogin()
-                            },
-                            onRegister = {
-                                authPrompt = null
-                                auth.openRegistration(fromLogin = false)
-                            }
-                        )
-                    }
-                    return@Box
+                val isReading = news.route == NewsRoute.READER
+                val previousReader = if (isReading) news.previousReader else null
+                val readerBack = remember(news.reader.articleId) { BackSwipePreview() }
+                val focusManager = LocalFocusManager.current
+                LaunchedEffect(isReading) {
+                    if (isReading) focusManager.clearFocus(force = true)
                 }
-
-                val selectedTab = if (news.route == NewsRoute.SAVED) PortalTab.SAVED else rootTab
+                val listRoute = if (isReading) news.readerOriginRoute else news.route
+                val selectedTab = if (listRoute == NewsRoute.SAVED) PortalTab.SAVED else rootTab
                 // Tapping the tab that is already open scrolls its list back to the top (MY first returns from a
                 // nested settings page). Nothing reloads and no other tab's position changes.
                 val scrollTabToTop: (PortalTab) -> Unit = { tab ->
@@ -358,24 +313,25 @@ internal fun FrameLESSApp(
                     searchReturnTab = null
                 }
 
-                BackHandler(enabled = news.feed.isSearchOpen && selectedTab == PortalTab.NEWS) {
+                BackHandler(enabled = !isReading && news.feed.isSearchOpen && selectedTab == PortalTab.NEWS) {
                     closeSearchToOrigin()
                 }
-                BackHandler(enabled = selectedTab == PortalTab.MY && profilePage != ProfilePage.OVERVIEW) {
+                BackHandler(enabled = !isReading && selectedTab == PortalTab.MY && profilePage != ProfilePage.OVERVIEW) {
                     profilePage = ProfilePage.OVERVIEW
                 }
-                BackHandler(enabled = selectedTab == PortalTab.NEWS && news.discovery.activePublisher != null) {
+                BackHandler(enabled = !isReading && selectedTab == PortalTab.NEWS && news.discovery.activePublisher != null) {
                     news.closePublisher()
                 }
                 BackHandler(
-                    enabled = !news.feed.isSearchOpen && selectedTab != PortalTab.HOME &&
+                    enabled = !isReading && !news.feed.isSearchOpen && selectedTab != PortalTab.HOME &&
                         !(selectedTab == PortalTab.MY && profilePage != ProfilePage.OVERVIEW) &&
                         news.discovery.activePublisher == null
                 ) {
                     selectTab(PortalTab.HOME)
                 }
 
-                LaunchedEffect(selectedTab) {
+                LaunchedEffect(selectedTab, isReading) {
+                    if (isReading) return@LaunchedEffect
                     when (selectedTab) {
                         PortalTab.HOME -> news.ensureHomeLoaded()
                         PortalTab.NEWS -> if (!news.feed.isSearchOpen) news.ensureNewsLoaded()
@@ -383,8 +339,13 @@ internal fun FrameLESSApp(
                     }
                 }
 
+                // Retain the list composition so its scroll, search and publisher state stay in place.
                 Scaffold(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize()
+                        .drawWithContent {
+                            if (!isReading || (previousReader == null && readerBack.isVisible)) drawContent()
+                        }
+                        .then(if (isReading) Modifier.clearAndSetSemantics { hideFromAccessibility() } else Modifier),
                     containerColor = Fl.Card,
                     bottomBar = {
                         if (selectedTab != PortalTab.MY || profilePage == ProfilePage.OVERVIEW) {
@@ -395,8 +356,10 @@ internal fun FrameLESSApp(
                     Box(Modifier.fillMaxSize().padding(innerPadding)) {
                         when (selectedTab) {
                             PortalTab.HOME -> {
-                                HomePresence(news::ensureHomeLoaded)
-                                HomeNetworkRecovery(news::refreshHomeAfterReconnect)
+                                if (!isReading) {
+                                    HomePresence(news::ensureHomeLoaded)
+                                    HomeNetworkRecovery(news::refreshHomeAfterReconnect)
+                                }
                                 PortalHomeScreen(
                                 stories = news.discovery.homeStories,
                                 subscribedPublishers = news.feed.publishers.orderedPublishers(PublisherListFilter.SUBSCRIBED),
@@ -434,6 +397,7 @@ internal fun FrameLESSApp(
                                 weather = news.weather.state,
                                 markets = news.markets.state,
                                 onRetryTrends = { news.trends.load(force = true) },
+                                isForeground = !isReading,
                                 isRefreshing = news.discovery.isHomeRefreshing ||
                                     (news.trends.state.loading && news.trends.state.page != null)
                                 )
@@ -499,6 +463,7 @@ internal fun FrameLESSApp(
                                 onPublisherBack = news::closePublisher,
                                 onPublisherRetry = news::retryPublisher,
                                 onPublisherLoadMore = news::loadMorePublisher,
+                                autoLoadMore = !isReading,
                                 onSubscription = { publisher, follow ->
                                     if (session == null) {
                                         pendingSubscriptionCode = publisher.code
@@ -525,6 +490,7 @@ internal fun FrameLESSApp(
                                 onRefresh = news::refreshSaved,
                                 onRetry = news::retrySaved,
                                 onLoadMore = news::loadMoreSaved,
+                                autoLoadMore = !isReading,
                                 onArticle = news::openArticle,
                                 rootShell = true
                             )
@@ -579,6 +545,78 @@ internal fun FrameLESSApp(
                             }
                         }
                     }
+                }
+                if (isReading && readerBack.isVisible) {
+                    if (previousReader != null) {
+                        Surface(
+                            modifier = Modifier.fillMaxSize().clearAndSetSemantics { hideFromAccessibility() },
+                            color = Fl.Card
+                        ) {
+                            NewsReaderScreen(
+                                state = previousReader,
+                                onBack = {},
+                                onRetry = {},
+                                onAnalysisEnabled = {},
+                                onToggleSaved = { _, _ -> },
+                                savedPending = false,
+                                saveError = null,
+                                reactionState = news.reactions.state(previousReader.articleId),
+                                navigationEnabled = false
+                            )
+                        }
+                    }
+                    // The preview is never an input target, even in the region the drag exposes.
+                    Box(Modifier.fillMaxSize().pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false).consume()
+                            do {
+                                val event = awaitPointerEvent()
+                                event.changes.forEach { it.consume() }
+                            } while (event.changes.any { it.pressed })
+                        }
+                    })
+                }
+                if (isReading) {
+                    val reactionArticle = news.reader.article?.id?.takeUnless { news.reader.isOffline || news.reader.isArticleLoading }
+                    LaunchedEffect(reactionArticle, session?.token) { reactionArticle?.let { news.reactions.load(it) } }
+                    HomePresence { reactionArticle?.let { news.reactions.load(it) } }
+                    ReadingPresence(news.reading,
+                        news.reader.article?.id?.takeIf { !news.reader.isOffline && !news.reader.isArticleLoading },
+                        session?.user?.id)
+                    NewsReaderScreen(
+                        state = news.reader,
+                        backSwipePreview = readerBack,
+                        onBack = news::closeReader,
+                        onRetry = news::retryReader,
+                        onAnalysisEnabled = news::setAnalysisEnabled,
+                        onOpenComparisonArticle = news::openComparisonArticle,
+                        onOpenRelatedArticle = news::openRelatedArticle,
+                        onPerspectiveExpandedChange = news::setReaderPerspectiveExpanded,
+                        onComparisonShown = news::recordComparisonShown,
+                        onReaderEvent = news::recordReaderEvent,
+                        onReadingAnchor = news::updateReaderAnchor,
+                        scrollHapticsEnabled = news.scrollHapticsEnabled,
+                        onToggleSaved = { articleId, saved ->
+                            if (session == null) authPrompt = AuthPrompt.BOOKMARK
+                            else news.toggleSaved(articleId, saved)
+                        },
+                        savedPending = news.reader.articleId in news.savedMutationArticleIds,
+                        saveError = news.saveErrors[news.reader.articleId],
+                        reactionState = news.reactions.state(news.reader.articleId),
+                        onReaction = { kind ->
+                            if (session == null) authPrompt = AuthPrompt.REACTION
+                            else news.reactions.select(news.reader.articleId, kind)
+                        },
+                        onReactionRetry = { news.reactions.retry(news.reader.articleId) },
+                        coach = ReaderCoachUi(
+                            step = tutorial.readerStep,
+                            onEligible = tutorial::onReaderEligible,
+                            onFindingOpened = tutorial::onFindingOpened,
+                            onAnnotationNext = tutorial::onAnnotationNext,
+                            onPrevious = tutorial::previousReaderStep,
+                            onFinish = tutorial::finishReaderCoach
+                        )
+                    )
                 }
                 authPrompt?.let { prompt ->
                     ContextualAuthSheet(
