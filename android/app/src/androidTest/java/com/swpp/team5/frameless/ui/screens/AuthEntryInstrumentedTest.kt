@@ -1,5 +1,6 @@
 package com.swpp.team5.frameless.ui.screens
 
+import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.ViewModelStore
 import androidx.compose.ui.test.*
@@ -90,6 +91,41 @@ class AuthEntryInstrumentedTest {
         providers(); back()
         compose.onNodeWithTag("reader-screen").assertIsDisplayed()
         compose.runOnIdle { assertNull(auth.pane); assertEquals(0, credentials.registrations) }
+    }
+
+    @Test fun readerBackKeepsTheNewsListAtItsOriginalPosition() {
+        service.feedSize = 40
+        start()
+        compose.onNodeWithContentDescription("뉴스 탭").performClick()
+        val list = compose.onNodeWithTag("news-story-feed")
+        list.performScrollToIndex(20)
+        val article = compose.onNodeWithText("목록 기사 24", substring = false)
+        val rowTop = article.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top
+        article.performClick()
+        compose.onNodeWithTag("reader-screen").assertIsDisplayed()
+        list.assertDoesNotExist()
+
+        compose.runOnUiThread {
+            news.setReaderPerspectiveExpanded(true)
+            news.openRelatedArticle("related", sourceScrollOffset = 0)
+        }
+        compose.onNodeWithTag("reader-screen").assertIsDisplayed()
+        back()
+        compose.runOnIdle {
+            assertEquals("article-24", news.reader.articleId)
+            assertTrue(news.reader.isPerspectiveExpanded)
+        }
+
+        val dispatcher = compose.activity.onBackPressedDispatcher
+        compose.runOnUiThread {
+            dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 0f, 0f, BackEventCompat.EDGE_LEFT))
+            dispatcher.dispatchOnBackProgressed(BackEventCompat(0f, 0f, 0.4f, BackEventCompat.EDGE_LEFT))
+        }
+        list.assertDoesNotExist()
+        compose.runOnIdle { assertEquals(NewsRoute.READER, news.route) }
+        back()
+        list.assertIsDisplayed()
+        assertEquals(rowTop, article.assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top, 1f)
     }
 
     @Test fun scrollHapticsSwitchWorksForGuestsAndTracksPreference() {
@@ -186,6 +222,7 @@ class AuthEntryInstrumentedTest {
         var scrollHaptics = true
         val follows = mutableListOf<Set<String>>()
         var savedReads = 0
+        var feedSize = 0
         private var selected = emptySet<String>()
         private val publisher = PublisherItem("test", "테스트뉴스", null)
         private val article = ArticleDetail("article-1", publisher, "테스트 기사", "기사를 읽습니다.",
@@ -194,8 +231,12 @@ class AuthEntryInstrumentedTest {
         override suspend fun replaceFollowedPublishers(publisherCodes: Set<String>): List<String> {
             follows += publisherCodes; selected = publisherCodes; return selected.toList()
         }
-        override suspend fun articles(category: NewsCategory?, scope: FeedScope, cursor: String?, query: String?, refresh: Boolean) = ArticlePage(emptyList(), null)
-        override suspend fun article(articleId: String, refresh: Boolean) = article
+        override suspend fun articles(category: NewsCategory?, scope: FeedScope, cursor: String?, query: String?, refresh: Boolean) =
+            ArticlePage((1..feedSize).map { index ->
+                ArticleSummary("article-$index", publisher, "목록 기사 $index", article.category,
+                    article.publishedAt, StoredAnalysisState.READY)
+            }, null)
+        override suspend fun article(articleId: String, refresh: Boolean) = article.copy(id = articleId)
         override suspend fun analysis(article: ArticleDetail, refresh: Boolean) = ArticleAnalysisUi(StoredAnalysisState.READY, "fixture", emptyList())
         override suspend fun savedArticles(cursor: String?, refresh: Boolean): ArticlePage { savedReads++; return ArticlePage(emptyList(), null) }
         override suspend fun setArticleSaved(articleId: String, saved: Boolean) = Unit
