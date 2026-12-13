@@ -54,7 +54,11 @@ class UrlAnalysisAccessTests(TestCase):
         )
         settings_file = Path(__file__).resolve().parents[1] / "server" / "settings.py"
         for env, expected in cases:
-            with self.subTest(env=env), patch.dict(os.environ, {"DJANGO_SECRET_KEY": "test-only", **env}, clear=True):
+            with self.subTest(env=env), patch.dict(os.environ, {
+                "DJANGO_SECRET_KEY": "test-only",
+                "DATABASE_URL": "postgresql://test@database.invalid/test",
+                **env,
+            }, clear=True):
                 config = run_path(str(settings_file))
                 with override_settings(IS_PRODUCTION=config["IS_PRODUCTION"],
                                        IS_VERCEL_DEPLOYMENT=config["IS_VERCEL_DEPLOYMENT"],

@@ -1,0 +1,21 @@
+name: Production API readiness
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Check the public API and database
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 2 --retry-all-errors \
+            --retry-delay 3 --connect-timeout 5 --max-time 12 \
+            https://frameless-team05-api.vercel.app/api/ready |
+            jq --exit-status '.status == "ready"' >/dev/null
