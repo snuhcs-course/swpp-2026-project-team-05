@@ -122,3 +122,12 @@ References: [Google Credential Manager](https://developer.android.com/identity/s
 [Kakao OIDC](https://developers.kakao.com/docs/ko/kakaologin/utilize),
 [Gmail app passwords](https://support.google.com/mail/answer/185833?hl=ko),
 [OWASP recovery](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html).
+
+## MY authentication presentation
+
+The guest account action in MY opens a compact, settings-style login page. Use
+the same back header through registration, email code entry, and password
+recovery. Put email form fields and their primary action first, with the
+configured provider buttons and their branding below. The onboarding entry keeps
+the branded presentation. Authentication, validation, and back destinations
+follow the same rules described above.

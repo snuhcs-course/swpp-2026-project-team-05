@@ -46,7 +46,8 @@ Django searches PostgreSQL before returning one bounded page.
 Client-side filtering of the currently loaded 20 stories is not a valid search
 implementation. Before the first nonblank query, the Android search prompt
 states that it covers the articles carried by FrameLESS and can match title,
-publisher, or body text.
+publisher, or body text. The prompt presents the corpus and searchable fields
+as separate sentences and wraps short Korean guidance at word boundaries.
 
 ### 2.2 Searchable corpus
 

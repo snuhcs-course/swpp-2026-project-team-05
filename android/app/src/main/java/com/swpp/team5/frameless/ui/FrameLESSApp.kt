@@ -112,6 +112,7 @@ internal fun FrameLESSApp(
                 var rootTab by rememberSaveable { mutableStateOf(PortalTab.HOME) }
                 var profilePage by rememberSaveable { mutableStateOf(ProfilePage.OVERVIEW) }
                 var searchReturnTab by rememberSaveable { mutableStateOf<PortalTab?>(null) }
+                var authFromProfile by rememberSaveable { mutableStateOf(false) }
                 var authDestination by rememberSaveable { mutableStateOf<AuthDestination?>(null) }
                 var authPrompt by rememberSaveable { mutableStateOf<AuthPrompt?>(null) }
                 var pendingSubscriptionCode by rememberSaveable { mutableStateOf<String?>(null) }
@@ -148,6 +149,9 @@ internal fun FrameLESSApp(
                         showLogin = session == null
                     )
                     return@Box
+                }
+                LaunchedEffect(auth.showLogin) {
+                    if (!auth.showLogin) authFromProfile = false
                 }
                 if (auth.showLogin) {
                     val dismissAuth = {
@@ -191,11 +195,13 @@ internal fun FrameLESSApp(
                             onCode = { auth.verificationCode = it }, onSubmit = auth::confirmEmail,
                             onResend = { auth.sendCode() }, onBack = auth::backFromCode,
                             password = auth.registrationPassword, confirmation = auth.registrationConfirmation,
-                            onPassword = { auth.registrationPassword = it }, onConfirmation = { auth.registrationConfirmation = it })
+                            onPassword = { auth.registrationPassword = it }, onConfirmation = { auth.registrationConfirmation = it },
+                            fromProfile = authFromProfile)
                     } else if (auth.pane == AuthPane.RECOVERY) {
                         BackHandler { auth.openLogin() }
                         PasswordRecoveryScreen(auth.recoveryEmail, auth.isLoading, auth.error, auth.resendSeconds > 0,
-                            onEmail = { auth.recoveryEmail = it }, onSubmit = { auth.sendCode("RESET") }, onBack = auth::openLogin)
+                            onEmail = { auth.recoveryEmail = it }, onSubmit = { auth.sendCode("RESET") }, onBack = auth::openLogin,
+                            fromProfile = authFromProfile)
                     } else if (auth.pane == AuthPane.METHODS) {
                         BackHandler { dismissAuth() }
                         AuthMethodsScreen(auth.methods, providers, auth.isLoading, auth.error, auth.notice,
@@ -221,7 +227,8 @@ internal fun FrameLESSApp(
                             socialProviders = providers,
                             onSocial = onSocial,
                             onLogin = auth::openLogin,
-                            onReloadProviders = if (auth.optionsFailed) auth::loadOptions else null
+                            onReloadProviders = if (auth.optionsFailed) auth::loadOptions else null,
+                            fromProfile = authFromProfile
                         )
                     } else {
                         BackHandler { dismissAuth() }
@@ -240,7 +247,8 @@ internal fun FrameLESSApp(
                             onSocial = onSocial,
                             onRecovery = auth::openRecovery,
                             notice = auth.notice,
-                            onReloadProviders = if (auth.optionsFailed) auth::loadOptions else null
+                            onReloadProviders = if (auth.optionsFailed) auth::loadOptions else null,
+                            fromProfile = authFromProfile
                         )
                     }
                     return@Box
@@ -503,7 +511,10 @@ internal fun FrameLESSApp(
                                     scrollHapticsEnabled = news.scrollHapticsEnabled,
                                     onScrollHaptics = news::updateScrollHapticsEnabled,
                                     followedCount = news.feed.publishers.count { it.isFollowed },
-                                    onLogin = auth::openLogin,
+                                    onLogin = {
+                                        authFromProfile = true
+                                        auth.openLogin()
+                                    },
                                     onAuthMethods = auth::openMethods,
                                     onPrivacy = auth::openPrivacy,
                                     onTutorial = tutorial::replay,

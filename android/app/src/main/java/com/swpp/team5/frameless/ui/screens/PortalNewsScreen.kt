@@ -76,6 +76,7 @@ import com.swpp.team5.frameless.data.PublisherListFilter
 import com.swpp.team5.frameless.data.orderedPublishers
 import com.swpp.team5.frameless.data.PublisherItem
 import com.swpp.team5.frameless.ui.theme.Fl
+import com.swpp.team5.frameless.ui.theme.UiCopyStyle
 import com.swpp.team5.frameless.ui.viewmodel.NewsSection
 import com.swpp.team5.frameless.ui.viewmodel.PortalDiscoveryState
 import java.util.Locale
@@ -625,7 +626,7 @@ internal fun ContextualAuthContent(title: String, detail: String, onLogin: () ->
     Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp)
         .testTag("contextual-auth-sheet")) {
         Text(title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Fl.Ink)
-        Text(detail, fontSize = 12.5.sp, lineHeight = 19.sp, color = Fl.Muted, modifier = Modifier.padding(top = 7.dp))
+        Text(detail, style = UiCopyStyle, fontSize = 12.5.sp, lineHeight = 19.sp, color = Fl.Muted, modifier = Modifier.padding(top = 7.dp))
         Button(
             onClick = onLogin,
             modifier = Modifier.fillMaxWidth().padding(top = 18.dp).heightIn(min = 48.dp)
@@ -680,7 +681,7 @@ internal fun PortalEmpty(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Fl.Ink)
-        Text(detail, fontSize = 11.5.sp, lineHeight = 18.sp, color = Fl.Muted, modifier = Modifier.padding(top = 6.dp))
+        Text(detail, style = UiCopyStyle, fontSize = 11.5.sp, lineHeight = 18.sp, color = Fl.Muted, modifier = Modifier.padding(top = 6.dp))
         if (action != null && onAction != null) {
             Text(
                 action,

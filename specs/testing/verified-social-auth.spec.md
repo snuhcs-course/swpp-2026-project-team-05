@@ -80,3 +80,14 @@ and subscription return path. Never publish app passwords, codes or ID tokens.
   and inbox delivery remain separate live checks.
 - CI also compiles the instrumentation APK, so device-test source cannot silently
   become uncompilable while JVM tests and the ordinary debug APK still pass.
+
+## MY presentation
+
+- Starting from guest MY, login shows a back header and the email form before
+  configured social providers. Registration and recovery retain that header
+  style. Returning from login reaches MY. Tested by:
+  `AuthEntryInstrumentedTest.myAuthKeepsSettingsHeaderAcrossSignupAndRecovery`.
+- Onboarding keeps its branded login layout. Tested by:
+  `AuthEntryInstrumentedTest.myAuthKeepsSettingsHeaderAcrossSignupAndRecovery`.
+- Both themes and enlarged fonts retain readable provider buttons and reachable
+  login, signup, and recovery controls. Tip: exercise on a narrow Android screen.

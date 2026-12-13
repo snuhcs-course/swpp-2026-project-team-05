@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swpp.team5.frameless.ui.theme.Fl
+import com.swpp.team5.frameless.ui.theme.UiCopyStyle
 import com.swpp.team5.frameless.ui.components.dismissKeyboardOnTap
 import com.swpp.team5.frameless.ui.components.edgeSwipeBack
 import com.swpp.team5.frameless.ui.components.BrandRow
@@ -66,22 +67,29 @@ internal fun LoginScreen(
     onSocial: (String) -> Unit = {},
     onRecovery: (() -> Unit)? = null,
     notice: String? = null,
-    onReloadProviders: (() -> Unit)? = null
+    onReloadProviders: (() -> Unit)? = null,
+    fromProfile: Boolean = false
 ) {
-    AuthFrame(onBack = { if (!loading) onDismiss() }) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BrandRow()
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = onDismiss, enabled = !loading) { Text("닫기", fontSize = 13.sp, color = Fl.Muted) }
+    AuthFrame(
+        onBack = { if (!loading) onDismiss() },
+        profileTitle = "로그인".takeIf { fromProfile },
+        backEnabled = !loading
+    ) {
+        if (!fromProfile) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BrandRow()
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onDismiss, enabled = !loading) { Text("닫기", fontSize = 13.sp, color = Fl.Muted) }
+            }
+            Spacer(Modifier.height(34.dp))
+            Text("다른 보도를\n함께 읽는 뉴스", fontFamily = Fl.Serif, fontWeight = FontWeight.Bold,
+                fontSize = 28.sp, lineHeight = 37.sp, color = Fl.Ink)
+            Spacer(Modifier.height(10.dp))
+            Text("관심 언론사의 뉴스와 저장한 기사를 한 계정에서 이어 보세요.",
+                style = UiCopyStyle, fontSize = 13.5.sp, lineHeight = 21.sp, color = Fl.Muted)
+            Spacer(Modifier.height(30.dp))
+            AuthProviderSection(socialProviders, loading, onSocial, "또는 이메일로 로그인", onReloadProviders)
         }
-        Spacer(Modifier.height(34.dp))
-        Text("다른 보도를\n함께 읽는 뉴스", fontFamily = Fl.Serif, fontWeight = FontWeight.Bold,
-            fontSize = 28.sp, lineHeight = 37.sp, color = Fl.Ink)
-        Spacer(Modifier.height(10.dp))
-        Text("관심 언론사의 뉴스와 저장한 기사를 한 계정에서 이어 보세요.",
-            fontSize = 13.5.sp, lineHeight = 21.sp, color = Fl.Muted)
-        Spacer(Modifier.height(30.dp))
-        AuthProviderSection(socialProviders, loading, onSocial, "또는 이메일로 로그인", onReloadProviders)
         OutlinedTextField(
             value = identifier,
             onValueChange = onIdentifier,
@@ -101,7 +109,7 @@ internal fun LoginScreen(
         if (notice != null) Text(notice, color = Fl.Ink2, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
         if (error != null) Text(error, color = Fl.Danger, fontSize = 13.sp,
             modifier = Modifier.padding(top = 10.dp))
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(if (fromProfile) 8.dp else 20.dp))
         AuthPrimaryButton(if (loading) "로그인 중…" else "로그인", loading, onLogin, coolingDown)
         Spacer(Modifier.height(12.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,
@@ -111,9 +119,14 @@ internal fun LoginScreen(
                 Text("회원가입", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            TextButton(onClick = onDismiss, enabled = !loading) {
-                Text("로그인 없이 둘러보기", fontSize = 13.sp, color = Fl.Muted)
+        if (fromProfile) {
+            AuthProviderSection(socialProviders, loading, onSocial, "다른 로그인 방법", onReloadProviders,
+                afterEmail = true)
+        } else {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                TextButton(onClick = onDismiss, enabled = !loading) {
+                    Text("로그인 없이 둘러보기", fontSize = 13.sp, color = Fl.Muted)
+                }
             }
         }
     }
@@ -138,25 +151,32 @@ internal fun RegistrationScreen(
     socialProviders: List<String> = emptyList(),
     onSocial: (String) -> Unit = {},
     onLogin: (() -> Unit)? = null,
-    onReloadProviders: (() -> Unit)? = null
+    onReloadProviders: (() -> Unit)? = null,
+    fromProfile: Boolean = false
 ) {
-    AuthFrame(onBack = { if (!loading) onBack() }) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, enabled = !loading) {
-                Icon(painterResource(R.drawable.ic_portal_arrow_back),
-                    contentDescription = "뒤로", tint = Fl.Ink)
+    AuthFrame(
+        onBack = { if (!loading) onBack() },
+        profileTitle = "회원가입".takeIf { fromProfile },
+        backEnabled = !loading
+    ) {
+        if (!fromProfile) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack, enabled = !loading) {
+                    Icon(painterResource(R.drawable.ic_portal_arrow_back),
+                        contentDescription = "뒤로", tint = Fl.Ink)
+                }
+                Spacer(Modifier.weight(1f))
+                BrandRow(compact = true)
             }
-            Spacer(Modifier.weight(1f))
-            BrandRow(compact = true)
+            Spacer(Modifier.height(24.dp))
+            Text("회원가입", fontFamily = Fl.Serif, fontWeight = FontWeight.Bold,
+                fontSize = 28.sp, color = Fl.Ink)
+            Spacer(Modifier.height(8.dp))
+            Text("FrameLESS의 기사와 저장된 분석을 한 계정에서 이어 보세요.",
+                style = UiCopyStyle, fontSize = 14.sp, lineHeight = 21.sp, color = Fl.Muted)
+            Spacer(Modifier.height(24.dp))
+            AuthProviderSection(socialProviders, loading, onSocial, "또는 이메일로 가입", onReloadProviders)
         }
-        Spacer(Modifier.height(24.dp))
-        Text("회원가입", fontFamily = Fl.Serif, fontWeight = FontWeight.Bold,
-            fontSize = 28.sp, color = Fl.Ink)
-        Spacer(Modifier.height(8.dp))
-        Text("FrameLESS의 기사와 저장된 분석을 한 계정에서 이어 보세요.",
-            fontSize = 14.sp, lineHeight = 21.sp, color = Fl.Muted)
-        Spacer(Modifier.height(24.dp))
-        AuthProviderSection(socialProviders, loading, onSocial, "또는 이메일로 가입", onReloadProviders)
         OutlinedTextField(
             email, onEmail, Modifier.fillMaxWidth(), label = { Text("이메일") }, singleLine = true,
             enabled = !loading,
@@ -187,7 +207,7 @@ internal fun RegistrationScreen(
         PasswordField(confirmation, onConfirmation, "비밀번호 확인", ImeAction.Done, onSubmit,
             fieldErrors["password_confirmation"], enabled = !loading)
         Text("10자 이상 · 너무 흔한 비밀번호와 숫자로만 된 비밀번호는 사용할 수 없어요.",
-            fontSize = 11.sp, lineHeight = 17.sp, color = Fl.Muted, modifier = Modifier.padding(top = 8.dp))
+            style = UiCopyStyle, fontSize = 11.sp, lineHeight = 17.sp, color = Fl.Muted, modifier = Modifier.padding(top = 8.dp))
         if (error != null && fieldErrors.isEmpty()) Text(error, color = Fl.Danger, fontSize = 13.sp,
             modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(20.dp))
@@ -199,19 +219,37 @@ internal fun RegistrationScreen(
                 Text("로그인", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
+        if (fromProfile) {
+            AuthProviderSection(socialProviders, loading, onSocial, "다른 가입 방법", onReloadProviders,
+                afterEmail = true)
+        }
     }
 }
 
 @Composable
-internal fun AuthFrame(onBack: () -> Unit, content: @Composable () -> Unit) {
+internal fun AuthFrame(
+    onBack: () -> Unit,
+    profileTitle: String? = null,
+    backEnabled: Boolean = true,
+    content: @Composable () -> Unit
+) {
     Column(
-        Modifier.fillMaxSize().background(Fl.Bg).imePadding().dismissKeyboardOnTap()
-            .edgeSwipeBack(onBack = onBack)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.Top,
+        Modifier.fillMaxSize().background(Fl.Bg).imePadding().dismissKeyboardOnTap().edgeSwipeBack(onBack = onBack),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth()) { content() }
+        if (profileTitle != null) {
+            Column(Modifier.widthIn(max = 560.dp).fillMaxWidth()) {
+                ProfileDetailHeader(profileTitle, onBack = onBack, backLabel = "뒤로", backEnabled = backEnabled)
+            }
+        }
+        Column(
+            Modifier.widthIn(max = if (profileTitle == null) 568.dp else 560.dp).fillMaxWidth().weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = if (profileTitle == null) 24.dp else 20.dp,
+                    vertical = if (profileTitle == null) 20.dp else 12.dp)
+        ) {
+            content()
+        }
     }
 }
 

@@ -78,7 +78,6 @@ class AuthEntryInstrumentedTest {
         compose.onNodeWithText("로그인 또는 회원가입").assertIsDisplayed()
 
         compose.runOnUiThread { tutorial.replay() }
-        repeat(2) { compose.onNodeWithText("다음", substring = false).performClick(); compose.waitForIdle() }
         compose.onNodeWithText("로그인하러 가기").performClick()
         compose.onNodeWithText("회원가입", substring = false).performScrollTo().performClick()
         providers(); back(); back()
@@ -91,6 +90,35 @@ class AuthEntryInstrumentedTest {
         providers(); back()
         compose.onNodeWithTag("reader-screen").assertIsDisplayed()
         compose.runOnIdle { assertNull(auth.pane); assertEquals(0, credentials.registrations) }
+    }
+
+    @Test fun myAuthKeepsSettingsHeaderAcrossSignupAndRecovery() {
+        start()
+        compose.onNodeWithContentDescription("MY 탭").performClick()
+        compose.onNodeWithText("로그인 또는 회원가입").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("뒤로").assertIsDisplayed()
+        compose.onNodeWithText("다른 보도를", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("로그인 없이 둘러보기").assertDoesNotExist()
+        val email = compose.onNodeWithText("이메일 또는 사용자 이름")
+        val google = compose.onNodeWithTag("auth-social-GOOGLE")
+        email.assertIsDisplayed()
+        google.performScrollTo().assertIsDisplayed()
+        assertTrue(email.fetchSemanticsNode().boundsInRoot.top < google.fetchSemanticsNode().boundsInRoot.top)
+
+        compose.onNodeWithText("회원가입", substring = false).performScrollTo().performClick()
+        compose.onNodeWithContentDescription("뒤로").assertIsDisplayed()
+        compose.onNodeWithText("회원가입", substring = false).assertIsDisplayed()
+        compose.onNodeWithContentDescription("뒤로").performClick()
+
+        compose.onNodeWithText("비밀번호를 잊었나요?").performScrollTo().performClick()
+        compose.onNodeWithText("비밀번호 재설정").assertIsDisplayed()
+        compose.onNodeWithContentDescription("뒤로").performClick()
+        compose.onNodeWithContentDescription("뒤로").performClick()
+        compose.onNodeWithText("로그인 또는 회원가입", substring = false).assertIsDisplayed()
+
+        compose.runOnUiThread { tutorial.replay() }
+        compose.onNodeWithText("로그인하러 가기").performClick()
+        compose.onNodeWithText("다른 보도를", substring = true).assertIsDisplayed()
     }
 
     @Test fun readerBackKeepsTheNewsListAtItsOriginalPosition() {
