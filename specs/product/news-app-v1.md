@@ -3,8 +3,8 @@
 | Field | Value |
 | --- | --- |
 | Status | Implemented baseline; feature-specific verification gaps remain explicit |
-| Version | 1.13 |
-| Date | 2026-11-25 |
+| Version | 1.14 |
+| Date | 2026-12-13 |
 | Clients | Android and Web |
 | API | Django JSON API |
 | Database | Supabase PostgreSQL |
@@ -12,13 +12,12 @@
 
 ## 1. Product contract
 
-Android uses topic-level discovery and article-level reading; Web retains
-article-level category feeds over the same stored news API. An Android user scans
+Android and Web use topic-level discovery and article-level reading over the
+same stored news API. An Android user scans
 news topics without repeated same-event rows, opens one real publisher article
 in full, and inspects
-stored FrameLESS annotations. Android lets the user turn article markers on or
-off; Web keeps the reviewed markers and analysis rail visible beside the
-article. The annotations are prepared before the read request and stored in
+stored FrameLESS annotations. Both clients let the user turn article markers on or
+off; Web presents comparison content in a desktop rail or narrow-screen sheet. The annotations are prepared before the read request and stored in
 PostgreSQL. Expression comparisons use only reviewed stored evidence. The
 economic and event-issue views additionally expose other stored coverage under
 their own feature contracts.
@@ -52,16 +51,17 @@ and followed-source behavior are specified in
 [`news-app-features.md`](../features/news-app-features.md). Guest access and
 Android offline reading behavior are specified in
 [`guest-offline-reading.md`](../features/guest-offline-reading.md).
-The Android reaction and Home highlight extension is specified in
+The reaction and Home highlight extension is specified in
 [`article-reactions-and-home-highlights.md`](../features/article-reactions-and-home-highlights.md).
-It extends the shared API without adding a Web reaction interface.
+The Web reaction interface now uses that same API; see
+[`web-news-parity.md`](../features/web-news-parity.md).
 
 ### 1.1 Required v1 functionality
 
 - Guest access to feed, search, article detail, and stored analysis
 - Registration, login, persistent session, and logout for personalized features
 - Ordinary user and developer-account distinction
-- Topic-grouped mixed and category discovery on Android; category article feeds on Web
+- Topic-grouped mixed and category discovery on Android and Web
 - Publisher directory and publisher-specific article lists
 - Account-synchronized followed sources used by Android Home
 - Server-side article search across the feed-visible corpus
@@ -141,7 +141,9 @@ unknown positions remain explicitly unplaced. Registration must not change
 article/analysis identity, offsets, or the existing analysis import format.
 Android Reader interleaves positioned images using a shared text-coordinate
 mapping. Android discovery lists derive thumbnails from the first registered photo,
-with publisher text/photo previews defined in the image extension; Web remains a text client.
+with publisher text/photo previews defined in the image extension. Web also
+uses photo/headline discovery rows; Android Reader image placement is not
+implied by this Web list support.
 
 The analysis offsets are valid only for the stored title/body pair. `content_hash` is SHA-256 over the UTF-8 bytes of `title + "\0" + body_text`. Importing the same canonical URL and identical content is idempotent. A different title or body for an existing canonical URL is rejected as a content conflict in v1; silently overwriting text would invalidate existing offsets.
 
@@ -217,7 +219,8 @@ state. Followed story reads, followed-source mutation, Saved list, Saved mutatio
 `AUTH_REQUIRED` rather than silently becoming a guest request.
 
 Password change and session listing remain outside this vertical slice. Android
-account deletion is defined in [`account-deletion.md`](../features/account-deletion.md). Verified-email password recovery and Android Google/Kakao login are defined
+account deletion is defined in [`account-deletion.md`](../features/account-deletion.md). Verified-email password recovery, Android Google/Kakao login and Web Google
+login are defined
 in [`../features/verified-social-auth.md`](../features/verified-social-auth.md).
 Provider identities retain this account/session model; a missing provider email
 is null and social-only accounts have an unusable local password. Matching email
@@ -300,16 +303,16 @@ Android analysis behavior:
 Web analysis behavior:
 
 - fetch the article-centered analysis endpoint when the Reader opens;
-- keep the analysis rail visible beside the article;
-- do not expose an analysis toggle in the implemented Web baseline.
+- offer a Reader analysis toggle using the browser-local default;
+- show desktop comparison content in a right rail and a closable sheet on narrow screens.
 
 When analysis is visible on either client:
 
 - highlight exact markers in the title and body;
 - merge overlapping markers into one tappable region with multiple labels;
 - do not modify the underlying article string or scroll position;
-- open the compact finding preview on Android or select the finding in the Web rail when a
-  marker is tapped.
+- on Android, select the finding and open comparisons if grounded evidence exists;
+- on Web, select the finding in the rail, opening its sheet on narrow screens.
 
 ### 4.3 Analysis display states
 
@@ -329,66 +332,45 @@ Every finding shows:
 - the selected marker;
 - its explanation.
 
-When comparisons exist, add `같은 내용을 다른 기사에서는`:
+When comparisons exist, expose `다른 보도와 비교` using grounded stored evidence.
+The API keeps all eligible publisher pages; there is no three-publisher cap.
+Evidence from one publisher stays associated with its exact article and ranges.
 
-- one proposition-level comparison overview that names the relevant publishers
-  and explains the overall wording pattern once;
-- one publisher per horizontal comparison page;
-- at most three publisher-diverse pages;
-- publisher, target title, publication time, target sentence, and highlighted target marker;
-- multiple evidence sentences from one publisher remain on the same page.
+Android follows [the editorial Reader contract](../features/reader-editorial-ui.md):
 
-Each comparison page also links to the compared article's ordinary Reader.
-The Android sheet uses `이 기사 읽기` as its only article-reading action (the current
-article's own page uses `이 기사로 돌아가기`). Opening the original publisher site
-remains available from the ordinary Reader's title area; the sheet has no
-external-original link.
+- A fixed-height sheet starts with peer details collapsed. Its static, quiet
+  current reference shows the selected marker, publisher and full source
+  explanation. It is not expandable and has no return-to-reader action.
+- Coalesce equal stored classifications without losing message membership or
+  per-article evidence. Each peer keeps its own equally indented row; dividers
+  occur only between classifications. Base membership is not a neutrality claim.
+- Selecting a peer opens only that article's context and pair explanation;
+  reselecting it collapses it. Horizontal navigation follows visible peer order.
+  No paired card, publisher selector, timeline or numeric pager remains.
+- `이 기사 읽기` dismisses the sheet and opens the exact ordinary Reader with
+  transient evidence focus. There is no external-original action on Android.
+- Closing the sheet preserves the source Reader, selected finding and position.
+  Vertical scrolling owns content gestures; downward dismissal is top-only.
 
-The target is the existing `Article` identified by `article_id`, not a copied or
-temporary comparison record. Reader navigation carries the exact stored target
-marker as transient context, scrolls it into view, and keeps the original source
-link available as a secondary action. Android does not add an extra navigation
-notice above that article. Back synchronously restores the source
-article's loaded content, scroll offset, and selected finding. A reverse link to
-that immediately previous article performs the same restoration instead of
-creating a duplicate `A → B → A` Reader history entry.
+Web follows [the Web contract](../features/web-news-parity.md): a desktop rail or
+narrow-screen sheet, peer rows, finding previous/next controls and internal
+article reading. Its ordinary Reader retains the canonical-source action.
 
-A comparison-support article may have no findings of its own because the
-reviewed dataset is source-centered. In that case the transient comparison
-marker remains visible, while the analysis area honestly reports that the
-article has no displayable findings. Navigation must not synthesize a finding.
+A comparison target is the existing `Article`, not a copied temporary record.
+Back restores the source's loaded article, scroll and finding. A reverse link
+to the immediately previous article restores that entry instead of duplicating
+`A → B → A`. A target may have no findings of its own; its transient comparison
+marker does not synthesize analysis or establish a neutral article. Source-only
+findings keep their explanation without an empty comparison sheet.
 
-When comparisons do not exist, omit the comparison section entirely. Do not render an empty comparison container or claim that other articles lack the content.
-
-On Android, enabled analysis with at least one displayable finding reserves one
-118dp annotation dock below the article viewport. It shows the selected marker,
-natural-language feature labels, up to two explanation lines, and a comparison
-action only when grounded comparisons exist. It does not cover article text.
-The dock is populated initially and follows eligible body findings immediately
-during user scrolling; tapping a marker selects it directly until the next
-qualifying user scroll. The selection and haptic rules are defined in
-[`scroll-synced-analysis-peek.md`](../features/scroll-synced-analysis-peek.md).
-A source-only finding never opens an empty second surface. A comparison-backed
-dock opens the comparison sheet directly at maximum height. There is no middle anchor or height transition;
-vertical gestures scroll the selected target article and horizontal gestures
-move between publisher pages. A compact floating previous/page/next pill mirrors
-the pager when multiple publishers exist without reserving article height.
-
-For a comparison-backed finding, the expanded sheet starts at the comparison
-section and does not repeat the dock's labels or explanation. A paired card on
-each publisher page shows the exact current and compared expressions together,
-as specified in [`reader-expression-pair.md`](../features/reader-expression-pair.md). A
-single proposition-level comparison overview stays above the publisher pager;
-publisher pages contain evidence rather than repeating prose explanations. Its
-fixed heading provides an explicit close action without gesture instruction
-copy. Specific attributed speakers may be labeled on the page they belong to;
-the generic `기자 표현` label is omitted. Fixed header regions accept downward dismissal; the article body does
-so only when already scrolled to its top. The sheet animates closed after release.
-Material's own whole-sheet drag remains disabled to prevent competing gesture owners.
-Closing the sheet preserves the selected dock and source Reader position.
-Ordinary text taps do not dismiss the persistent dock; another marker tap or
-qualifying user scroll may replace its finding. Back with only the dock visible
-leaves Reader normally.
+On Android, enabled analysis with findings reserves the existing 118dp dock.
+Scroll selection changes only its active annotation; it never opens comparison
+UI. Marker taps and dock actions retain exact evidence and explanation. The
+source explanation is carried into the sheet; an absent pair summary never
+borrows another article's prose. A shared overview is fallback only when all
+pair summaries are blank. See
+[scroll-synced analysis](../features/scroll-synced-analysis-peek.md) for selection,
+haptic and position rules. There is no middle sheet anchor or height transition.
 
 ## 5. Database contract
 
@@ -690,7 +672,9 @@ Offset rules:
 - Android must not normalize whitespace before applying source offsets;
 - the server converts database absolute marker offsets into sentence-relative DTO offsets.
 
-The server groups comparisons by publisher and returns at most three pages using persisted display rank, publication time, and stable article ID.
+The server groups comparisons by publisher using persisted display rank,
+publication time and stable article ID, retaining every eligible publisher.
+Clients may coalesce classification headings without dropping article pages.
 
 ## 7. Reviewed data import
 
@@ -796,7 +780,7 @@ Reuse the existing product language and the parts of the Reader that already sol
 - full-article text rendering and annotated-string highlight utilities;
 - highlight hit testing and the finding-preview entry behavior;
 - concise finding presentation and exact comparison-evidence highlighting;
-- horizontally paged comparison articles with exact target highlighting;
+- independently selectable comparison articles with exact target highlighting;
 - shared loading, retry, empty, and error presentation where the semantics still match.
 
 Reuse is component-level, not contract-level. The legacy `AnalysisResult`/`ReaderResult` contract assumes one user-supplied source article and must not become the news product's domain model. Map the versioned news API DTOs into immutable feed, Reader, finding, and comparison UI models, then feed those models to extracted rendering components. Database models must not leak into Compose.
@@ -841,7 +825,7 @@ regression tests with long target articles and font scaling.
 - source-only finding with no comparison array items;
 - one finding grouped into multiple publisher pages;
 - multiple rows from one publisher grouped together;
-- at most three publisher-diverse pages;
+- all eligible publisher-diverse pages, including more than three;
 - target attribution and original URL preserved;
 - malformed stored evidence fails safely instead of creating a wrong highlight;
 - bounded query counts for feed and analysis reads;
@@ -863,7 +847,7 @@ regression tests with long target articles and font scaling.
 - READY with zero findings;
 - source-only finding has no empty comparison section;
 - selecting a marker opens a compact preview before detail;
-- publisher comparisons page horizontally inside the expanded sheet;
+- comparison peer rows start collapsed in a fixed-height sheet and open exact evidence;
 - target article content scrolls vertically;
 - long text, font scaling, and screen-reader semantics.
 

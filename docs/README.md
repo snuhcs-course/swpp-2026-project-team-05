@@ -18,6 +18,9 @@
 `testing-documentation.md`의 측정 결과는 해당 행에 적힌 커밋과 환경에만
 적용됩니다. 현재 `main`의 결과로 일반화해서 읽지 않습니다.
 
+- [`spec-test-sync-20261213.md`](spec-test-sync-20261213.md): latest-main contract
+  reconciliation, superseded UI/test references and checks actually run.
+
 ## Archived documents
 
 파일 경로를 유지하는 다음 자료도 현재 구현 지시가 아닌 과거 기록입니다.

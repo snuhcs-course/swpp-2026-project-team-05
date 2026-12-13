@@ -57,7 +57,7 @@ start or consume the coach.
 | --- | --- | --- |
 | 1 / 3 | First finding (title first, otherwise body; the body scrolls it into view). Copy explains automatic scroll selection and direct phrase comparison. | `하단 설명 보기` selects the dock for step 2. Tapping the spotlight opens a valid comparison directly at step 3; a source-only finding goes to step 2. |
 | 2 / 3 | The fixed annotation dock. Copy explains its classification and opening comparison details. | `다음` opens the comparison sheet. If the finding has no comparisons the label reads `완료` (2 / 2) and ends the coach. |
-| 3 / 3 | Inline callout in the comparison sheet: retain the current expression/explanation and open a peer row for its context; `이 기사 읽기` = read the full article in the app. | `완료` ends the coach. |
+| 3 / 3 | Fixed callout below the comparison heading, above scrolling evidence: retain the current expression/explanation and open a peer row for its context; `이 기사 읽기` = read the full article in the app. | `완료` ends the coach. |
 
 - Outside the spotlight, touches are blocked while a coach mark is visible.
 - Spotlight holes follow the actual marked glyph ranges on each rendered line,
@@ -87,6 +87,7 @@ Device-local `SharedPreferences` (`frameless_tutorial`): `intro_seen`,
 
 ## 6. Non-goals
 
-- Web onboarding; server-side tutorial state.
+- Android/Web tutorial-state synchronization or server-side tutorial state.
+  Web has a separate browser-local onboarding/coach under `web-news-parity.md`.
 - Changing finding, comparison, or analysis behavior.
 - Coach marks on the feed, search, saved list, or Following controls.

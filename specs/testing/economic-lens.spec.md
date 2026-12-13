@@ -28,8 +28,8 @@ in the reader analysis with the other outlets' views, and its display on the Web
   Tested by: `tests.test_news_api.EconomicLensApiTests.test_economy_feed_lists_only_economy_articles`
 - [Integration] An unknown category is rejected and the field message names the three sections.\
   Tested by: `tests.test_news_api.EconomicLensApiTests.test_unknown_category_names_all_three_fields`
-- [Component] The Web header links to the economy section and the feed asks for `ECONOMY` articles.\
-  Tested by: `web/src/pages/FeedPage.test.tsx › opens the economy section from the header and asks for economy articles`
+- [Component] The Web feed exposes economy alongside mixed and other section tabs.\
+  Tested by: `web/src/pages/FeedPage.test.tsx › offers 전체 뉴스 and each section as tabs, and asks for every section when none is chosen`
 
 ### Import
 
@@ -56,8 +56,8 @@ in the reader analysis with the other outlets' views, and its display on the Web
 ### Web reader
 
 - [Component] The reader shows the event and this article's views (phrase and how it sees the event), marks the view
-  sentence and its phrase, and lists the other outlets with their views, without their titles.\
-  Tested by: `web/src/pages/ArticlePage.test.tsx › shows the event, this article's view in its own words, and how the other outlets see it`
+  sentence and its phrase, without a below-body table of other outlets.\
+  Tested by: `web/src/pages/ArticlePage.test.tsx › shows the event and this article's view in its own words, without a table of the other outlets`
 - [Component] An article without a lens shows neither economic section.\
   Tested by: `web/src/pages/ArticlePage.test.tsx › shows no economic lens for an article without one`
 

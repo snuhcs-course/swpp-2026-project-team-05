@@ -40,9 +40,9 @@ publisher-specific article list.
 Following is not a separate News tab on Android. The Android UI calls the
 relationship `구독`; existing backend names containing `follow` remain internal
 contract names. Signed-in users see subscribed-publisher coverage in Home and
-manage the set from the publisher directory or MY. Web may keep its implemented
-Following control until its navigation is redesigned, but it uses the same
-account set.
+manage the set from the publisher directory or MY. Web uses the same account
+set and story endpoint with its own explicit `구독` scope control; its route
+shell and publisher directory are specified in `web-news-parity.md`.
 
 The FrameLESS onboarding/tutorial entry appears only in the `전체 뉴스` all-topics
 section, plus the explicit replay action in MY. It is not repeated in category

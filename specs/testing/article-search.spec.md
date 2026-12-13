@@ -96,7 +96,9 @@ restoration of the ordinary feed.
 
 - [Component] One non-blank character searches the full corpus and remains in
   the field after zero matches, without a minimum-length warning.\
-  Tested by: `web/src/pages/FeedPage.test.tsx > searches a single character and retains the query when no results match`
+  Tip: add a one-character Web component assertion. Backend and Android
+  one-character boundaries below remain automated. Query retention on empty
+  results is covered by `web/src/pages/FeedPage.test.tsx > resets the search filter when the query changes and shows a plain message for no results`.
 - [Unit] Search query, category, repeated publisher filters, and cursor are URL
   encoded without losing values.\
   Tested by: `web/src/lib/api.test.ts > articleQueryString > encodes search, filters, and cursor without losing repeated publishers`
@@ -111,10 +113,10 @@ restoration of the ordinary feed.
 - [Component] A new query first searches the full corpus, keeps ordinary feed
   navigation and URL state intact, then requests a category only when its search
   filter is selected. No result-count badges are rendered.\
-  Tested by: `web/src/pages/FeedPage.test.tsx > searches the full corpus first and filters by category without changing feed navigation`
-- [Component] Failure and retry belong to the active Web filter, while completed
-  filter pages remain reusable.\
-  Tested by: `web/src/pages/FeedPage.test.tsx > retries the active search filter and preserves cached results across filters`
+  Tested by: `web/src/pages/FeedPage.test.tsx > filters search results by section without changing feed navigation`
+- [Component] Failure and retry belong to the active Web filter; an empty
+  category offers a return to All results. Cache reuse is not established by this case.\
+  Tested by: `web/src/pages/FeedPage.test.tsx > retries a failed search filter and points an empty filter back to all results`
 - [Component] Clear returns to feed; filter changes reset pagination; loading,
   empty, and error states remain distinct.\
   Tip: extend `FeedPage.test.tsx` with filter and failure-state cases.

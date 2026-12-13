@@ -37,13 +37,16 @@ precedes an expanded comparison sheet, while direct marker taps remain available
 
 ### Reader hierarchy
 
-- [Component] The active finding is identified as `Finding n of m`; previous and
-  next actions change findings without a row of numeric finding buttons.\
-  Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage analysis rail > separates finding navigation from named comparison sources`
+- [Component] The active finding uses `표현 n / m` and previous/next actions;
+  publisher evidence uses inline peer rows, independently of finding navigation.
+  Tested by: `web/src/pages/ArticlePage.test.tsx > lists the other outlets' wordings, opens one in place and steps through the findings`.
+
 - [Component] A comparison publisher page opens its first-class target article
   in the ordinary Reader with the exact evidence marker as transient context;
-  back returns to the source Reader at its preserved scroll position and the
-  Web external link remains available; Android keeps in-app reading only.\
+  back returns to the source Reader. The ordinary Web Reader retains its
+  external link; Android keeps in-app reading only. Exact Android position
+  preservation is covered by the ViewModel regression; Web scroll geometry
+  still needs browser verification.\
   Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage comparison navigation > opens a comparison target in Reader context and returns to its source`,
   `com.swpp.team5.frameless.ui.viewmodel.NewsViewModelTest.comparisonReaderNavigationPreservesSourceBackStackAndFocus`
 - [Component] Android's comparison sheet offers in-app article reading, with
@@ -51,8 +54,7 @@ precedes an expanded comparison sheet, while direct marker taps remain available
   Reader has no extra comparison-navigation notice, while keeping the exact
   context marker styled and initially scrolled into view. An article with no standalone findings describes that state without treating
   the comparison marker as a finding or an error.\
-  Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage comparison navigation > opens a comparison target in Reader context and returns to its source`,
-  `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > comparisonTargetKeepsMarkedContextWithoutExtraNavigationNotice`,
+  Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > comparisonTargetKeepsMarkedContextWithoutExtraNavigationNotice`,
   `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > comparisonTargetWaitsForLayoutBeforeScrollingToFocusedPassage`,
   `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
 
@@ -135,12 +137,12 @@ precedes an expanded comparison sheet, while direct marker taps remain available
   selecting it sends the target article and its first exact evidence range to
   Reader navigation rather than opening the publisher URL.\
   Tested by: `android/app/src/androidTest/java/com/swpp/team5/frameless/ui/screens/NewsScreensInstrumentedTest.kt > readerAnnotationOpensFullComparisonDetail`
-- [Component] Comparison navigation uses publisher names and exposes the active
-  publisher as a tab; it does not add a second `n / m` numeric pager.\
-  Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage analysis rail > separates finding navigation from named comparison sources`
-- [Component] Desktop shows the proposition overview once above publisher tabs
-  and does not repeat pair prose after paging.\
-  Tested by: `web/src/pages/ArticlePage.test.tsx > ArticlePage analysis rail > separates finding navigation from named comparison sources`
+- [Component] Web keeps a current reference and publisher-labelled peer rows
+  instead of the former tab/pager presentation. Changing findings closes the
+  previously opened peer detail.
+  Tested by: `web/src/pages/ArticlePage.test.tsx > lists the other outlets' wordings, opens one in place and steps through the findings`.
+
+
 
 ### Reader language
 
@@ -155,8 +157,8 @@ precedes an expanded comparison sheet, while direct marker taps remain available
 
 ## Undefined behavior
 
-- Web publisher tabs may scroll horizontally when their combined labels exceed
-  the rail width; v1 does not abbreviate publisher names.
+- Web uses inline peer rows in a desktop rail and a closable narrow-screen
+  sheet; its current presentation is specified in `web-news-parity.spec.md`.
 - Android peer order follows the reviewed classification/message presentation
   in `reader-editorial-ui.md`; rows and swipes share one selection. No middle
   sheet anchor or height transition is introduced.

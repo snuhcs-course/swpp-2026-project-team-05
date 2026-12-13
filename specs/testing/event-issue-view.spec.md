@@ -10,7 +10,7 @@
 ## Scope
 
 The import of a reviewed issue table and article frames, their projection onto each article of the event, and the
-Web reader's frame box and issue view.
+Web reader's current frame presentation. PRs #193–#194 removed the below-body table, not its API projection.
 
 ### Non-goals
 
@@ -48,10 +48,7 @@ Web reader's frame box and issue view.
 
 ### Web reader
 
-- [Component] The reader shows the event and this article's frame on top and, below the article, the issues on which
-  some outlet takes a position, each position with its outlets linked to their articles and this article's position
-  tagged, and the outlets reporting facts only; no wording differences, shared facts or "not covered" line.\
-  Tested by: `web/src/pages/ArticlePage.test.tsx › shows the event and this article's frame on top and the issues across outlets at the bottom`
-- [Component] An economy article keeps the economic lens on top and lists the issues under "Issue by issue across
-  outlets".\
-  Tested by: `web/src/pages/ArticlePage.test.tsx › keeps the economic lens on top for an economy article and lists the issues under another title`
+- [Component] Retain the event and article frame on top, with no issue table
+  below the body. The economic fallback follows the same rule.
+  Tested by: `web/src/pages/ArticlePage.test.tsx > shows the event and this article's frame on top, with no issue table at the bottom`,
+  `web/src/pages/ArticlePage.test.tsx > keeps the economic lens on top for an economy article, with no issue table`.

@@ -28,10 +28,11 @@ the guest authentication sheet at normal and enlarged system font sizes.
   repeated presses on the same selection. Release preserves the finding callback;
   scrolling cancels the press without opening anything or leaving a pressed mark.
   Tested by: `com.swpp.team5.frameless.ui.screens.AlphaFeedbackInstrumentedTest.highlightPressFeedbackReleasesAndCancelsWithoutChangingTheText`.
-- Expanded comparison details show all selected finding categories using the
-  dock's existing labels, and identify the current article's publisher while
-  paging another outlet. No new category or rewritten analysis is introduced.
-  Tested by: `com.swpp.team5.frameless.ui.screens.ExpressionPairInstrumentedTest.bothPhrasesAppearTogetherWithOutletsAndThePagerSwapsOnlyTheComparedSide`.
+- The current reference preserves the selected expression, source publisher
+  and dock explanation. Current editorial classifications remain separate from
+  the dock's A–G labels, superseding the earlier repeated-category panel.
+  Tested by: `ReaderEditorialInstrumentedTest.currentArticleAppearsOnceWithoutNeutralityVerdict`,
+  `ReaderEditorialInstrumentedTest.sourceReferenceStaysStaticAndUncoveredRowsRemainReadable`.
 - Text-only discovery rows have separators between consecutive rows, with none
   after the final row. Search, Saved, publisher article lists and settings follow
   the same between-items rule, including filtered lists and pagination.
@@ -46,7 +47,8 @@ the guest authentication sheet at normal and enlarged system font sizes.
 - Onboarding and coach copy explain automatic scroll selection first, optional
   direct phrase selection second, and tapping the dock for comparison details.
   The guide does not imply a phrase tap opens a new page or requires repeated taps.
-  Tip: replay the full three-page intro and three-step Reader coach on device.
+  Tip: replay the restored single-screen, two-example intro and three-step
+  Reader coach on device; the old three-page intro is superseded.
 
 ## Failure and state boundaries
 

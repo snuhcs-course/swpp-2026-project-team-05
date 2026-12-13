@@ -12,8 +12,8 @@ cookie migration in `account-security.md`.
 Android supports Google through Credential Manager and Kakao through its official
 Android SDK with OpenID Connect. Both exchange a provider ID token for the existing
 opaque FrameLESS session. Web retains its email login and gains the same email
-verification and recovery flow; native social buttons are Android only in this
-change. No Firebase/Supabase Auth migration or additional session-token format.
+verification and recovery flow. Merged Web parity adds Google browser sign-in
+with the same nonce-bound exchange; Kakao native buttons remain Android-only. No Firebase/Supabase Auth migration or additional session-token format.
 
 ## Email ownership and recovery
 

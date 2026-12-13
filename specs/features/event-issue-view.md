@@ -111,15 +111,11 @@ the stored article answers `sentence: null`. The view is computed per request fr
 - `others` lists the other outlets with a frame, those taking positions first, with at most three positions each;
 - `facts[].outlets` counts the visible outlets reporting the fact.
 
-## Web display
+## Web display (updated by merged PRs #193–#194)
 
-- Header, under the publisher line: a Frame box with the event and, as "This article", what it puts in front (its
-  position; each voice as speaker and «words»; or «the fact phrase») and its frame. Without `front` the box quotes the
-  frame sentence and underlines it in the body. An economy article with an economic lens shows the lens there
-  instead.
-- Below the article: "How other outlets see this event", one block per issue on which some outlet takes a position:
-  the question, each position with the outlets taking it linked to their articles ("(국민의힘)", the speaker, when the
-  position comes from words the outlet quotes; this article's position tagged "This article"), and the outlets
-  reporting the issue as fact only. The wording differences and the shared facts are
-  not shown there (the A-G highlights in the article carry the wording differences). Under an economic lens the
-  section is titled "Issue by issue across outlets".
+The stored frame remains available below publisher attribution. With a view card,
+show the article perspective disclosure; a coexisting economic lens is nested in
+it. Otherwise retain the frame/economic fallback. Do not append the former issue
+position table below the article. This is a presentation change only: the API
+projection, issue membership and provenance above remain unchanged.
+See [Web presentation](web-news-parity.md) and its regression map.
